@@ -16,6 +16,10 @@ function LoginPage() {
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
 
+  const handleKeyDown = (e: React.KeyboardEvent) => {
+    if (e.key === 'Enter') handleLogin()
+  }
+
   const handleLogin = async () => {
     if (!email || !password) {
       setError('이메일과 비밀번호를 입력해주세요.')
@@ -85,6 +89,7 @@ function LoginPage() {
             placeholder="이메일"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
+            onKeyDown={handleKeyDown}
           />
           <input
             className={styles.input}
@@ -92,6 +97,7 @@ function LoginPage() {
             placeholder="비밀번호"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
+            onKeyDown={handleKeyDown}
           />
           {error && <p className={styles.error}>{error}</p>}
           <button
