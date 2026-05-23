@@ -5,6 +5,8 @@ import { useAuthStore } from '../../store/authStore.ts'
 import waveBg from '../../assets/login_bg_wave_gradation.png'
 import winterBg from '../../assets/login_bg_winter.jpg'
 import styles from './LoginPage.module.css'
+import { FcGoogle } from 'react-icons/fc'
+import { FaGithub } from 'react-icons/fa'
 
 function LoginPage() {
   const navigate = useNavigate()
@@ -97,8 +99,12 @@ function LoginPage() {
             {loading ? '로그인 중...' : '로그인'}
           </button>
           <div className={styles.social}>
-            <button className={styles.socialBtn}>G</button>
-            <button className={styles.socialBtn}>GitHub</button>
+            <button className={styles.socialBtn}>
+              <FcGoogle size={28} />
+            </button>
+            <button className={styles.socialBtn}>
+              <FaGithub size={28} />
+            </button>
           </div>
           <div className={styles.links}>
             <span>비밀번호를 잊으셨나요?</span>
