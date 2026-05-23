@@ -2,6 +2,9 @@ import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../../hooks/useAuth.ts'
 import { useAuthStore } from '../../store/authStore.ts'
+import waveBg from '../../assets/login_bg_wave_gradation.png'
+import winterBg from '../../assets/login_bg_winter.jpg'
+import styles from './LoginPage.module.css'
 
 function LoginPage() {
   const navigate = useNavigate()
@@ -16,27 +19,19 @@ function LoginPage() {
       setError('이메일과 비밀번호를 입력해주세요.')
       return
     }
-
     try {
       setLoading(true)
       setError('')
       await signIn(email, password)
       const { user } = useAuthStore.getState()
-
-      if (user?.role === 'SUPER_ADMIN') {
-        navigate('/admin/dashboard')
-      } else if (user?.role === 'BRAND_OWNER') {
-        navigate('/brand/dashboard')
-      } else {
-        navigate('/shop/dashboard')
-      }
+      if (user?.role === 'SUPER_ADMIN') navigate('/admin/dashboard')
+      else if (user?.role === 'BRAND_OWNER') navigate('/brand/dashboard')
+      else navigate('/shop/dashboard')
     } catch (err: unknown) {
       if (err instanceof Error && err.message === 'NEW_PASSWORD_REQUIRED') {
         setError('임시 비밀번호입니다. 관리자에게 문의해주세요.')
       } else {
-        const message =
-          err instanceof Error ? err.message : '로그인에 실패했습니다.'
-        setError(message)
+        setError(err instanceof Error ? err.message : '로그인에 실패했습니다.')
       }
     } finally {
       setLoading(false)
@@ -44,24 +39,75 @@ function LoginPage() {
   }
 
   return (
-    <div>
-      <h1>Vela</h1>
-      <input
-        type="email"
-        placeholder="이메일"
-        value={email}
-        onChange={(e) => setEmail(e.target.value)}
-      />
-      <input
-        type="password"
-        placeholder="비밀번호"
-        value={password}
-        onChange={(e) => setPassword(e.target.value)}
-      />
-      {error && <p>{error}</p>}
-      <button onClick={handleLogin} disabled={loading}>
-        {loading ? '로그인 중...' : '로그인'}
-      </button>
+    <div className={styles.container}>
+      <img src={waveBg} className={styles.waveBg} alt="" />
+      <div className={styles.card}>
+        <div className={styles.cardTop}>
+          <svg
+            className={styles.waveSvg}
+            viewBox="0 0 400 560"
+            preserveAspectRatio="none"
+            xmlns="http://www.w3.org/2000/svg"
+          >
+            <defs>
+              <clipPath id="winterClip">
+                <path d="M0,0 L400,0 L400,260 C260,390 100,260 0,360 Z" />
+              </clipPath>
+            </defs>
+            <image
+              href={winterBg}
+              x="0"
+              y="0"
+              width="400"
+              height="360"
+              preserveAspectRatio="xMidYMid slice"
+              clipPath="url(#winterClip)"
+            />
+            <path
+              d="M0,360 C100,260 260,390 400,260 L400,560 L0,560 Z"
+              fill="white"
+            />
+          </svg>
+          <div className={styles.welcome}>
+            <p>WELCOME</p>
+            <p>VELA</p>
+          </div>
+        </div>
+        <div className={styles.cardBottom}>
+          <input
+            className={styles.input}
+            type="email"
+            placeholder="이메일"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+          />
+          <input
+            className={styles.input}
+            type="password"
+            placeholder="비밀번호"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+          />
+          {error && <p className={styles.error}>{error}</p>}
+          <button
+            className={styles.loginBtn}
+            onClick={handleLogin}
+            disabled={loading}
+          >
+            {loading ? '로그인 중...' : '로그인'}
+          </button>
+          <div className={styles.social}>
+            <button className={styles.socialBtn}>G</button>
+            <button className={styles.socialBtn}>GitHub</button>
+          </div>
+          <div className={styles.links}>
+            <span>비밀번호를 잊으셨나요?</span>
+            <span>
+              계정이 없으신가요? <a href="#">가입하기</a>
+            </span>
+          </div>
+        </div>
+      </div>
     </div>
   )
 }
