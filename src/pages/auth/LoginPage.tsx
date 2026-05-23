@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../../hooks/useAuth.ts'
+import { useAuthStore } from '../../store/authStore.ts'
 
 function LoginPage() {
   const navigate = useNavigate()
@@ -20,11 +21,23 @@ function LoginPage() {
       setLoading(true)
       setError('')
       await signIn(email, password)
-      navigate('/')
+      const { user } = useAuthStore.getState()
+
+      if (user?.role === 'SUPER_ADMIN') {
+        navigate('/admin/dashboard')
+      } else if (user?.role === 'BRAND_OWNER') {
+        navigate('/brand/dashboard')
+      } else {
+        navigate('/shop/dashboard')
+      }
     } catch (err: unknown) {
-      const message =
-        err instanceof Error ? err.message : '로그인에 실패했습니다.'
-      setError(message)
+      if (err instanceof Error && err.message === 'NEW_PASSWORD_REQUIRED') {
+        setError('임시 비밀번호입니다. 관리자에게 문의해주세요.')
+      } else {
+        const message =
+          err instanceof Error ? err.message : '로그인에 실패했습니다.'
+        setError(message)
+      }
     } finally {
       setLoading(false)
     }

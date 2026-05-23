@@ -40,6 +40,9 @@ export const useAuth = () => {
         onFailure: (err) => {
           reject(err)
         },
+        newPasswordRequired: () => {
+          reject(new Error('NEW_PASSWORD_REQUIRED'))
+        },
       })
     })
   }

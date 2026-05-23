@@ -1,6 +1,6 @@
 import { create } from 'zustand'
 
-type Role = 'SUPER_ADMIN' | 'BRAND_OWNER' | 'STAFF'
+type Role = 'SUPER_ADMIN' | 'BRAND_OWNER' | 'MANAGER' | 'STAFF'
 
 interface User {
   userId: string
