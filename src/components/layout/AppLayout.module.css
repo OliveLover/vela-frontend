@@ -1,0 +1,26 @@
+.layout {
+  display: flex;
+  min-height: 100vh;
+  background: var(--color-bg-secondary);
+}
+
+.main {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  transition: margin-left 0.2s ease;
+}
+
+.mainOpen {
+  margin-left: 270px;
+}
+
+.mainClosed {
+  margin-left: 64px;
+}
+
+.content {
+  margin-top: 64px;
+  padding: 24px;
+  flex: 1;
+}

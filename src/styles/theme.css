@@ -36,8 +36,9 @@
   /* Light mode */
   --color-bg: #ffffff;
   --color-bg-secondary: #f9fafb;
-  --color-bg-sidebar: #ffffff;
-  --color-bg-header: #ffffff;
+  --color-bg-sidebar: #f3f4f6;
+  --color-bg-header: #f9fafb;
+  --color-bg-userinfo: #e5e7eb;
 
   --color-text-primary: #111827;
   --color-text-secondary: #6b7280;
@@ -59,6 +60,7 @@
   --color-bg-secondary: #1e293b;
   --color-bg-sidebar: #1e2235;
   --color-bg-header: #1e2235;
+  --color-bg-userinfo: #374151;
 
   --color-text-primary: #f1f5f9;
   --color-text-secondary: #94a3b8;

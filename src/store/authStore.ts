@@ -1,6 +1,5 @@
 import { create } from 'zustand'
-
-type Role = 'SUPER_ADMIN' | 'BRAND_OWNER' | 'MANAGER' | 'STAFF'
+import type { Role } from '../types/auth.ts'
 
 interface User {
   userId: string
