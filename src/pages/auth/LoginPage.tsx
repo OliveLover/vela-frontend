@@ -53,7 +53,10 @@ function LoginPage() {
           >
             <defs>
               <clipPath id="winterClip">
-                <path d="M0,0 L400,0 L400,260 C260,390 100,260 0,360 Z" />
+                <path
+                  d="M0,0 L400,0 L400,260 C260,390 100,260 0,360 Z"
+                  fill="white"
+                />
               </clipPath>
             </defs>
             <image

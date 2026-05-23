@@ -1,3 +1,5 @@
+/* 노트북/데스크탑: 기본 스타일 적용 */
+/* 1920 x 1080, 1440 x 900, 1280 x 800 */
 .container {
   width: 100vw;
   height: 100vh;
@@ -6,7 +8,7 @@
   justify-content: center;
   position: relative;
   overflow: hidden;
-  background: linear-gradient(180deg, #ffffff 40%, #b2ece4 70%, #7dd4cc 100%);
+  background: white;
 }
 
 .waveBg {
@@ -31,7 +33,7 @@
   position: relative;
   width: 100%;
   height: 500px;
-  background: #6366f1;
+  background: white;
   overflow: hidden;
   margin-bottom: -210px;
 }
@@ -67,7 +69,6 @@
   flex-direction: column;
   gap: 12px;
   background: transparent;
-  border-radius: 16px 16px 0 0;
 }
 
 .input {
@@ -149,4 +150,35 @@
 .links a {
   color: var(--color-primary);
   text-decoration: none;
+}
+
+/* 작은 화면 높이 */
+@media (max-height: 700px) {
+  .cardTop {
+    height: 380px;
+    margin-bottom: -160px;
+  }
+}
+
+/* 모바일: 320 x 568, 375 x 812 */
+@media (max-width: 400px) {
+  .container {
+    align-items: flex-start;
+  }
+
+  .waveBg {
+    display: none;
+  }
+
+  .card {
+    width: 100%;
+    min-height: 100vh;
+    border-radius: 0;
+    box-shadow: none;
+  }
+
+  .cardTop {
+    height: 70vh;
+    margin-bottom: -150px;
+  }
 }
