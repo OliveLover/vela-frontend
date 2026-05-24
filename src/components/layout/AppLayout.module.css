@@ -36,11 +36,12 @@
 
 /* 모바일: 767px 이하 */
 @media (max-width: 767px) {
-  .sidebar {
-    display: none;
-  }
   .mainOpen,
   .mainClosed {
     margin-left: 0;
+  }
+  .content {
+    margin-top: 0;
+    padding: 72px 16px 16px; /* 햄버거 버튼 공간 확보 */
   }
 }

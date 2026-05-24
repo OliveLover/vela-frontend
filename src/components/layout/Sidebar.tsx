@@ -16,6 +16,7 @@ import {
   MdBarChart,
   MdBusiness,
   MdPerson,
+  MdClose,
 } from 'react-icons/md'
 import { IoLogOutOutline } from 'react-icons/io5'
 import { BsSun, BsMoonStars, BsLayoutSidebar } from 'react-icons/bs'
@@ -81,7 +82,6 @@ const menuByRole: Record<Role, MenuItem[]> = {
   ],
 }
 
-// 포탈로 렌더링되는 flyout — sidebar의 overflow:hidden 제약을 벗어남
 interface FlyoutPortalProps {
   anchorRef: React.RefObject<HTMLButtonElement | null>
   children: React.ReactNode
@@ -97,7 +97,6 @@ function FlyoutPortal({ anchorRef, children, onClose }: FlyoutPortalProps) {
     setPos({ top: rect.top, left: rect.right + 4 })
   }, [anchorRef])
 
-  // 외부 클릭 시 닫기
   useEffect(() => {
     const handler = (e: MouseEvent) => {
       if (anchorRef.current && !anchorRef.current.contains(e.target as Node)) {
@@ -119,7 +118,12 @@ function FlyoutPortal({ anchorRef, children, onClose }: FlyoutPortalProps) {
   )
 }
 
-function Sidebar() {
+interface SidebarProps {
+  drawerOpen: boolean
+  onDrawerChange: (open: boolean) => void
+}
+
+function Sidebar({ drawerOpen, onDrawerChange }: SidebarProps) {
   const navigate = useNavigate()
   const location = useLocation()
   const { user } = useAuthStore()
@@ -128,14 +132,11 @@ function Sidebar() {
   const [openFlyout, setOpenFlyout] = useState<string | null>(null)
   const { signOut } = useAuth()
 
-  // 각 메뉴 버튼의 ref를 저장 (flyout 위치 계산용)
   const menuRefs = useRef<
     Record<string, React.RefObject<HTMLButtonElement | null>>
   >({})
-
   const menus = user ? menuByRole[user.role] : []
 
-  // ref 초기화
   menus.forEach((menu) => {
     if (!menuRefs.current[menu.path]) {
       menuRefs.current[menu.path] = { current: null }
@@ -150,131 +151,149 @@ function Sidebar() {
     navigate('/login')
   }
 
+  const handleNavigate = (path: string) => {
+    navigate(path)
+    setOpenFlyout(null)
+    onDrawerChange(false)
+  }
+
   return (
-    <aside
-      className={`${styles.sidebar} ${sidebarOpen ? styles.open : styles.closed}`}
-    >
-      <div className={styles.logo}>
-        <span
-          className={`${styles.logoText} ${!sidebarOpen ? styles.logoTextHidden : ''}`}
-        >
-          VELA
-        </span>
-        <button className={styles.toggleBtn} onClick={toggleSidebar}>
-          <BsLayoutSidebar size={22} />
-        </button>
-      </div>
-      <div className={styles.divider} />
+    <>
+      {/* 딤 오버레이 */}
+      {drawerOpen && (
+        <div className={styles.overlay} onClick={() => onDrawerChange(false)} />
+      )}
 
-      <nav className={styles.nav}>
-        {menus.map((menu) => {
-          const isActive = location.pathname === menu.path
-          const hasChildren = !!menu.children?.length
-          const isOpen = openFlyout === menu.path
+      <aside
+        className={`${styles.sidebar} ${sidebarOpen ? styles.open : styles.closed} ${drawerOpen ? styles.sidebarDrawerOpen : ''}`}
+      >
+        <div className={styles.logo}>
+          <span
+            className={`${styles.logoText} ${!sidebarOpen ? styles.logoTextHidden : ''}`}
+          >
+            VELA
+          </span>
+          {/* PC: 사이드바 토글 버튼 */}
+          <button
+            className={`${styles.toggleBtn} ${styles.desktopOnly}`}
+            onClick={toggleSidebar}
+          >
+            <BsLayoutSidebar size={22} />
+          </button>
+          {/* 모바일: X 닫기 버튼 */}
+          <button
+            className={`${styles.toggleBtn} ${styles.mobileCloseBtn}`}
+            onClick={() => onDrawerChange(false)}
+          >
+            <MdClose size={22} />
+          </button>
+        </div>
+        <div className={styles.divider} />
 
-          // ref 등록
-          if (!menuRefs.current[menu.path]) {
-            menuRefs.current[menu.path] = { current: null }
-          }
+        <nav className={styles.nav}>
+          {menus.map((menu) => {
+            const isActive = location.pathname === menu.path
+            const hasChildren = !!menu.children?.length
+            const isOpen = openFlyout === menu.path
 
-          return (
-            <div key={menu.path} className={styles.menuItem}>
-              <button
-                ref={(el) => {
-                  menuRefs.current[menu.path] = { current: el }
-                }}
-                className={`${styles.menuBtn} ${isActive || isOpen ? styles.active : ''}`}
-                onClick={() => {
-                  if (hasChildren) {
-                    setOpenFlyout(isOpen ? null : menu.path)
-                  } else {
-                    navigate(menu.path)
-                    setOpenFlyout(null)
-                  }
-                }}
-              >
-                <span className={styles.menuIcon}>{menu.icon}</span>
-                {sidebarOpen && (
-                  <span className={styles.menuLabel}>{menu.label}</span>
-                )}
-                {sidebarOpen && hasChildren && (
-                  <span
-                    className={`${styles.arrow} ${isOpen ? styles.arrowOpen : ''}`}
-                  >
-                    ›
-                  </span>
-                )}
-              </button>
+            if (!menuRefs.current[menu.path]) {
+              menuRefs.current[menu.path] = { current: null }
+            }
 
-              {/* flyout을 portal로 렌더링 */}
-              {hasChildren && isOpen && (
-                <FlyoutPortal
-                  anchorRef={menuRefs.current[menu.path]}
-                  onClose={closeFlyout}
+            return (
+              <div key={menu.path} className={styles.menuItem}>
+                <button
+                  ref={(el) => {
+                    menuRefs.current[menu.path] = { current: el }
+                  }}
+                  className={`${styles.menuBtn} ${isActive || isOpen ? styles.active : ''}`}
+                  onClick={() => {
+                    if (hasChildren) {
+                      setOpenFlyout(isOpen ? null : menu.path)
+                    } else {
+                      handleNavigate(menu.path)
+                    }
+                  }}
                 >
-                  {menu.children!.map((child) => (
-                    <button
-                      key={child.path}
-                      className={`${styles.flyoutItem} ${location.pathname === child.path ? styles.active : ''}`}
-                      onClick={() => {
-                        navigate(child.path)
-                        setOpenFlyout(null)
-                      }}
+                  <span className={styles.menuIcon}>{menu.icon}</span>
+                  {sidebarOpen && (
+                    <span className={styles.menuLabel}>{menu.label}</span>
+                  )}
+                  {sidebarOpen && hasChildren && (
+                    <span
+                      className={`${styles.arrow} ${isOpen ? styles.arrowOpen : ''}`}
                     >
-                      <span className={styles.menuIcon}>{child.icon}</span>
-                      <span>{child.label}</span>
-                    </button>
-                  ))}
-                </FlyoutPortal>
-              )}
-            </div>
-          )
-        })}
-      </nav>
+                      ›
+                    </span>
+                  )}
+                </button>
 
-      <div className={styles.bottom}>
-        <div className={styles.themeToggle}>
-          {theme === 'dark' ? (
-            <BsMoonStars className={styles.menuIcon} />
-          ) : (
-            <BsSun className={styles.menuIcon} />
-          )}
-          {sidebarOpen && (
-            <span style={{ flex: 1 }}>
-              {theme === 'dark' ? '다크 모드' : '라이트 모드'}
-            </span>
-          )}
-          {sidebarOpen && (
-            <button
-              className={`${styles.toggle} ${theme === 'dark' ? styles.toggleOn : ''}`}
-              onClick={toggleTheme}
-            />
-          )}
-        </div>
+                {hasChildren && isOpen && (
+                  <FlyoutPortal
+                    anchorRef={menuRefs.current[menu.path]}
+                    onClose={closeFlyout}
+                  >
+                    {menu.children!.map((child) => (
+                      <button
+                        key={child.path}
+                        className={`${styles.flyoutItem} ${location.pathname === child.path ? styles.active : ''}`}
+                        onClick={() => handleNavigate(child.path)}
+                      >
+                        <span className={styles.menuIcon}>{child.icon}</span>
+                        <span>{child.label}</span>
+                      </button>
+                    ))}
+                  </FlyoutPortal>
+                )}
+              </div>
+            )
+          })}
+        </nav>
 
-        <div className={styles.userInfo} onClick={handleSignOut}>
-          <div className={styles.avatar}>
-            {user?.name?.charAt(0).toUpperCase() ?? 'U'}
+        <div className={styles.bottom}>
+          <div className={styles.themeToggle}>
+            {theme === 'dark' ? (
+              <BsMoonStars className={styles.menuIcon} />
+            ) : (
+              <BsSun className={styles.menuIcon} />
+            )}
+            {sidebarOpen && (
+              <span style={{ flex: 1 }}>
+                {theme === 'dark' ? '다크 모드' : '라이트 모드'}
+              </span>
+            )}
+            {sidebarOpen && (
+              <button
+                className={`${styles.toggle} ${theme === 'dark' ? styles.toggleOn : ''}`}
+                onClick={toggleTheme}
+              />
+            )}
           </div>
-          {sidebarOpen && (
-            <div className={styles.userDetail}>
-              <span className={styles.userName}>
-                {user?.name ?? user?.email}
-              </span>
-              <span className={styles.userRole}>
-                {roleLabel[user?.role ?? 'STAFF']}
-              </span>
+
+          <div className={styles.userInfo} onClick={handleSignOut}>
+            <div className={styles.avatar}>
+              {user?.name?.charAt(0).toUpperCase() ?? 'U'}
             </div>
-          )}
-          {sidebarOpen && (
-            <IoLogOutOutline
-              className={styles.logoutIcon}
-              style={{ marginLeft: 'auto' }}
-            />
-          )}
+            {sidebarOpen && (
+              <div className={styles.userDetail}>
+                <span className={styles.userName}>
+                  {user?.name ?? user?.email}
+                </span>
+                <span className={styles.userRole}>
+                  {roleLabel[user?.role ?? 'STAFF']}
+                </span>
+              </div>
+            )}
+            {sidebarOpen && (
+              <IoLogOutOutline
+                className={styles.logoutIcon}
+                style={{ marginLeft: 'auto' }}
+              />
+            )}
+          </div>
         </div>
-      </div>
-    </aside>
+      </aside>
+    </>
   )
 }
 
