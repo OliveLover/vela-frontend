@@ -50,6 +50,8 @@
   --color-primary-hover: #4f46e5;
   --color-primary-light: #eef2ff;
 
+  --color-toggle-bg: #e5e7eb;
+
   /* Sidebar */
   --sidebar-width: 270px;
   --header-height: 64px;
@@ -68,6 +70,8 @@
   --color-border: #334155;
 
   --color-primary-light: #312e81;
+
+  --color-toggle-bg: #374151;
 }
 
 * {

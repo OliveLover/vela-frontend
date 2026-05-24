@@ -153,7 +153,11 @@ function Sidebar() {
       className={`${styles.sidebar} ${sidebarOpen ? styles.open : styles.closed}`}
     >
       <div className={styles.logo}>
-        {sidebarOpen ? <span>VELA</span> : null}
+        <span
+          className={`${styles.logoText} ${!sidebarOpen ? styles.logoTextHidden : ''}`}
+        >
+          VELA
+        </span>
         <button className={styles.toggleBtn} onClick={toggleSidebar}>
           <BsLayoutSidebar size={22} />
         </button>

@@ -32,6 +32,21 @@
   white-space: nowrap;
 }
 
+.logoText {
+  overflow: hidden;
+  white-space: nowrap;
+  max-width: 160px;
+  opacity: 1;
+  transition:
+    max-width 0.2s ease,
+    opacity 0.15s ease;
+}
+
+.logoTextHidden {
+  max-width: 0;
+  opacity: 0;
+}
+
 .divider {
   height: 1px;
   background: var(--color-border);
@@ -208,7 +223,7 @@
 }
 
 .toggleBtn:hover {
-  background: var(--color-gray-200);
+  background: var(--color-toggle-bg);
 }
 
 /* ─── 유저 정보 ──────────────────────────────── */
