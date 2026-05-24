@@ -52,6 +52,8 @@
 
   --color-toggle-bg: #e5e7eb;
 
+  --color-tab-bg: #a5b4fc;
+
   /* Sidebar */
   --sidebar-width: 270px;
   --header-height: 64px;
@@ -74,6 +76,8 @@
   --color-primary-light: #f1f5f9;
 
   --color-toggle-bg: #374151;
+
+  --color-tab-bg: #374151;
 }
 
 * {

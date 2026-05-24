@@ -60,7 +60,7 @@
 
 /* 비활성 탭 — 삼각형 없음 */
 .tabInactive {
-  background: var(--color-primary-300, #a5b4fc);
+  background: var(--color-tab-bg);
   color: #fff;
   opacity: 0.75;
 }
