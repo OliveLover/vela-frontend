@@ -1,3 +1,5 @@
+/* 노트북/데스크탑: 기본 스타일 적용 */
+/* 1920 x 1080, 1440 x 900, 1280 x 800 */
 .header {
   position: fixed;
   top: 0;
@@ -148,4 +150,11 @@
 .userRole {
   font-size: 12px;
   color: var(--color-text-secondary);
+}
+
+/* 태블릿: 768px ~ 1279px */
+@media (max-width: 1279px) {
+  .header {
+    display: none;
+  }
 }

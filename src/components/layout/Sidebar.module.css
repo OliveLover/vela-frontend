@@ -304,3 +304,10 @@
   color: var(--color-text-secondary);
   flex-shrink: 0;
 }
+
+/* 모바일: 767px 이하 */
+@media (max-width: 767px) {
+  .sidebar {
+    display: none;
+  }
+}
