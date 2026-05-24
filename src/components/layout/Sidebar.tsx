@@ -17,7 +17,7 @@ import {
   MdPerson,
 } from 'react-icons/md'
 import { IoLogOutOutline } from 'react-icons/io5'
-import { BsMoonStars, BsLayoutSidebar } from 'react-icons/bs'
+import { BsSun, BsMoonStars, BsLayoutSidebar } from 'react-icons/bs'
 import styles from './Sidebar.module.css'
 import { useState, useRef, useEffect, useCallback } from 'react'
 import { roleLabel } from '../../utils/roleLabel.ts'
@@ -232,8 +232,16 @@ function Sidebar() {
 
       <div className={styles.bottom}>
         <div className={styles.themeToggle}>
-          <BsMoonStars className={styles.menuIcon} />
-          {sidebarOpen && <span style={{ flex: 1 }}>다크 모드</span>}
+          {theme === 'dark' ? (
+            <BsMoonStars className={styles.menuIcon} />
+          ) : (
+            <BsSun className={styles.menuIcon} />
+          )}
+          {sidebarOpen && (
+            <span style={{ flex: 1 }}>
+              {theme === 'dark' ? '다크 모드' : '라이트 모드'}
+            </span>
+          )}
           {sidebarOpen && (
             <button
               className={`${styles.toggle} ${theme === 'dark' ? styles.toggleOn : ''}`}
