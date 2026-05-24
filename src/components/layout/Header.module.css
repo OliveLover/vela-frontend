@@ -4,43 +4,80 @@
   right: 0;
   height: 64px;
   background: var(--color-bg-header);
-  border-bottom: 1px solid var(--color-border);
   display: flex;
-  align-items: center;
+  align-items: flex-end; /* 탭이 하단 기준으로 붙도록 */
   justify-content: space-between;
-  padding: 0 24px;
+  padding: 0 24px 0 16px;
   z-index: 99;
   transition: left 0.2s ease;
+  overflow: visible; /* 탭 포인터가 헤더 밖으로 나올 수 있도록 */
 }
+
+/* ─── 왼쪽: 핀 탭 목록 ─────────────────────── */
 
 .left {
   display: flex;
-  align-items: center;
-  gap: 12px;
+  align-items: flex-end;
+  gap: 2px;
+  height: 100%;
 }
+
+/* 탭 공통 — 피그마의 말풍선(책갈피) 모양 */
+.tab {
+  position: relative;
+  height: 40px;
+  padding: 0 20px;
+  border: none;
+  border-radius: 8px 8px 0 0;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  white-space: nowrap;
+  transition:
+    background 0.15s,
+    opacity 0.15s;
+}
+
+/* 아래 삼각형 포인터 */
+.tab::after {
+  content: '';
+  position: absolute;
+  bottom: -8px;
+  left: 50%;
+  transform: translateX(-50%);
+  border-left: 8px solid transparent;
+  border-right: 8px solid transparent;
+}
+
+/* 활성 탭 */
+.tabActive {
+  background: var(--color-primary);
+  color: #fff;
+}
+.tabActive::after {
+  border-top: 8px solid var(--color-primary);
+}
+
+/* 비활성 탭 — 삼각형 없음 */
+.tabInactive {
+  background: var(--color-primary-300, #a5b4fc);
+  color: #fff;
+  opacity: 0.75;
+}
+.tabInactive:hover {
+  opacity: 1;
+}
+.tabInactive::after {
+  display: none;
+}
+
+/* ─── 오른쪽 ────────────────────────────────── */
 
 .right {
   display: flex;
   align-items: center;
   gap: 12px;
-}
-
-.menuBtn {
-  width: 36px;
-  height: 36px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border: none;
-  border-radius: 8px;
-  background: transparent;
-  color: var(--color-text-secondary);
-  cursor: pointer;
-  transition: background 0.15s;
-}
-
-.menuBtn:hover {
-  background: var(--color-bg-secondary);
+  padding-bottom: 12px; /* left가 flex-end라 right도 맞춰줌 */
 }
 
 .iconBtn {
@@ -55,11 +92,19 @@
   color: var(--color-text-secondary);
   cursor: pointer;
   position: relative;
-  transition: border-color 0.15s;
+  transition:
+    border-color 0.15s,
+    color 0.15s;
 }
 
 .iconBtn:hover {
-  border-color: var(--color-primary);
+  border-color: var(--color-text-secondary);
+  color: var(--color-text-secondary);
+}
+
+/* 핀 활성화 상태 */
+.iconBtnPinned {
+  color: var(--color-text-secondary);
 }
 
 .badge {
@@ -86,6 +131,7 @@
   justify-content: center;
   font-weight: 700;
   font-size: 14px;
+  flex-shrink: 0;
 }
 
 .userInfo {

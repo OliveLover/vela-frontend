@@ -35,7 +35,7 @@
 
   /* Light mode */
   --color-bg: #ffffff;
-  --color-bg-secondary: #f9fafb;
+  --color-bg-secondary: #ffffff;
   --color-bg-sidebar: #f3f4f6;
   --color-bg-header: #f9fafb;
   --color-bg-userinfo: #e5e7eb;
@@ -48,7 +48,7 @@
 
   --color-primary: #6366f1;
   --color-primary-hover: #4f46e5;
-  --color-primary-light: #eef2ff;
+  --color-primary-light: #c7d2fe;
 
   --color-toggle-bg: #e5e7eb;
 
@@ -69,7 +69,9 @@
 
   --color-border: #334155;
 
-  --color-primary-light: #312e81;
+  --color-primary: #111827;
+  --color-primary-hover: #374151;
+  --color-primary-light: #f1f5f9;
 
   --color-toggle-bg: #374151;
 }
