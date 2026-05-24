@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom'
 import { useAuthStore } from '../../store/authStore.ts'
 import { useUIStore } from '../../store/uiStore.ts'
 import { useThemeStore } from '../../store/themeStore.ts'
+import { useAuth } from '../../hooks/useAuth.ts'
 import type { Role } from '../../types/auth.ts'
 import {
   MdDashboard,
@@ -82,7 +83,7 @@ const menuByRole: Record<Role, MenuItem[]> = {
 
 // 포탈로 렌더링되는 flyout — sidebar의 overflow:hidden 제약을 벗어남
 interface FlyoutPortalProps {
-  anchorRef: React.MutableRefObject<HTMLButtonElement | null>
+  anchorRef: React.RefObject<HTMLButtonElement | null>
   children: React.ReactNode
   onClose: () => void
 }
@@ -121,14 +122,15 @@ function FlyoutPortal({ anchorRef, children, onClose }: FlyoutPortalProps) {
 function Sidebar() {
   const navigate = useNavigate()
   const location = useLocation()
-  const { user, clearAuth } = useAuthStore()
-  const { sidebarOpen, toggleSidebar } = useUIStore()
+  const { user } = useAuthStore()
+  const { sidebarOpen, toggleSidebar, clearPinnedTabs } = useUIStore()
   const { theme, toggleTheme } = useThemeStore()
   const [openFlyout, setOpenFlyout] = useState<string | null>(null)
+  const { signOut } = useAuth()
 
   // 각 메뉴 버튼의 ref를 저장 (flyout 위치 계산용)
   const menuRefs = useRef<
-    Record<string, React.MutableRefObject<HTMLButtonElement | null>>
+    Record<string, React.RefObject<HTMLButtonElement | null>>
   >({})
 
   const menus = user ? menuByRole[user.role] : []
@@ -143,8 +145,8 @@ function Sidebar() {
   const closeFlyout = useCallback(() => setOpenFlyout(null), [])
 
   const handleSignOut = () => {
-    clearAuth()
-    localStorage.removeItem('vela-token')
+    clearPinnedTabs()
+    signOut()
     navigate('/login')
   }
 
@@ -179,7 +181,7 @@ function Sidebar() {
             <div key={menu.path} className={styles.menuItem}>
               <button
                 ref={(el) => {
-                  menuRefs.current[menu.path].current = el
+                  menuRefs.current[menu.path] = { current: el }
                 }}
                 className={`${styles.menuBtn} ${isActive || isOpen ? styles.active : ''}`}
                 onClick={() => {

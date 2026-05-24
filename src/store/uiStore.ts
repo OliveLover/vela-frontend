@@ -1,4 +1,5 @@
 import { create } from 'zustand'
+import { persist } from 'zustand/middleware'
 
 interface PinnedTab {
   path: string
@@ -12,22 +13,33 @@ interface UIStore {
   pinnedTabs: PinnedTab[]
   pinTab: (tab: PinnedTab) => void
   unpinTab: (path: string) => void
+  clearPinnedTabs: () => void // ← 추가
 }
 
-export const useUIStore = create<UIStore>((set) => ({
-  sidebarOpen: true,
-  toggleSidebar: () => set((state) => ({ sidebarOpen: !state.sidebarOpen })),
-  setSidebarOpen: (open) => set({ sidebarOpen: open }),
+export const useUIStore = create<UIStore>()(
+  persist(
+    (set) => ({
+      sidebarOpen: true,
+      toggleSidebar: () =>
+        set((state) => ({ sidebarOpen: !state.sidebarOpen })),
+      setSidebarOpen: (open) => set({ sidebarOpen: open }),
 
-  pinnedTabs: [],
-  pinTab: (tab) =>
-    set((state) => {
-      if (state.pinnedTabs.length >= 5) return state // 최대 5개
-      if (state.pinnedTabs.some((t) => t.path === tab.path)) return state // 중복 방지
-      return { pinnedTabs: [...state.pinnedTabs, tab] }
+      pinnedTabs: [],
+      pinTab: (tab) =>
+        set((state) => {
+          if (state.pinnedTabs.length >= 5) return state
+          if (state.pinnedTabs.some((t) => t.path === tab.path)) return state
+          return { pinnedTabs: [...state.pinnedTabs, tab] }
+        }),
+      unpinTab: (path) =>
+        set((state) => ({
+          pinnedTabs: state.pinnedTabs.filter((t) => t.path !== path),
+        })),
+      clearPinnedTabs: () => set({ pinnedTabs: [] }), // ← 추가
     }),
-  unpinTab: (path) =>
-    set((state) => ({
-      pinnedTabs: state.pinnedTabs.filter((t) => t.path !== path),
-    })),
-}))
+    {
+      name: 'vela-ui',
+      partialize: (state) => ({ pinnedTabs: state.pinnedTabs }),
+    }
+  )
+)
