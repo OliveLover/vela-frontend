@@ -24,6 +24,56 @@ export const router = createBrowserRouter([
     ),
   },
   {
+    path: '/admin/plans',
+    element: (
+      <PrivateRoute>
+        <AppLayout>
+          <div>Super Admin 플랜 관리</div>
+        </AppLayout>
+      </PrivateRoute>
+    ),
+  },
+  {
+    path: '/admin/users',
+    element: (
+      <PrivateRoute>
+        <AppLayout>
+          <div>Super Admin 사용자 관리</div>
+        </AppLayout>
+      </PrivateRoute>
+    ),
+  },
+  {
+    path: '/admin/brands',
+    element: (
+      <PrivateRoute>
+        <AppLayout>
+          <div>Super Admin 브랜드 관리</div>
+        </AppLayout>
+      </PrivateRoute>
+    ),
+  },
+  {
+    path: '/admin/subscriptions',
+    element: (
+      <PrivateRoute>
+        <AppLayout>
+          <div>Super Admin 구독 관리</div>
+        </AppLayout>
+      </PrivateRoute>
+    ),
+  },
+  {
+    path: '/admin/stats',
+    element: (
+      <PrivateRoute>
+        <AppLayout>
+          <div>Super Admin 통계</div>
+        </AppLayout>
+      </PrivateRoute>
+    ),
+  },
+  {
     path: '/brand/dashboard',
     element: (
       <PrivateRoute>

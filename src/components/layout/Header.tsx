@@ -1,6 +1,7 @@
 import { useNavigate, useLocation } from 'react-router-dom'
 import { useUIStore } from '../../store/uiStore.ts'
 import { useAuthStore } from '../../store/authStore.ts'
+import { toast } from '../../store/toastStore.ts'
 import { IoNotificationsOutline } from 'react-icons/io5'
 import { RiPushpin2Fill, RiPushpinLine } from 'react-icons/ri'
 import styles from './Header.module.css'
@@ -38,9 +39,17 @@ function Header() {
   const handlePinToggle = () => {
     if (isPinned) {
       unpinTab(currentPath)
+      toast.info('페이지 고정이 해제됐어요')
     } else {
+      if (pinnedTabs.length >= 5) {
+        toast.warning(
+          '최대 5개까지 고정할 수 있어요. 고정된 탭을 먼저 해제해 주세요.'
+        )
+        return
+      }
       const label = routeLabels[currentPath] ?? currentPath
       pinTab({ path: currentPath, label })
+      toast.success(`'${label}' 페이지가 고정됐어요`)
     }
   }
 

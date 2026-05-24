@@ -1,6 +1,7 @@
 import { useUIStore } from '../../store/uiStore.ts'
 import Sidebar from './Sidebar.tsx'
 import Header from './Header.tsx'
+import { ToastContainer } from './Toast.tsx'
 import styles from './AppLayout.module.css'
 
 interface AppLayoutProps {
@@ -19,6 +20,7 @@ function AppLayout({ children }: AppLayoutProps) {
         <Header />
         <main className={styles.content}>{children}</main>
       </div>
+      <ToastContainer />
     </div>
   )
 }
