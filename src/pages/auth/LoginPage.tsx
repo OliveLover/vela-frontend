@@ -112,7 +112,7 @@ function LoginPage() {
               <FcGoogle size={28} />
             </button>
             <button className={styles.socialBtn}>
-              <FaGithub size={28} />
+              <FaGithub size={28} color="var(--color-gray-900)" />
             </button>
           </div>
           <div className={styles.links}>
