@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react'
 import { RouterProvider } from 'react-router-dom'
-import { router } from './router'
-import { useThemeStore } from './store/themeStore.ts'
-import { useAuthStore } from './store/authStore.ts'
 import userPool from './lib/cognito.ts'
+import { router } from './router'
+import { useAuthStore } from './store/authStore.ts'
+import { useThemeStore } from './store/themeStore.ts'
 
 const savedTheme = localStorage.getItem('vela-theme') as 'light' | 'dark' | null
 if (savedTheme) {

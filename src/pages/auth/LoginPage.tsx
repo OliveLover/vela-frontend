@@ -1,12 +1,12 @@
 import { useState } from 'react'
+import { FaGithub } from 'react-icons/fa'
+import { FcGoogle } from 'react-icons/fc'
 import { useNavigate } from 'react-router-dom'
-import { useAuth } from '../../hooks/useAuth.ts'
-import { useAuthStore } from '../../store/authStore.ts'
 import waveBg from '../../assets/login_bg_wave_gradation.png'
 import winterBg from '../../assets/login_bg_winter.jpg'
+import { useAuth } from '../../hooks/useAuth.ts'
+import { useAuthStore } from '../../store/authStore.ts'
 import styles from './LoginPage.module.css'
-import { FcGoogle } from 'react-icons/fc'
-import { FaGithub } from 'react-icons/fa'
 
 function LoginPage() {
   const navigate = useNavigate()

@@ -1,0 +1,46 @@
+import Modal from '../../../components/ui/Modal.tsx'
+import styles from './PlanDeleteModal.module.css'
+
+interface PlanDeleteModalProps {
+  isOpen: boolean
+  onClose: () => void
+  onConfirm: () => void
+  count: number
+  planName?: string
+}
+
+export default function PlanDeleteModal({
+  isOpen,
+  onClose,
+  onConfirm,
+  count,
+  planName,
+}: PlanDeleteModalProps) {
+  return (
+    <Modal
+      isOpen={isOpen}
+      onClose={onClose}
+      title="플랜 삭제"
+      size="sm"
+      footer={
+        <>
+          <button className={styles.cancelBtn} onClick={onClose}>
+            취소
+          </button>
+          <button className={styles.confirmBtn} onClick={onConfirm}>
+            삭제
+          </button>
+        </>
+      }
+    >
+      <div className={styles.content}>
+        <p className={styles.message}>
+          {planName
+            ? `'${planName}' 플랜을 삭제하시겠습니까?`
+            : `선택한 ${count}개의 플랜을 삭제하시겠습니까?`}
+        </p>
+        <p className={styles.warning}>삭제된 플랜은 복구할 수 없습니다.</p>
+      </div>
+    </Modal>
+  )
+}

@@ -1,4 +1,4 @@
-import { CognitoUser, AuthenticationDetails } from 'amazon-cognito-identity-js'
+import { AuthenticationDetails, CognitoUser } from 'amazon-cognito-identity-js'
 import userPool from '../lib/cognito.ts'
 import { useAuthStore } from '../store/authStore.ts'
 

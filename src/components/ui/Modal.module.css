@@ -1,0 +1,159 @@
+/* ─── 오버레이 ───────────────────────────────── */
+.overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.45);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+  padding: 24px;
+}
+
+/* ─── 모달 공통 ──────────────────────────────── */
+.modal {
+  background: var(--color-bg);
+  border-radius: 14px;
+  display: flex;
+  flex-direction: column;
+  max-height: calc(100vh - 48px);
+  width: 100%;
+  box-shadow: 0 8px 40px rgba(0, 0, 0, 0.18);
+  animation: slideUp 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+@keyframes slideUp {
+  from {
+    opacity: 0;
+    transform: translateY(16px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+/* ─── 사이즈 ─────────────────────────────────── */
+.sm {
+  max-width: 400px;
+}
+.md {
+  max-width: 560px;
+}
+.lg {
+  max-width: 760px;
+}
+
+/* ─── 헤더 ───────────────────────────────────── */
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 20px 24px 16px;
+  border-bottom: 0.5px solid var(--color-border);
+  flex-shrink: 0;
+}
+
+.title {
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--color-text-primary);
+}
+
+.closeBtn {
+  width: 32px;
+  height: 32px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--color-text-secondary);
+  cursor: pointer;
+  transition: background 0.15s;
+  flex-shrink: 0;
+}
+
+.closeBtn:hover {
+  background: var(--color-bg-secondary);
+}
+
+/* PC: X 보임, 뒤로가기 숨김 */
+.backIcon {
+  display: none;
+}
+.closeIcon {
+  display: block;
+}
+
+/* ─── 바디 ───────────────────────────────────── */
+.body {
+  padding: 24px;
+  overflow-y: auto;
+  flex: 1;
+}
+
+/* ─── 푸터 ───────────────────────────────────── */
+.footer {
+  padding: 16px 24px;
+  border-top: 0.5px solid var(--color-border);
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+/* ─── 태블릿 + 모바일: 바텀시트 ─────────────── */
+@media (max-width: 1279px) {
+  .overlay {
+    padding: 0;
+    align-items: flex-end;
+  }
+
+  .modal {
+    max-width: 100%;
+    width: 100%;
+    max-height: 88vh;
+    border-radius: 20px 20px 0 0;
+    animation: slideUpSheet 0.3s cubic-bezier(0.34, 1.1, 0.64, 1);
+  }
+
+  @keyframes slideUpSheet {
+    from {
+      opacity: 0;
+      transform: translateY(100%);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  /* 헤더: 타이틀 가운데, X 오른쪽 고정 */
+  .header {
+    position: relative;
+    justify-content: center;
+    padding: 20px 24px 16px;
+  }
+
+  .title {
+    font-size: 16px;
+    text-align: center;
+  }
+
+  .closeBtn {
+    position: absolute;
+    right: 16px;
+    top: 50%;
+    transform: translateY(-50%);
+  }
+
+  /* 바텀시트는 항상 X버튼 */
+  .backIcon {
+    display: none;
+  }
+  .closeIcon {
+    display: block;
+  }
+}
