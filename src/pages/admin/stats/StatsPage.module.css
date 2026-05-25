@@ -1,0 +1,178 @@
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+/* ─── 헤더 ───────────────────────────────────── */
+.pageHeader {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.title {
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--color-text-primary);
+  margin-bottom: 4px;
+}
+
+.subtitle {
+  font-size: 13px;
+  color: var(--color-text-secondary);
+}
+
+/* ─── 기간 선택 ──────────────────────────────── */
+.periodSelector {
+  display: flex;
+  gap: 4px;
+  background: var(--color-bg-secondary);
+  border-radius: 10px;
+  padding: 4px;
+  border: 0.5px solid var(--color-border);
+}
+
+.periodBtn {
+  padding: 6px 14px;
+  border: none;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--color-text-secondary);
+  font-size: 13px;
+  cursor: pointer;
+  transition:
+    background 0.15s,
+    color 0.15s;
+}
+
+.periodBtnActive {
+  background: var(--color-bg);
+  color: var(--color-primary);
+  font-weight: 500;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
+}
+
+/* ─── 요약 지표 ──────────────────────────────── */
+.summaryGrid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 16px;
+}
+
+.summaryCard {
+  background: var(--color-bg);
+  border: 0.5px solid var(--color-border);
+  border-radius: 14px;
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.summaryLabel {
+  font-size: 12px;
+  color: var(--color-text-secondary);
+  font-weight: 500;
+}
+
+.summaryValue {
+  font-size: 24px;
+  font-weight: 700;
+  color: var(--color-text-primary);
+  line-height: 1;
+}
+
+.summarySub {
+  font-size: 11px;
+  color: var(--color-text-secondary);
+}
+
+/* ─── 차트 공통 ──────────────────────────────── */
+.chartCard {
+  background: var(--color-bg);
+  border: 0.5px solid var(--color-border);
+  border-radius: 14px;
+  padding: 20px;
+}
+
+.chartTitle {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--color-text-primary);
+  margin-bottom: 16px;
+}
+
+.chartGrid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+
+/* ─── 플랜 전환 바 ───────────────────────────── */
+.transitionWrap {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.transitionItem {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.transitionInfo {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.transitionLabel {
+  font-size: 13px;
+  color: var(--color-text-secondary);
+}
+
+.transitionValue {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--color-text-primary);
+}
+
+.transitionBar {
+  height: 8px;
+  background: var(--color-bg-secondary);
+  border-radius: 4px;
+  overflow: hidden;
+}
+
+.transitionFill {
+  height: 100%;
+  border-radius: 4px;
+  transition: width 0.4s ease;
+}
+
+/* ─── 반응형 ──────────────────────────────────── */
+@media (max-width: 1279px) {
+  .summaryGrid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .chartGrid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 767px) {
+  .pageHeader {
+    flex-direction: column;
+  }
+  .summaryGrid {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 10px;
+  }
+  .summaryValue {
+    font-size: 20px;
+  }
+}

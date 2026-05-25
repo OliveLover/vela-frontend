@@ -3,6 +3,7 @@ import AppLayout from '../components/layout/AppLayout.tsx'
 import AdminBrandsPage from '../pages/admin/brands/BrandsPage.tsx'
 import AdminDashboardPage from '../pages/admin/dashboard/DashboardPage.tsx'
 import AdminPlansPage from '../pages/admin/plans/PlansPage.tsx'
+import AdminStatsPage from '../pages/admin/stats/StatsPage.tsx'
 import AdminSubscriptionsPage from '../pages/admin/subscriptions/SubscriptionsPage.tsx'
 import AdminUsersPage from '../pages/admin/users/UsersPage.tsx'
 import LoginPage from '../pages/auth/LoginPage.tsx'
@@ -73,7 +74,7 @@ export const router = createBrowserRouter([
     element: (
       <PrivateRoute>
         <AppLayout>
-          <div>Super Admin 통계</div>
+          <AdminStatsPage />
         </AppLayout>
       </PrivateRoute>
     ),
