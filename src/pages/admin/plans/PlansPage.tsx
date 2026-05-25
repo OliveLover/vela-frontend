@@ -6,7 +6,7 @@ import type {
 import { AllCommunityModule, ModuleRegistry } from 'ag-grid-community'
 import { AgGridReact } from 'ag-grid-react'
 import { useCallback, useRef, useState } from 'react'
-import { MdAdd, MdDelete, MdEdit } from 'react-icons/md'
+import { MdAdd, MdDelete, MdSearch } from 'react-icons/md'
 import PlanDeleteModal from './PlanDeleteModal.tsx'
 import PlanFormModal from './PlanFormModal.tsx'
 import styles from './PlansPage.module.css'
@@ -153,7 +153,7 @@ export default function PlansPage() {
             setFormModalOpen(true)
           }}
         >
-          <MdEdit size={16} />
+          <MdSearch size={16} />
         </button>
       ),
     },
@@ -277,7 +277,7 @@ export default function PlansPage() {
                     setFormModalOpen(true)
                   }}
                 >
-                  <MdEdit size={16} />
+                  <MdSearch size={16} />
                 </button>
                 <button
                   className={styles.deleteBtnSm}
