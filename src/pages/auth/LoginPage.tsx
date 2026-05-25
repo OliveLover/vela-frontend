@@ -31,7 +31,7 @@ function LoginPage() {
       await signIn(email, password)
       const { user } = useAuthStore.getState()
       if (user?.role === 'SUPER_ADMIN') navigate('/admin/dashboard')
-      else if (user?.role === 'OWNER') navigate('/brand/dashboard')
+      else if (user?.role === 'OWNER') navigate('/owner/dashboard')
       else navigate('/shop/dashboard')
     } catch (err: unknown) {
       if (err instanceof Error && err.message === 'NEW_PASSWORD_REQUIRED') {
