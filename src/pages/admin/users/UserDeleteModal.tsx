@@ -1,4 +1,4 @@
-import Modal from '../../../components/ui/Modal.tsx'
+import Modal from '../../../components/ui/modal/Modal.tsx'
 import styles from './UserDeleteModal.module.css'
 
 interface UserDeleteModalProps {

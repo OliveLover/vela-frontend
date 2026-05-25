@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import Modal from '../../../components/ui/Modal.tsx'
+import Modal from '../../../components/ui/modal/Modal.tsx'
 import styles from './PlanFormModal.module.css'
 import type { Plan } from './PlansPage.tsx'
 

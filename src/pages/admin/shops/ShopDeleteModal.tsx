@@ -1,4 +1,4 @@
-import Modal from '../../../components/ui/Modal.tsx'
+import Modal from '../../../components/ui/modal/Modal.tsx'
 import styles from './ShopDeleteModal.module.css'
 
 interface ShopDeleteModalProps {
@@ -20,7 +20,7 @@ export default function ShopDeleteModal({
     <Modal
       isOpen={isOpen}
       onClose={onClose}
-      title="브랜드 삭제"
+      title="매장 삭제"
       size="sm"
       footer={
         <>

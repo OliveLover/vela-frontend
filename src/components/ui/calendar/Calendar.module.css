@@ -1,0 +1,158 @@
+.calendar {
+  background: var(--color-bg);
+  border-radius: 16px;
+  border: 0.5px solid var(--color-border);
+  overflow: hidden;
+  user-select: none;
+}
+
+/* ─── 헤더 ───────────────────────────────────── */
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 16px 12px;
+  background: var(--color-primary);
+}
+
+.headerTitle {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.monthName {
+  font-size: 18px;
+  font-weight: 700;
+  color: #fff;
+}
+
+.yearName {
+  font-size: 14px;
+  color: rgba(255, 255, 255, 0.6);
+  font-weight: 400;
+}
+
+.navBtn {
+  width: 32px;
+  height: 32px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  background: rgba(255, 255, 255, 0.15);
+  border-radius: 8px;
+  color: #fff;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+
+.navBtn:hover {
+  background: rgba(255, 255, 255, 0.25);
+}
+
+/* ─── 요일 헤더 ──────────────────────────────── */
+.weekdays {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  background: var(--color-bg-secondary);
+  border-bottom: 0.5px solid var(--color-border);
+}
+
+.weekday {
+  text-align: center;
+  padding: 8px 0;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--color-text-secondary);
+  letter-spacing: 0.04em;
+}
+
+/* ─── 날짜 그리드 ────────────────────────────── */
+.grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  padding: 8px;
+  gap: 2px;
+}
+
+.cell {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  aspect-ratio: 1;
+  border: none;
+  background: transparent;
+  border-radius: 10px;
+  cursor: pointer;
+  transition: background 0.15s;
+  position: relative;
+  padding: 4px 2px;
+}
+
+.cell:hover {
+  background: var(--color-bg-secondary);
+}
+
+.cellOtherMonth {
+  opacity: 0.3;
+  cursor: default;
+}
+
+.cellOtherMonth:hover {
+  background: transparent;
+}
+
+.dayNum {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--color-text-primary);
+  line-height: 1;
+}
+
+/* 오늘 */
+.cellToday .dayNum {
+  background: var(--color-bg-secondary);
+  border-radius: 50%;
+  width: 26px;
+  height: 26px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  border: 1.5px solid var(--color-primary);
+  color: var(--color-primary);
+}
+
+/* 선택됨 */
+.cellSelected .dayNum {
+  background: var(--color-primary);
+  border-radius: 50%;
+  width: 26px;
+  height: 26px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  color: #fff;
+  border: none;
+}
+
+/* 이벤트 있는 날짜 */
+.cellHasEvent {
+  background: var(--color-primary-light);
+}
+
+.cellHasEvent:hover {
+  background: var(--color-primary-light);
+  filter: brightness(0.97);
+}
+
+.eventBadge {
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--color-primary);
+  line-height: 1;
+}

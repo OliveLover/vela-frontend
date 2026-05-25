@@ -8,6 +8,7 @@ import AdminSubscriptionsPage from '../pages/admin/subscriptions/SubscriptionsPa
 import AdminUsersPage from '../pages/admin/users/UsersPage.tsx'
 import LoginPage from '../pages/auth/LoginPage.tsx'
 import PlansPage from '../pages/public/PlansPage.tsx'
+import CustomersPage from '../pages/shared/customers/CustomersPage.tsx'
 import PrivateRoute from './PrivateRoute.tsx'
 
 export const router = createBrowserRouter([
@@ -104,7 +105,7 @@ export const router = createBrowserRouter([
     element: (
       <PrivateRoute>
         <AppLayout>
-          <div>Owner 고객 관리</div>
+          <CustomersPage />
         </AppLayout>
       </PrivateRoute>
     ),

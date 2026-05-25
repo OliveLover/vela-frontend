@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import Modal from '../../../components/ui/Modal.tsx'
+import Modal from '../../../components/ui/modal/Modal.tsx'
 import { toast } from '../../../store/toastStore.ts'
 import styles from './SubscriptionDetailModal.module.css'
 import type { Subscription } from './SubscriptionsPage.tsx'
