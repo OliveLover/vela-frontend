@@ -1,32 +1,32 @@
 import { useEffect, useState } from 'react'
 import Modal from '../../../components/ui/Modal.tsx'
-import styles from './BrandDetailModal.module.css'
-import type { Brand } from './BrandsPage.tsx'
+import styles from './ShopDetailModal.module.css'
+import type { Shop } from './ShopsPage.tsx'
 
-interface BrandDetailModalProps {
+interface ShopDetailModalProps {
   isOpen: boolean
   onClose: () => void
-  brand: Brand | null
-  onSave: (data: Partial<Brand>) => void
+  shop: Shop | null
+  onSave: (data: Partial<Shop>) => void
 }
 
 type Tab = 'basic' | 'business'
 
-export default function BrandDetailModal({
+export default function ShopDetailModal({
   isOpen,
   onClose,
-  brand,
+  shop,
   onSave,
-}: BrandDetailModalProps) {
+}: ShopDetailModalProps) {
   const [activeTab, setActiveTab] = useState<Tab>('basic')
-  const [form, setForm] = useState<Partial<Brand>>({})
+  const [form, setForm] = useState<Partial<Shop>>({})
 
   useEffect(() => {
-    if (brand) {
-      setForm({ ...brand })
+    if (shop) {
+      setForm({ ...shop })
     }
     setActiveTab('basic')
-  }, [brand, isOpen])
+  }, [shop, isOpen])
 
   const handleSubmit = () => {
     onSave(form)
@@ -36,7 +36,7 @@ export default function BrandDetailModal({
     <Modal
       isOpen={isOpen}
       onClose={onClose}
-      title={brand?.name ?? '브랜드 상세'}
+      title={shop?.name ?? '샵 상세'}
       size="md"
       footer={
         <>
@@ -69,7 +69,7 @@ export default function BrandDetailModal({
       {activeTab === 'basic' && (
         <div className={styles.form}>
           <div className={styles.field}>
-            <label className={styles.label}>브랜드명</label>
+            <label className={styles.label}>매장명</label>
             <input
               className={styles.input}
               type="text"
@@ -84,16 +84,6 @@ export default function BrandDetailModal({
               className={styles.input}
               type="text"
               value={form.plan_name ?? '-'}
-              disabled
-            />
-          </div>
-
-          <div className={styles.field}>
-            <label className={styles.label}>매장 수</label>
-            <input
-              className={styles.input}
-              type="text"
-              value={`${form.shop_count ?? 0}개`}
               disabled
             />
           </div>

@@ -1,8 +1,8 @@
 import { createBrowserRouter } from 'react-router-dom'
 import AppLayout from '../components/layout/AppLayout.tsx'
-import AdminBrandsPage from '../pages/admin/brands/BrandsPage.tsx'
 import AdminDashboardPage from '../pages/admin/dashboard/DashboardPage.tsx'
 import AdminPlansPage from '../pages/admin/plans/PlansPage.tsx'
+import AdminShopsPage from '../pages/admin/shops/ShopsPage.tsx'
 import AdminStatsPage from '../pages/admin/stats/StatsPage.tsx'
 import AdminSubscriptionsPage from '../pages/admin/subscriptions/SubscriptionsPage.tsx'
 import AdminUsersPage from '../pages/admin/users/UsersPage.tsx'
@@ -50,11 +50,11 @@ export const router = createBrowserRouter([
     ),
   },
   {
-    path: '/admin/brands',
+    path: '/admin/shops',
     element: (
       <PrivateRoute>
         <AppLayout>
-          <AdminBrandsPage />
+          <AdminShopsPage />
         </AppLayout>
       </PrivateRoute>
     ),
@@ -80,11 +80,91 @@ export const router = createBrowserRouter([
     ),
   },
   {
-    path: '/brand/dashboard',
+    path: '/owner/dashboard',
     element: (
       <PrivateRoute>
         <AppLayout>
-          <div>Brand 대시보드</div>
+          <div>Owner 대시보드</div>
+        </AppLayout>
+      </PrivateRoute>
+    ),
+  },
+  {
+    path: '/owner/bookings',
+    element: (
+      <PrivateRoute>
+        <AppLayout>
+          <div>Owner 예약 관리</div>
+        </AppLayout>
+      </PrivateRoute>
+    ),
+  },
+  {
+    path: '/owner/customers',
+    element: (
+      <PrivateRoute>
+        <AppLayout>
+          <div>Owner 고객 관리</div>
+        </AppLayout>
+      </PrivateRoute>
+    ),
+  },
+  {
+    path: '/owner/services',
+    element: (
+      <PrivateRoute>
+        <AppLayout>
+          <div>Owner 서비스 관리</div>
+        </AppLayout>
+      </PrivateRoute>
+    ),
+  },
+  {
+    path: '/owner/staff',
+    element: (
+      <PrivateRoute>
+        <AppLayout>
+          <div>Owner 직원 관리</div>
+        </AppLayout>
+      </PrivateRoute>
+    ),
+  },
+  {
+    path: '/owner/revenues',
+    element: (
+      <PrivateRoute>
+        <AppLayout>
+          <div>Owner 매출 관리</div>
+        </AppLayout>
+      </PrivateRoute>
+    ),
+  },
+  {
+    path: '/owner/stats',
+    element: (
+      <PrivateRoute>
+        <AppLayout>
+          <div>Owner 통계</div>
+        </AppLayout>
+      </PrivateRoute>
+    ),
+  },
+  {
+    path: '/owner/settings',
+    element: (
+      <PrivateRoute>
+        <AppLayout>
+          <div>Owner 매장/사업자 정보 관리</div>
+        </AppLayout>
+      </PrivateRoute>
+    ),
+  },
+  {
+    path: '/owner/subscription',
+    element: (
+      <PrivateRoute>
+        <AppLayout>
+          <div>Owner 구독/결제 관리</div>
         </AppLayout>
       </PrivateRoute>
     ),

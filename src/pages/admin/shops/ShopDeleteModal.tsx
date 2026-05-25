@@ -1,21 +1,21 @@
 import Modal from '../../../components/ui/Modal.tsx'
-import styles from './BrandDeleteModal.module.css'
+import styles from './ShopDeleteModal.module.css'
 
-interface BrandDeleteModalProps {
+interface ShopDeleteModalProps {
   isOpen: boolean
   onClose: () => void
   onConfirm: () => void
   count: number
-  brandName?: string
+  shopName?: string
 }
 
-export default function BrandDeleteModal({
+export default function ShopDeleteModal({
   isOpen,
   onClose,
   onConfirm,
   count,
-  brandName,
-}: BrandDeleteModalProps) {
+  shopName,
+}: ShopDeleteModalProps) {
   return (
     <Modal
       isOpen={isOpen}
@@ -35,12 +35,12 @@ export default function BrandDeleteModal({
     >
       <div className={styles.content}>
         <p className={styles.message}>
-          {brandName
-            ? `'${brandName}' 브랜드를 삭제하시겠습니까?`
-            : `선택한 ${count}개의 브랜드를 삭제하시겠습니까?`}
+          {shopName
+            ? `'${shopName}' 매장 삭제하시겠습니까?`
+            : `선택한 ${count}개의 매장을 삭제하시겠습니까?`}
         </p>
         <p className={styles.warning}>
-          삭제된 브랜드와 하위 매장 데이터는 복구할 수 없습니다.
+          삭제된 매장 데이터는 복구할 수 없습니다.
         </p>
       </div>
     </Modal>

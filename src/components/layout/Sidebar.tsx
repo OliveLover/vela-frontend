@@ -1,28 +1,27 @@
-import { useNavigate, useLocation } from 'react-router-dom'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { useAuthStore } from '../../store/authStore.ts'
-import { useUIStore } from '../../store/uiStore.ts'
-import { useThemeStore } from '../../store/themeStore.ts'
-import { useAuth } from '../../hooks/useAuth.ts'
-import type { Role } from '../../types/auth.ts'
+import { BsLayoutSidebar, BsMoonStars, BsSun } from 'react-icons/bs'
+import { IoLogOutOutline } from 'react-icons/io5'
 import {
+  MdAttachMoney,
+  MdBarChart,
+  MdCalendarMonth,
+  MdCardMembership,
+  MdClose,
   MdDashboard,
   MdPeople,
-  MdCalendarMonth,
-  MdAttachMoney,
+  MdPerson,
   MdSettings,
   MdStore,
-  MdCardMembership,
-  MdBarChart,
-  MdBusiness,
-  MdPerson,
-  MdClose,
 } from 'react-icons/md'
-import { IoLogOutOutline } from 'react-icons/io5'
-import { BsSun, BsMoonStars, BsLayoutSidebar } from 'react-icons/bs'
-import styles from './Sidebar.module.css'
-import { useState, useRef, useEffect, useCallback } from 'react'
+import { useLocation, useNavigate } from 'react-router-dom'
+import { useAuth } from '../../hooks/useAuth.ts'
+import { useAuthStore } from '../../store/authStore.ts'
+import { useThemeStore } from '../../store/themeStore.ts'
+import { useUIStore } from '../../store/uiStore.ts'
+import type { Role } from '../../types/auth.ts'
 import { roleLabel } from '../../utils/roleLabel.ts'
+import styles from './Sidebar.module.css'
 
 interface MenuItem {
   label: string
@@ -36,7 +35,7 @@ const menuByRole: Record<Role, MenuItem[]> = {
     { label: '대시보드', icon: <MdDashboard />, path: '/admin/dashboard' },
     { label: '플랜 관리', icon: <MdCardMembership />, path: '/admin/plans' },
     { label: '사용자 관리', icon: <MdPeople />, path: '/admin/users' },
-    { label: '브랜드 관리', icon: <MdBusiness />, path: '/admin/brands' },
+    { label: '매장 관리', icon: <MdStore />, path: '/admin/shops' },
     {
       label: '구독 관리',
       icon: <MdCardMembership />,
@@ -44,24 +43,23 @@ const menuByRole: Record<Role, MenuItem[]> = {
     },
     { label: '통계', icon: <MdBarChart />, path: '/admin/stats' },
   ],
-  BRAND_OWNER: [
-    { label: '대시보드', icon: <MdDashboard />, path: '/brand/dashboard' },
-    { label: '예약', icon: <MdCalendarMonth />, path: '/shop/bookings' },
-    { label: '고객 관리', icon: <MdPeople />, path: '/shop/customers' },
-    { label: '서비스 관리', icon: <MdStore />, path: '/shop/services' },
-    { label: '스태프 관리', icon: <MdPerson />, path: '/shop/staff' },
-    { label: '매출', icon: <MdAttachMoney />, path: '/shop/revenues' },
+  OWNER: [
+    { label: '대시보드', icon: <MdDashboard />, path: '/owner/dashboard' },
+    { label: '예약', icon: <MdCalendarMonth />, path: '/owner/bookings' },
+    { label: '고객 관리', icon: <MdPeople />, path: '/owner/customers' },
+    { label: '서비스 관리', icon: <MdStore />, path: '/owner/services' },
+    { label: '직원 관리', icon: <MdPerson />, path: '/owner/staff' },
+    { label: '매출', icon: <MdAttachMoney />, path: '/owner/revenues' },
     {
       label: '관리',
       icon: <MdSettings />,
       path: '#',
       children: [
-        { label: '브랜드 관리', icon: <MdBusiness />, path: '/brand/settings' },
-        { label: '매장 관리', icon: <MdStore />, path: '/brand/shops' },
+        { label: '매장 설정', icon: <MdStore />, path: '/owner/settings' },
         {
           label: '구독',
           icon: <MdCardMembership />,
-          path: '/brand/subscriptions',
+          path: '/owner/subscription',
         },
       ],
     },
@@ -71,7 +69,7 @@ const menuByRole: Record<Role, MenuItem[]> = {
     { label: '예약', icon: <MdCalendarMonth />, path: '/shop/bookings' },
     { label: '고객 관리', icon: <MdPeople />, path: '/shop/customers' },
     { label: '서비스 관리', icon: <MdStore />, path: '/shop/services' },
-    { label: '스태프 관리', icon: <MdPerson />, path: '/shop/staff' },
+    { label: '직원 관리', icon: <MdPerson />, path: '/shop/staff' },
     { label: '매출', icon: <MdAttachMoney />, path: '/shop/revenues' },
   ],
   STAFF: [
@@ -103,7 +101,7 @@ function FlyoutPortal({ anchorRef, children, onClose }: FlyoutPortalProps) {
         onClose()
       }
     }
-    document.addEventListener('mousedown', handler)
+    document.addEventListener('click', handler)
     return () => document.removeEventListener('mousedown', handler)
   }, [anchorRef, onClose])
 
@@ -159,7 +157,6 @@ function Sidebar({ drawerOpen, onDrawerChange }: SidebarProps) {
 
   return (
     <>
-      {/* 딤 오버레이 */}
       {drawerOpen && (
         <div className={styles.overlay} onClick={() => onDrawerChange(false)} />
       )}
@@ -173,14 +170,12 @@ function Sidebar({ drawerOpen, onDrawerChange }: SidebarProps) {
           >
             VELA
           </span>
-          {/* PC: 사이드바 토글 버튼 */}
           <button
             className={`${styles.toggleBtn} ${styles.desktopOnly}`}
             onClick={toggleSidebar}
           >
             <BsLayoutSidebar size={22} />
           </button>
-          {/* 모바일: X 닫기 버튼 */}
           <button
             className={`${styles.toggleBtn} ${styles.mobileCloseBtn}`}
             onClick={() => onDrawerChange(false)}

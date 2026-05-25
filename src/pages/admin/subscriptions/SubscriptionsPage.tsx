@@ -20,8 +20,8 @@ export interface PaymentHistory {
 
 export interface Subscription {
   subscription_id: string
-  brand_id: string
-  brand_name: string
+  shop_id: string
+  shop_name: string
   plan_id: string
   plan_name: string
   status: SubscriptionStatus
@@ -52,8 +52,8 @@ const statusClass: Record<SubscriptionStatus, string> = {
 const dummySubscriptions: Subscription[] = [
   {
     subscription_id: '1',
-    brand_id: '1',
-    brand_name: '헤어샵 강남',
+    shop_id: '1',
+    shop_name: '헤어샵 강남',
     plan_id: '2',
     plan_name: 'Basic',
     status: 'active',
@@ -81,8 +81,8 @@ const dummySubscriptions: Subscription[] = [
   },
   {
     subscription_id: '2',
-    brand_id: '2',
-    brand_name: '뷰티살롱',
+    shop_id: '2',
+    shop_name: '뷰티살롱',
     plan_id: '3',
     plan_name: 'Pro',
     status: 'active',
@@ -110,8 +110,8 @@ const dummySubscriptions: Subscription[] = [
   },
   {
     subscription_id: '3',
-    brand_id: '3',
-    brand_name: '네일아트',
+    shop_id: '3',
+    shop_name: '네일아트',
     plan_id: '1',
     plan_name: 'Free',
     status: 'trial',
@@ -136,7 +136,7 @@ export default function SubscriptionsPage() {
   const [selectedSub, setSelectedSub] = useState<Subscription | null>(null)
 
   const colDefs: ColDef<Subscription>[] = [
-    { field: 'brand_name', headerName: '브랜드', flex: 2 },
+    { field: 'shop_name', headerName: '매장', flex: 2 },
     { field: 'plan_name', headerName: '플랜', flex: 1 },
     {
       field: 'status',
@@ -194,7 +194,7 @@ export default function SubscriptionsPage() {
         <div>
           <h1 className={styles.title}>구독 관리</h1>
           <p className={styles.subtitle}>
-            브랜드 구독 현황을 조회하고 관리합니다
+            매장 구독 현황을 조회하고 관리합니다
           </p>
         </div>
       </div>
@@ -217,7 +217,7 @@ export default function SubscriptionsPage() {
           <div key={sub.subscription_id} className={styles.card}>
             <div className={styles.cardHeader}>
               <div className={styles.cardLeft}>
-                <span className={styles.cardName}>{sub.brand_name}</span>
+                <span className={styles.cardName}>{sub.shop_name}</span>
                 <span className={styles[statusClass[sub.status]]}>
                   {statusLabel[sub.status]}
                 </span>

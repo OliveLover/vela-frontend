@@ -19,7 +19,6 @@ export interface Plan {
   sort_order: number
   price: number
   annual_price: number
-  max_shops: number | null
   max_staff: number | null
   is_active: boolean
   created_at: string
@@ -34,7 +33,6 @@ const dummyPlans: Plan[] = [
     sort_order: 1,
     price: 0,
     annual_price: 0,
-    max_shops: 1,
     max_staff: 2,
     is_active: true,
     created_at: '2025-01-01',
@@ -46,7 +44,6 @@ const dummyPlans: Plan[] = [
     sort_order: 2,
     price: 29000,
     annual_price: 290000,
-    max_shops: 3,
     max_staff: 10,
     is_active: true,
     created_at: '2025-01-01',
@@ -58,7 +55,6 @@ const dummyPlans: Plan[] = [
     sort_order: 3,
     price: 59000,
     annual_price: 590000,
-    max_shops: 10,
     max_staff: 50,
     is_active: true,
     created_at: '2025-01-01',
@@ -70,7 +66,6 @@ const dummyPlans: Plan[] = [
     sort_order: 4,
     price: 99000,
     annual_price: 990000,
-    max_shops: null,
     max_staff: null,
     is_active: false,
     created_at: '2025-01-01',
@@ -120,14 +115,8 @@ export default function PlansPage() {
       valueFormatter: (p) => formatPrice(p.value),
     },
     {
-      field: 'max_shops',
-      headerName: '최대 매장',
-      flex: 1,
-      valueFormatter: (p) => formatLimit(p.value),
-    },
-    {
       field: 'max_staff',
-      headerName: '최대 스태프',
+      headerName: '최대 직원',
       flex: 1,
       valueFormatter: (p) => formatLimit(p.value),
     },
@@ -300,14 +289,9 @@ export default function PlansPage() {
                   {formatPrice(plan.annual_price)}
                 </span>
               </div>
+
               <div className={styles.cardRow}>
-                <span className={styles.cardLabel}>최대 매장</span>
-                <span className={styles.cardValue}>
-                  {formatLimit(plan.max_shops)}
-                </span>
-              </div>
-              <div className={styles.cardRow}>
-                <span className={styles.cardLabel}>최대 스태프</span>
+                <span className={styles.cardLabel}>최대 직원</span>
                 <span className={styles.cardValue}>
                   {formatLimit(plan.max_staff)}
                 </span>

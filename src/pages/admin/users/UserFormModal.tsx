@@ -15,9 +15,8 @@ const defaultForm = {
   name: '',
   email: '',
   phone: '',
-  role: 'BRAND_OWNER' as User['role'],
+  role: 'OWNER' as User['role'],
   login_type: 'EMAIL' as User['login_type'],
-  brand_name: '',
   shop_name: '',
   is_active: true,
 }
@@ -38,7 +37,6 @@ export default function UserFormModal({
         phone: user.phone,
         role: user.role,
         login_type: user.login_type,
-        brand_name: user.brand_name ?? '',
         shop_name: user.shop_name ?? '',
         is_active: user.is_active,
       })
@@ -135,7 +133,7 @@ export default function UserFormModal({
                 setForm({ ...form, role: e.target.value as User['role'] })
               }
             >
-              <option value="BRAND_OWNER">관리자</option>
+              <option value="OWNER">관리자</option>
               <option value="MANAGER">매니저</option>
               <option value="STAFF">스태프</option>
             </select>
@@ -155,15 +153,6 @@ export default function UserFormModal({
         {/* 수정 시 브랜드/샵 읽기 전용 */}
         {user && (
           <div className={styles.row2}>
-            <div className={styles.field}>
-              <label className={styles.label}>브랜드</label>
-              <input
-                className={styles.input}
-                type="text"
-                value={form.brand_name || '-'}
-                disabled
-              />
-            </div>
             <div className={styles.field}>
               <label className={styles.label}>샵</label>
               <input

@@ -71,7 +71,7 @@ export default function SubscriptionDetailModal({
     <Modal
       isOpen={isOpen}
       onClose={onClose}
-      title={subscription.brand_name}
+      title={subscription.shop_name}
       size="md"
       footer={
         activeTab === 'info' ? (

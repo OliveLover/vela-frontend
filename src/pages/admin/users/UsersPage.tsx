@@ -18,16 +18,15 @@ export interface User {
   name: string
   email: string
   phone: string
-  role: 'BRAND_OWNER' | 'MANAGER' | 'STAFF'
+  role: 'OWNER' | 'MANAGER' | 'STAFF'
   login_type: 'EMAIL' | 'GOOGLE' | 'GITHUB'
-  brand_name?: string
   shop_name?: string
   is_active: boolean
   created_at: string
 }
 
 export const roleLabel: Record<User['role'], string> = {
-  BRAND_OWNER: '관리자',
+  OWNER: '관리자',
   MANAGER: '매니저',
   STAFF: '스태프',
 }
@@ -44,10 +43,9 @@ const dummyUsers: User[] = [
     name: '김철수',
     email: 'kim@example.com',
     phone: '010-1234-5678',
-    role: 'BRAND_OWNER',
+    role: 'OWNER',
     login_type: 'EMAIL',
-    brand_name: '헤어샵 강남',
-    shop_name: '강남본점',
+    shop_name: '헤어샵 강남',
     is_active: true,
     created_at: '2025-01-01',
   },
@@ -58,8 +56,7 @@ const dummyUsers: User[] = [
     phone: '010-2345-6789',
     role: 'MANAGER',
     login_type: 'GOOGLE',
-    brand_name: '뷰티살롱',
-    shop_name: '홍대점',
+    shop_name: '뷰티살롱',
     is_active: true,
     created_at: '2025-02-01',
   },
@@ -70,8 +67,7 @@ const dummyUsers: User[] = [
     phone: '010-3456-7890',
     role: 'STAFF',
     login_type: 'GITHUB',
-    brand_name: '네일아트',
-    shop_name: undefined,
+    shop_name: '네일아트',
     is_active: false,
     created_at: '2025-03-01',
   },
@@ -124,14 +120,8 @@ export default function UsersPage() {
       ),
     },
     {
-      field: 'brand_name',
-      headerName: '브랜드',
-      flex: 1,
-      valueFormatter: (p) => p.value ?? '-',
-    },
-    {
       field: 'shop_name',
-      headerName: '샵',
+      headerName: '매장',
       flex: 1,
       valueFormatter: (p) => p.value ?? '-',
     },
@@ -301,13 +291,7 @@ export default function UsersPage() {
                 </span>
               </div>
               <div className={styles.cardRow}>
-                <span className={styles.cardLabel}>브랜드</span>
-                <span className={styles.cardValue}>
-                  {user.brand_name ?? '-'}
-                </span>
-              </div>
-              <div className={styles.cardRow}>
-                <span className={styles.cardLabel}>샵</span>
+                <span className={styles.cardLabel}>매장</span>
                 <span className={styles.cardValue}>
                   {user.shop_name ?? '-'}
                 </span>

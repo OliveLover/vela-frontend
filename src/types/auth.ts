@@ -1,1 +1,1 @@
-export type Role = 'SUPER_ADMIN' | 'BRAND_OWNER' | 'MANAGER' | 'STAFF'
+export type Role = 'SUPER_ADMIN' | 'OWNER' | 'MANAGER' | 'STAFF'

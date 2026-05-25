@@ -14,7 +14,7 @@ import styles from './DashboardPage.module.css'
 
 // ─── 더미 데이터 ────────────────────────────────
 const summaryCards = [
-  { label: '전체 브랜드', value: '48', change: '+3', changeType: 'up' },
+  { label: '전체 매장', value: '48', change: '+3', changeType: 'up' },
   { label: '활성 구독', value: '41', change: '+2', changeType: 'up' },
   {
     label: '이번 달 매출',
@@ -41,22 +41,22 @@ const planDistribution = [
   { name: 'Enterprise', value: 3, color: '#4338ca' },
 ]
 
-const recentBrands = [
+const recentShops = [
   {
-    brand_id: '1',
+    shop_id: '1',
     name: '강남헤어샵',
     plan: 'Basic',
     created_at: '2026-05-23',
   },
-  { brand_id: '2', name: '홍대네일', plan: 'Free', created_at: '2026-05-21' },
+  { shop_id: '2', name: '홍대네일', plan: 'Free', created_at: '2026-05-21' },
   {
-    brand_id: '3',
+    shop_id: '3',
     name: '뷰티살롱 잠실',
     plan: 'Pro',
     created_at: '2026-05-20',
   },
   {
-    brand_id: '4',
+    shop_id: '4',
     name: '강서미용실',
     plan: 'Basic',
     created_at: '2026-05-19',
@@ -65,21 +65,21 @@ const recentBrands = [
 
 const expiringSubscriptions = [
   {
-    brand_id: '1',
+    shop_id: '1',
     name: '헤어샵 강남',
     plan: 'Basic',
     expires_at: '2026-05-27',
     daysLeft: 2,
   },
   {
-    brand_id: '2',
+    shop_id: '2',
     name: '뷰티살롱',
     plan: 'Pro',
     expires_at: '2026-05-29',
     daysLeft: 4,
   },
   {
-    brand_id: '3',
+    shop_id: '3',
     name: '네일아트',
     plan: 'Basic',
     expires_at: '2026-05-31',
@@ -241,22 +241,22 @@ export default function DashboardPage() {
 
       {/* ─── 하단 목록 ─── */}
       <div className={styles.listGrid}>
-        {/* 최근 가입 브랜드 */}
+        {/* 최근 가입 매장 */}
         <div className={styles.listCard}>
-          <h2 className={styles.listTitle}>최근 가입 브랜드</h2>
+          <h2 className={styles.listTitle}>최근 가입 매장</h2>
           <div className={styles.listItems}>
-            {recentBrands.map((brand) => (
-              <div key={brand.brand_id} className={styles.listItem}>
+            {recentShops.map((shop) => (
+              <div key={shop.shop_id} className={styles.listItem}>
                 <div className={styles.listItemLeft}>
-                  <span className={styles.listItemName}>{brand.name}</span>
+                  <span className={styles.listItemName}>{shop.name}</span>
                   <span className={styles.listItemSub}>
-                    {formatDate(brand.created_at)}
+                    {formatDate(shop.created_at)}
                   </span>
                 </div>
                 <span
-                  className={`${styles.planBadge} ${planBadgeClass[brand.plan]}`}
+                  className={`${styles.planBadge} ${planBadgeClass[shop.plan]}`}
                 >
-                  {brand.plan}
+                  {shop.plan}
                 </span>
               </div>
             ))}
@@ -268,7 +268,7 @@ export default function DashboardPage() {
           <h2 className={styles.listTitle}>만료 임박 구독</h2>
           <div className={styles.listItems}>
             {expiringSubscriptions.map((sub) => (
-              <div key={sub.brand_id} className={styles.listItem}>
+              <div key={sub.shop_id} className={styles.listItem}>
                 <div className={styles.listItemLeft}>
                   <span className={styles.listItemName}>{sub.name}</span>
                   <span className={styles.listItemSub}>
