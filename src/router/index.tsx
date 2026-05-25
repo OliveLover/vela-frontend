@@ -1,6 +1,7 @@
 import { createBrowserRouter } from 'react-router-dom'
 import AppLayout from '../components/layout/AppLayout.tsx'
 import AdminBrandsPage from '../pages/admin/brands/BrandsPage.tsx'
+import AdminDashboardPage from '../pages/admin/dashboard/DashboardPage.tsx'
 import AdminPlansPage from '../pages/admin/plans/PlansPage.tsx'
 import AdminSubscriptionsPage from '../pages/admin/subscriptions/SubscriptionsPage.tsx'
 import AdminUsersPage from '../pages/admin/users/UsersPage.tsx'
@@ -22,7 +23,7 @@ export const router = createBrowserRouter([
     element: (
       <PrivateRoute>
         <AppLayout>
-          <div>Super Admin 대시보드</div>
+          <AdminDashboardPage />
         </AppLayout>
       </PrivateRoute>
     ),
