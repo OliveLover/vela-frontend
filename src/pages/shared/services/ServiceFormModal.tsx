@@ -1,0 +1,107 @@
+import { useEffect, useState } from 'react'
+import Modal from '../../../components/ui/modal/Modal.tsx'
+import styles from './ServiceFormModal.module.css'
+import type { Service } from './ServicesPage.tsx'
+
+interface ServiceFormModalProps {
+  isOpen: boolean
+  onClose: () => void
+  service: Service | null
+  onSave: (data: Omit<Service, 'service_id' | 'created_at'>) => void
+}
+
+const defaultForm = {
+  name: '',
+  price: 0,
+  duration_minutes: 60,
+  is_active: true,
+}
+
+export default function ServiceFormModal({
+  isOpen,
+  onClose,
+  service,
+  onSave,
+}: ServiceFormModalProps) {
+  const [form, setForm] = useState(defaultForm)
+
+  useEffect(() => {
+    if (service) {
+      setForm({
+        name: service.name,
+        price: service.price,
+        duration_minutes: service.duration_minutes,
+        is_active: service.is_active,
+      })
+    } else {
+      setForm(defaultForm)
+    }
+  }, [service, isOpen])
+
+  return (
+    <Modal
+      isOpen={isOpen}
+      onClose={onClose}
+      title={service ? '서비스 상세' : '서비스 추가'}
+      size="sm"
+      footer={
+        <>
+          <button className={styles.cancelBtn} onClick={onClose}>
+            취소
+          </button>
+          <button className={styles.saveBtn} onClick={() => onSave(form)}>
+            저장
+          </button>
+        </>
+      }
+    >
+      <div className={styles.form}>
+        <div className={styles.field}>
+          <label className={styles.label}>서비스명</label>
+          <input
+            className={styles.input}
+            type="text"
+            placeholder="예: 커트"
+            value={form.name}
+            onChange={(e) => setForm({ ...form, name: e.target.value })}
+          />
+        </div>
+
+        <div className={styles.row2}>
+          <div className={styles.field}>
+            <label className={styles.label}>가격 (원)</label>
+            <input
+              className={styles.input}
+              type="number"
+              placeholder="30000"
+              value={form.price}
+              onChange={(e) =>
+                setForm({ ...form, price: Number(e.target.value) })
+              }
+            />
+          </div>
+          <div className={styles.field}>
+            <label className={styles.label}>소요 시간 (분)</label>
+            <input
+              className={styles.input}
+              type="number"
+              placeholder="60"
+              value={form.duration_minutes}
+              onChange={(e) =>
+                setForm({ ...form, duration_minutes: Number(e.target.value) })
+              }
+            />
+          </div>
+        </div>
+
+        <div className={styles.toggleRow}>
+          <span className={styles.label}>활성화</span>
+          <button
+            className={`${styles.toggle} ${form.is_active ? styles.toggleOn : ''}`}
+            onClick={() => setForm({ ...form, is_active: !form.is_active })}
+          />
+        </div>
+      </div>
+    </Modal>
+  )
+}
