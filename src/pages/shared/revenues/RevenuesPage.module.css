@@ -330,13 +330,17 @@
   justify-content: flex-end;
 }
 .refundBadge {
-  font-size: 10px;
+  display: inline-flex;
+  align-items: center;
+  font-size: 12px;
   font-weight: 600;
-  padding: 1px 6px;
-  border-radius: 4px;
+  padding: 1px 8px;
+  border-radius: 20px;
   background: var(--color-danger);
   color: #fff;
+  height: 20px;
 }
+
 .refundAmount {
   color: var(--color-danger);
 }
