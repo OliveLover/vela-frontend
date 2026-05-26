@@ -15,7 +15,7 @@
   background: var(--color-bg);
   border-radius: 20px;
   width: 100%;
-  max-width: 560px;
+  max-width: 800px;
   max-height: calc(100vh - 48px);
   display: flex;
   flex-direction: column;
@@ -324,4 +324,76 @@
   font-size: 14px;
   font-weight: 700;
   color: var(--color-primary);
+}
+
+/* ─── 라이트박스 상단 바 ─────────────────────── */
+.lightboxTopBar {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 20px;
+  background: linear-gradient(to bottom, rgba(0, 0, 0, 0.5), transparent);
+  z-index: 10;
+}
+
+.lightboxCount {
+  font-size: 13px;
+  color: rgba(255, 255, 255, 0.8);
+}
+
+.lightboxActions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.lightboxActionBtn {
+  width: 40px;
+  height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.15);
+  color: #fff;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+
+.lightboxActionBtn:hover {
+  background: rgba(255, 255, 255, 0.25);
+}
+
+/* ─── 업로드 버튼 ────────────────────────────── */
+.thumbnailUpload {
+  background: var(--color-bg-secondary);
+  border: 1.5px dashed var(--color-border);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 6px;
+  aspect-ratio: 1;
+  color: var(--color-text-secondary);
+  transition:
+    border-color 0.15s,
+    color 0.15s,
+    background 0.15s;
+}
+
+.thumbnailUpload:hover {
+  border-color: var(--color-primary);
+  color: var(--color-primary);
+  background: var(--color-primary-light);
+}
+
+/* ─── 사진 장수 힌트 ─────────────────────────── */
+.photoLimitHint {
+  font-size: 10px;
+  color: var(--color-text-secondary);
+  text-align: right;
 }

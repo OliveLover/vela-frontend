@@ -1,6 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { MdChevronLeft, MdChevronRight, MdClose } from 'react-icons/md'
+import {
+  MdAddPhotoAlternate,
+  MdChevronLeft,
+  MdChevronRight,
+  MdClose,
+} from 'react-icons/md'
 import styles from './TreatmentHistoryModal.module.css'
 
 export interface TreatmentHistory {
@@ -43,9 +48,15 @@ function Lightbox({ photos, initialIndex, onClose }: LightboxProps) {
 
   return createPortal(
     <div className={styles.lightboxOverlay} onClick={onClose}>
-      <button className={styles.lightboxClose} onClick={onClose}>
-        <MdClose size={24} />
-      </button>
+      {/* 상단 버튼들 */}
+      <div className={styles.lightboxTopBar}>
+        <span className={styles.lightboxCount}>
+          {currentIndex + 1} / {photos.length}
+        </span>
+        <button className={styles.lightboxClose} onClick={onClose}>
+          <MdClose size={22} />
+        </button>
+      </div>
 
       {currentIndex > 0 && (
         <button
@@ -93,51 +104,64 @@ function Lightbox({ photos, initialIndex, onClose }: LightboxProps) {
   )
 }
 
-// ─── 썸네일 그리드 (최대 3개 + 나머지 +N) ─────
+// ─── 썸네일 그리드 ────────────────────────────
 interface PhotoGridProps {
   photos: string[]
   label: string
   onPhotoClick: (index: number) => void
+  onUpload: () => void
+  photoLimit?: number | null
 }
 
 const MAX_VISIBLE = 3
 
-function PhotoGrid({ photos, label, onPhotoClick }: PhotoGridProps) {
+function PhotoGrid({
+  photos,
+  label,
+  onPhotoClick,
+  onUpload,
+  photoLimit,
+}: PhotoGridProps) {
   const visiblePhotos = photos.slice(0, MAX_VISIBLE)
   const remainingCount = photos.length - MAX_VISIBLE
 
   return (
     <div className={styles.photoGroup}>
       <span className={styles.photoGroupLabel}>{label}</span>
-      {photos.length === 0 ? (
-        <div className={styles.photoGroupEmpty}>사진 없음</div>
-      ) : (
-        <div className={styles.thumbnailGrid}>
-          {visiblePhotos.map((url, i) => (
-            <button
-              key={i}
-              className={styles.thumbnail}
-              onClick={() => onPhotoClick(i)}
-            >
-              <img
-                src={url}
-                alt={`${label} ${i + 1}`}
-                className={styles.thumbnailImg}
-              />
-            </button>
-          ))}
-          {/* +N 버튼 */}
-          {remainingCount > 0 && (
-            <button
-              className={`${styles.thumbnail} ${styles.thumbnailMore}`}
-              onClick={() => onPhotoClick(MAX_VISIBLE)}
-            >
-              <span className={styles.thumbnailMoreText}>
-                +{remainingCount}
-              </span>
-            </button>
-          )}
-        </div>
+      <div className={styles.thumbnailGrid}>
+        {visiblePhotos.map((url, i) => (
+          <button
+            key={i}
+            className={styles.thumbnail}
+            onClick={() => onPhotoClick(i)}
+          >
+            <img
+              src={url}
+              alt={`${label} ${i + 1}`}
+              className={styles.thumbnailImg}
+            />
+          </button>
+        ))}
+        {remainingCount > 0 && (
+          <button
+            className={`${styles.thumbnail} ${styles.thumbnailMore}`}
+            onClick={() => onPhotoClick(MAX_VISIBLE)}
+          >
+            <span className={styles.thumbnailMoreText}>+{remainingCount}</span>
+          </button>
+        )}
+        {/* 업로드 버튼 — 항상 표시 */}
+        <button
+          className={`${styles.thumbnail} ${styles.thumbnailUpload}`}
+          onClick={onUpload}
+        >
+          <MdAddPhotoAlternate size={22} />
+        </button>
+      </div>
+      {photoLimit && (
+        <span className={styles.photoLimitHint}>
+          {photos.length} / {photoLimit}장
+        </span>
       )}
     </div>
   )
@@ -154,6 +178,7 @@ export default function TreatmentHistoryModal({
     photos: string[]
     index: number
   } | null>(null)
+  const fileInputRef = useRef<HTMLInputElement>(null)
 
   useEffect(() => {
     if (!isOpen) return
@@ -177,6 +202,11 @@ export default function TreatmentHistoryModal({
 
   if (!isOpen || histories.length === 0) return null
 
+  const handleUpload = () => {
+    // TODO: API 연동 시 실제 업로드 처리
+    fileInputRef.current?.click()
+  }
+
   const formattedDate = new Date(date).toLocaleDateString('ko-KR', {
     year: 'numeric',
     month: 'long',
@@ -185,6 +215,19 @@ export default function TreatmentHistoryModal({
 
   return createPortal(
     <>
+      {/* 숨겨진 파일 input */}
+      <input
+        ref={fileInputRef}
+        type="file"
+        accept="image/*"
+        multiple
+        style={{ display: 'none' }}
+        onChange={(e) => {
+          // TODO: API 연동 시 실제 업로드 처리
+          console.log('업로드할 파일:', e.target.files)
+        }}
+      />
+
       <div
         className={styles.overlay}
         ref={overlayRef}
@@ -193,7 +236,6 @@ export default function TreatmentHistoryModal({
         }}
       >
         <div className={styles.modal}>
-          {/* 헤더 */}
           <div className={styles.header}>
             <div className={styles.headerLeft}>
               <span className={styles.dateText}>{formattedDate}</span>
@@ -206,7 +248,6 @@ export default function TreatmentHistoryModal({
             </button>
           </div>
 
-          {/* 시술 목록 */}
           <div className={styles.body}>
             {histories.map((h, idx) => (
               <div key={h.history_id} className={styles.treatmentCard}>
@@ -221,6 +262,8 @@ export default function TreatmentHistoryModal({
                     onPhotoClick={(i) =>
                       setLightbox({ photos: h.before_photos, index: i })
                     }
+                    onUpload={handleUpload}
+                    photoLimit={7}
                   />
                   <div className={styles.photosDivider} />
                   <PhotoGrid
@@ -229,6 +272,8 @@ export default function TreatmentHistoryModal({
                     onPhotoClick={(i) =>
                       setLightbox({ photos: h.after_photos, index: i })
                     }
+                    onUpload={handleUpload}
+                    photoLimit={7}
                   />
                 </div>
                 {idx < histories.length - 1 && (
@@ -240,7 +285,6 @@ export default function TreatmentHistoryModal({
         </div>
       </div>
 
-      {/* 라이트박스 */}
       {lightbox && (
         <Lightbox
           photos={lightbox.photos}
