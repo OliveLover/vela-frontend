@@ -140,6 +140,13 @@
   letter-spacing: 0.04em;
 }
 
+.sunday {
+  color: #ef4444;
+}
+.saturday {
+  color: #3b82f6;
+}
+
 /* ─── 날짜 그리드 ────────────────────────────── */
 .grid {
   display: grid;
@@ -160,7 +167,6 @@
   border-radius: 10px;
   cursor: pointer;
   transition: background 0.15s;
-  position: relative;
   padding: 4px 2px;
 }
 
@@ -177,50 +183,62 @@
   background: transparent;
 }
 
+/* ─── 날짜 숫자 ──────────────────────────────── */
 .dayNum {
   font-size: 13px;
   font-weight: 500;
   color: var(--color-text-primary);
   line-height: 1;
-}
-
-.cellToday .dayNum {
-  background: var(--color-bg-secondary);
-  border-radius: 50%;
   width: 26px;
   height: 26px;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-weight: 700;
-  border: 1.5px solid var(--color-primary);
-  color: var(--color-primary);
+  border-radius: 50%;
 }
 
+/* 일요일 */
+.daySunday {
+  color: #ef4444;
+}
+
+/* 토요일 */
+.daySaturday {
+  color: #3b82f6;
+}
+
+/* 이벤트 있는 날짜 — 원형 배경 */
+.dayHasEvent {
+  background: var(--color-primary);
+  color: #fff !important;
+  font-weight: 700;
+}
+
+/* 오늘 */
+.cellToday .dayNum {
+  border: 2px solid var(--color-primary);
+  color: var(--color-primary);
+  font-weight: 700;
+}
+
+/* 오늘 + 이벤트 */
+.cellToday .dayHasEvent {
+  border: 2px solid var(--color-primary);
+  background: var(--color-primary);
+  color: #fff !important;
+}
+
+/* 선택됨 */
 .cellSelected .dayNum {
   background: var(--color-primary);
-  border-radius: 50%;
-  width: 26px;
-  height: 26px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  color: #fff !important;
   font-weight: 700;
-  color: #fff;
   border: none;
 }
 
-.cellHasEvent {
-  background: var(--color-primary-light);
-}
-
-.cellHasEvent:hover {
-  background: var(--color-primary-light);
-  filter: brightness(0.97);
-}
-
+/* ─── 이벤트 건수 뱃지 ───────────────────────── */
 .eventBadge {
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 700;
   color: var(--color-primary);
   line-height: 1;

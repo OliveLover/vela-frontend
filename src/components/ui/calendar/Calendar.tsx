@@ -53,7 +53,6 @@ export default function Calendar({
   const [showPicker, setShowPicker] = useState(false)
   const pickerRef = useRef<HTMLDivElement>(null)
 
-  // 피커 외부 클릭 시 닫기
   useEffect(() => {
     if (!showPicker) return
     const handler = (e: MouseEvent) => {
@@ -93,25 +92,33 @@ export default function Calendar({
     } else setCurrentMonth((m) => m + 1)
   }
 
-  // 달력 셀 생성
-  const cells: { day: number; dateStr: string; currentMonth: boolean }[] = []
+  const cells: {
+    day: number
+    dateStr: string
+    currentMonth: boolean
+    dayOfWeek: number
+  }[] = []
 
   for (let i = firstDay - 1; i >= 0; i--) {
     const day = daysInPrevMonth - i
     const prevMonthIdx = currentMonth === 0 ? 11 : currentMonth - 1
     const prevYear = currentMonth === 0 ? currentYear - 1 : currentYear
+    const dow = (firstDay - 1 - i) % 7
     cells.push({
       day,
       dateStr: toDateStr(prevYear, prevMonthIdx, day),
       currentMonth: false,
+      dayOfWeek: dow,
     })
   }
 
   for (let d = 1; d <= daysInMonth; d++) {
+    const dow = (firstDay + d - 1) % 7
     cells.push({
       day: d,
       dateStr: toDateStr(currentYear, currentMonth, d),
       currentMonth: true,
+      dayOfWeek: dow,
     })
   }
 
@@ -119,14 +126,15 @@ export default function Calendar({
   const nextMonthIdx = currentMonth === 11 ? 0 : currentMonth + 1
   const nextYear = currentMonth === 11 ? currentYear + 1 : currentYear
   for (let d = 1; d <= remaining; d++) {
+    const dow = cells.length % 7
     cells.push({
       day: d,
       dateStr: toDateStr(nextYear, nextMonthIdx, d),
       currentMonth: false,
+      dayOfWeek: dow,
     })
   }
 
-  // 연도 범위: 현재 기준 -5 ~ +5
   const yearRange = Array.from(
     { length: 11 },
     (_, i) => today.getFullYear() - 5 + i
@@ -155,7 +163,6 @@ export default function Calendar({
             />
           </button>
 
-          {/* 년/월 피커 드롭다운 */}
           {showPicker && (
             <div className={styles.picker}>
               <select
@@ -194,8 +201,11 @@ export default function Calendar({
 
       {/* 요일 헤더 */}
       <div className={styles.weekdays}>
-        {WEEKDAYS.map((w) => (
-          <div key={w} className={styles.weekday}>
+        {WEEKDAYS.map((w, i) => (
+          <div
+            key={w}
+            className={`${styles.weekday} ${i === 0 ? styles.sunday : i === 6 ? styles.saturday : ''}`}
+          >
             {w}
           </div>
         ))}
@@ -208,6 +218,8 @@ export default function Calendar({
           const isToday = cell.dateStr === todayStr
           const isSelected = cell.dateStr === selectedDate
           const hasEvent = !!event && cell.currentMonth
+          const isSunday = cell.dayOfWeek === 0
+          const isSaturday = cell.dayOfWeek === 6
 
           return (
             <button
@@ -217,13 +229,21 @@ export default function Calendar({
                 ${!cell.currentMonth ? styles.cellOtherMonth : ''}
                 ${isToday ? styles.cellToday : ''}
                 ${isSelected ? styles.cellSelected : ''}
-                ${hasEvent ? styles.cellHasEvent : ''}
               `}
               onClick={() => {
                 if (cell.currentMonth && onDateClick) onDateClick(cell.dateStr)
               }}
             >
-              <span className={styles.dayNum}>{cell.day}</span>
+              <span
+                className={`
+                  ${styles.dayNum}
+                  ${isSunday && cell.currentMonth ? styles.daySunday : ''}
+                  ${isSaturday && cell.currentMonth ? styles.daySaturday : ''}
+                  ${hasEvent ? styles.dayHasEvent : ''}
+                `}
+              >
+                {cell.day}
+              </span>
               {hasEvent && (
                 <span className={styles.eventBadge}>{event.count ?? 1}</span>
               )}
