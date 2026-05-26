@@ -7,6 +7,7 @@ import { AllCommunityModule, ModuleRegistry } from 'ag-grid-community'
 import { AgGridReact } from 'ag-grid-react'
 import { useCallback, useRef, useState } from 'react'
 import { MdAdd, MdDelete, MdSearch } from 'react-icons/md'
+import { formatDuration, formatPrice } from '../../../utils/format.ts'
 import ServiceDeleteModal from './ServiceDeleteModal.tsx'
 import ServiceFormModal from './ServiceFormModal.tsx'
 import styles from './ServicesPage.module.css'
@@ -56,17 +57,6 @@ const dummyServices: Service[] = [
     created_at: '2025-01-01',
   },
 ]
-
-function formatPrice(price: number) {
-  return `₩${price.toLocaleString()}`
-}
-
-function formatDuration(minutes: number) {
-  if (minutes < 60) return `${minutes}분`
-  const h = Math.floor(minutes / 60)
-  const m = minutes % 60
-  return m > 0 ? `${h}시간 ${m}분` : `${h}시간`
-}
 
 export default function ServicesPage() {
   const gridRef = useRef<AgGridReact>(null)
