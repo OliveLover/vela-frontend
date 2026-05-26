@@ -324,7 +324,7 @@ export default function CustomersPage() {
               </div>
               {customer.memo && (
                 <div className={styles.cardMemo}>
-                  <span className={styles.cardMemoLabel}>📝 메모</span>
+                  <span className={styles.cardMemoLabel}>📌 메모</span>
                   <p className={styles.cardMemoText}>{customer.memo}</p>
                 </div>
               )}
