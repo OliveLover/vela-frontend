@@ -15,7 +15,8 @@
   background: var(--color-bg);
   border-radius: 20px;
   width: 100%;
-  max-width: 640px;
+  max-width: 560px;
+  max-height: calc(100vh - 48px);
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -41,6 +42,7 @@
   justify-content: space-between;
   padding: 16px 20px;
   border-bottom: 0.5px solid var(--color-border);
+  flex-shrink: 0;
 }
 
 .headerLeft {
@@ -81,121 +83,28 @@
   background: var(--color-bg-secondary);
 }
 
-/* ─── 슬라이드 영역 ──────────────────────────── */
-.slideWrap {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 20px 12px;
-}
-
-.cardWrap {
+/* ─── 바디 ───────────────────────────────────── */
+.body {
+  overflow-y: auto;
   flex: 1;
-  overflow: hidden;
-  border-radius: 14px;
-  position: relative;
-}
-
-.cardSlide {
-  width: 100%;
-}
-
-/* 동시 슬라이드 애니메이션 */
-.enterRight {
-  animation: enterFromRight 0.3s cubic-bezier(0.25, 0.46, 0.45, 0.94) forwards;
-}
-
-.enterLeft {
-  animation: enterFromLeft 0.3s cubic-bezier(0.25, 0.46, 0.45, 0.94) forwards;
-}
-
-.exitLeft {
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  animation: exitToLeft 0.3s cubic-bezier(0.25, 0.46, 0.45, 0.94) forwards;
-}
-
-.exitRight {
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  animation: exitToRight 0.3s cubic-bezier(0.25, 0.46, 0.45, 0.94) forwards;
-}
-
-@keyframes enterFromRight {
-  from {
-    transform: translateX(100%);
-  }
-  to {
-    transform: translateX(0);
-  }
-}
-
-@keyframes enterFromLeft {
-  from {
-    transform: translateX(-100%);
-  }
-  to {
-    transform: translateX(0);
-  }
-}
-
-@keyframes exitToLeft {
-  from {
-    transform: translateX(0);
-  }
-  to {
-    transform: translateX(-100%);
-  }
-}
-
-@keyframes exitToRight {
-  from {
-    transform: translateX(0);
-  }
-  to {
-    transform: translateX(100%);
-  }
-}
-
-/* ─── 카드 ───────────────────────────────────── */
-.card {
+  padding: 16px 20px;
   display: flex;
   flex-direction: column;
-  border-radius: 14px;
-  overflow: hidden;
-  border: 0.5px solid var(--color-border);
+  gap: 0;
 }
 
-.photo {
-  width: 100%;
-  aspect-ratio: 1;
-  object-fit: cover;
+/* ─── 시술 카드 ──────────────────────────────── */
+.treatmentCard {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 4px 0 16px;
 }
 
-.photoEmpty {
-  width: 100%;
-  aspect-ratio: 1;
-  background: var(--color-bg-secondary);
+.treatmentHeader {
   display: flex;
   align-items: center;
-  justify-content: center;
-}
-
-.photoEmpty span {
-  font-size: 13px;
-  color: var(--color-text-secondary);
-}
-
-.cardInfo {
-  padding: 14px 16px;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  background: var(--color-bg);
+  gap: 10px;
 }
 
 .serviceName {
@@ -205,71 +114,186 @@
 }
 
 .memo {
-  margin: 0;
-  font-size: 13px;
+  font-size: 12px;
   color: var(--color-text-secondary);
-  line-height: 1.5;
+  background: var(--color-bg-secondary);
+  padding: 2px 8px;
+  border-radius: 6px;
 }
 
-/* ─── 네비 버튼 ──────────────────────────────── */
-.navBtn {
-  width: 36px;
-  height: 36px;
+.photosRow {
+  display: grid;
+  grid-template-columns: 1fr 0.5px 1fr;
+  gap: 0;
+  border: 0.5px solid var(--color-border);
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+.photosDivider {
+  background: var(--color-border);
+}
+
+.cardDivider {
+  height: 0.5px;
+  background: var(--color-border);
+  margin: 4px 0;
+}
+
+/* ─── 사진 그룹 ──────────────────────────────── */
+.photoGroup {
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.photoGroupLabel {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--color-primary);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.photoGroupEmpty {
+  font-size: 12px;
+  color: var(--color-text-secondary);
+  padding: 16px 0;
+  text-align: center;
+}
+
+/* ─── 썸네일 그리드 ──────────────────────────── */
+.thumbnailGrid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
+}
+
+.thumbnail {
+  border: none;
+  padding: 0;
+  background: none;
+  cursor: pointer;
+  border-radius: 6px;
+  overflow: hidden;
+  aspect-ratio: 1;
+  transition:
+    opacity 0.15s,
+    transform 0.15s;
+}
+
+.thumbnail:hover {
+  opacity: 0.85;
+  transform: scale(0.97);
+}
+
+.thumbnailImg {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+/* ─── 라이트박스 ─────────────────────────────── */
+.lightboxOverlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.92);
   display: flex;
   align-items: center;
   justify-content: center;
-  border: 0.5px solid var(--color-border);
-  border-radius: 50%;
-  background: var(--color-bg);
-  color: var(--color-text-primary);
+  z-index: 1200;
   cursor: pointer;
-  flex-shrink: 0;
-  transition:
-    background 0.15s,
-    color 0.15s;
 }
 
-.navBtn:hover {
-  background: var(--color-primary);
-  color: #fff;
-  border-color: var(--color-primary);
+.lightboxPhoto {
+  max-width: 90vw;
+  max-height: 85vh;
+  object-fit: contain;
+  border-radius: 8px;
+  cursor: default;
+  animation: zoomIn 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
-.navBtnDisabled {
-  opacity: 0.3;
-  cursor: not-allowed;
+@keyframes zoomIn {
+  from {
+    opacity: 0;
+    transform: scale(0.88);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
 }
 
-.navBtnDisabled:hover {
-  background: var(--color-bg);
-  color: var(--color-text-primary);
-  border-color: var(--color-border);
-}
-
-/* ─── dot 인디케이터 ─────────────────────────── */
-.dots {
+.lightboxClose {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  width: 40px;
+  height: 40px;
   display: flex;
+  align-items: center;
   justify-content: center;
-  gap: 6px;
-  padding: 0 20px 20px;
+  border: none;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.15);
+  color: #fff;
+  cursor: pointer;
+  transition: background 0.15s;
 }
 
-.dot {
+.lightboxClose:hover {
+  background: rgba(255, 255, 255, 0.25);
+}
+
+.lightboxNav {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 44px;
+  height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.15);
+  color: #fff;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+
+.lightboxNav:hover {
+  background: rgba(255, 255, 255, 0.25);
+}
+
+.lightboxNavLeft {
+  left: 16px;
+}
+.lightboxNavRight {
+  right: 16px;
+}
+
+.lightboxDots {
+  position: absolute;
+  bottom: 20px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 6px;
+}
+
+.lightboxDot {
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  border: none;
-  background: var(--color-border);
-  cursor: pointer;
-  transition:
-    background 0.2s,
-    transform 0.2s;
-  padding: 0;
+  background: rgba(255, 255, 255, 0.4);
 }
 
-.dotActive {
-  background: var(--color-primary);
-  transform: scale(1.3);
+.lightboxDotActive {
+  background: #fff;
 }
 
 /* ─── 모바일 ─────────────────────────────────── */
@@ -284,4 +308,20 @@
     border-radius: 20px 20px 0 0;
     max-height: 90vh;
   }
+}
+
+/* ─── +N 썸네일 ──────────────────────────────── */
+.thumbnailMore {
+  background: var(--color-bg-secondary);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 6px;
+  aspect-ratio: 1;
+}
+
+.thumbnailMoreText {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--color-primary);
 }

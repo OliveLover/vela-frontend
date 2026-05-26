@@ -7,7 +7,8 @@ export interface TreatmentHistory {
   history_id: string
   date: string
   service_name: string
-  photo_url?: string
+  before_photos: string[]
+  after_photos: string[]
   memo?: string
 }
 
@@ -18,24 +19,126 @@ interface TreatmentHistoryModalProps {
   histories: TreatmentHistory[]
 }
 
-function CardContent({ history }: { history: TreatmentHistory }) {
-  return (
-    <div className={styles.card}>
-      {history.photo_url ? (
-        <img
-          src={history.photo_url}
-          alt={history.service_name}
-          className={styles.photo}
-        />
-      ) : (
-        <div className={styles.photoEmpty}>
-          <span>사진 없음</span>
+// ─── 라이트박스 ───────────────────────────────
+interface LightboxProps {
+  photos: string[]
+  initialIndex: number
+  onClose: () => void
+}
+
+function Lightbox({ photos, initialIndex, onClose }: LightboxProps) {
+  const [currentIndex, setCurrentIndex] = useState(initialIndex)
+
+  useEffect(() => {
+    const handler = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose()
+      if (e.key === 'ArrowLeft' && currentIndex > 0)
+        setCurrentIndex((i) => i - 1)
+      if (e.key === 'ArrowRight' && currentIndex < photos.length - 1)
+        setCurrentIndex((i) => i + 1)
+    }
+    document.addEventListener('keydown', handler)
+    return () => document.removeEventListener('keydown', handler)
+  }, [currentIndex])
+
+  return createPortal(
+    <div className={styles.lightboxOverlay} onClick={onClose}>
+      <button className={styles.lightboxClose} onClick={onClose}>
+        <MdClose size={24} />
+      </button>
+
+      {currentIndex > 0 && (
+        <button
+          className={`${styles.lightboxNav} ${styles.lightboxNavLeft}`}
+          onClick={(e) => {
+            e.stopPropagation()
+            setCurrentIndex((i) => i - 1)
+          }}
+        >
+          <MdChevronLeft size={28} />
+        </button>
+      )}
+
+      <img
+        src={photos[currentIndex]}
+        alt=""
+        className={styles.lightboxPhoto}
+        onClick={(e) => e.stopPropagation()}
+      />
+
+      {currentIndex < photos.length - 1 && (
+        <button
+          className={`${styles.lightboxNav} ${styles.lightboxNavRight}`}
+          onClick={(e) => {
+            e.stopPropagation()
+            setCurrentIndex((i) => i + 1)
+          }}
+        >
+          <MdChevronRight size={28} />
+        </button>
+      )}
+
+      {photos.length > 1 && (
+        <div className={styles.lightboxDots}>
+          {photos.map((_, i) => (
+            <span
+              key={i}
+              className={`${styles.lightboxDot} ${i === currentIndex ? styles.lightboxDotActive : ''}`}
+            />
+          ))}
         </div>
       )}
-      <div className={styles.cardInfo}>
-        <span className={styles.serviceName}>{history.service_name}</span>
-        {history.memo && <p className={styles.memo}>{history.memo}</p>}
-      </div>
+    </div>,
+    document.body
+  )
+}
+
+// ─── 썸네일 그리드 (최대 3개 + 나머지 +N) ─────
+interface PhotoGridProps {
+  photos: string[]
+  label: string
+  onPhotoClick: (index: number) => void
+}
+
+const MAX_VISIBLE = 3
+
+function PhotoGrid({ photos, label, onPhotoClick }: PhotoGridProps) {
+  const visiblePhotos = photos.slice(0, MAX_VISIBLE)
+  const remainingCount = photos.length - MAX_VISIBLE
+
+  return (
+    <div className={styles.photoGroup}>
+      <span className={styles.photoGroupLabel}>{label}</span>
+      {photos.length === 0 ? (
+        <div className={styles.photoGroupEmpty}>사진 없음</div>
+      ) : (
+        <div className={styles.thumbnailGrid}>
+          {visiblePhotos.map((url, i) => (
+            <button
+              key={i}
+              className={styles.thumbnail}
+              onClick={() => onPhotoClick(i)}
+            >
+              <img
+                src={url}
+                alt={`${label} ${i + 1}`}
+                className={styles.thumbnailImg}
+              />
+            </button>
+          ))}
+          {/* +N 버튼 */}
+          {remainingCount > 0 && (
+            <button
+              className={`${styles.thumbnail} ${styles.thumbnailMore}`}
+              onClick={() => onPhotoClick(MAX_VISIBLE)}
+            >
+              <span className={styles.thumbnailMoreText}>
+                +{remainingCount}
+              </span>
+            </button>
+          )}
+        </div>
+      )}
     </div>
   )
 }
@@ -46,30 +149,20 @@ export default function TreatmentHistoryModal({
   date,
   histories,
 }: TreatmentHistoryModalProps) {
-  const [currentIndex, setCurrentIndex] = useState(0)
-  const [nextIndex, setNextIndex] = useState<number | null>(null)
-  const [sliding, setSliding] = useState(false)
-  const [direction, setDirection] = useState<'left' | 'right'>('left')
   const overlayRef = useRef<HTMLDivElement>(null)
-
-  useEffect(() => {
-    if (isOpen) {
-      setCurrentIndex(0)
-      setNextIndex(null)
-      setSliding(false)
-    }
-  }, [isOpen, date])
+  const [lightbox, setLightbox] = useState<{
+    photos: string[]
+    index: number
+  } | null>(null)
 
   useEffect(() => {
     if (!isOpen) return
     const handler = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose()
-      if (e.key === 'ArrowLeft') handlePrev()
-      if (e.key === 'ArrowRight') handleNext()
+      if (e.key === 'Escape' && !lightbox) onClose()
     }
     document.addEventListener('keydown', handler)
     return () => document.removeEventListener('keydown', handler)
-  }, [isOpen, currentIndex, sliding])
+  }, [isOpen, lightbox])
 
   useEffect(() => {
     if (isOpen) {
@@ -84,26 +177,6 @@ export default function TreatmentHistoryModal({
 
   if (!isOpen || histories.length === 0) return null
 
-  const slide = (dir: 'left' | 'right', newIndex: number) => {
-    if (sliding) return
-    setDirection(dir)
-    setNextIndex(newIndex) // 새 카드 인덱스 미리 설정
-    setSliding(true)
-    setTimeout(() => {
-      setCurrentIndex(newIndex)
-      setNextIndex(null)
-      setSliding(false)
-    }, 300)
-  }
-
-  const handlePrev = () => {
-    if (currentIndex > 0) slide('right', currentIndex - 1)
-  }
-
-  const handleNext = () => {
-    if (currentIndex < histories.length - 1) slide('left', currentIndex + 1)
-  }
-
   const formattedDate = new Date(date).toLocaleDateString('ko-KR', {
     year: 'numeric',
     month: 'long',
@@ -111,87 +184,71 @@ export default function TreatmentHistoryModal({
   })
 
   return createPortal(
-    <div
-      className={styles.overlay}
-      ref={overlayRef}
-      onClick={(e) => {
-        if (e.target === overlayRef.current) onClose()
-      }}
-    >
-      <div className={styles.modal}>
-        {/* 헤더 */}
-        <div className={styles.header}>
-          <div className={styles.headerLeft}>
-            <span className={styles.dateText}>{formattedDate}</span>
-            <span className={styles.countText}>
-              {(sliding && nextIndex !== null ? nextIndex : currentIndex) + 1} /{' '}
-              {histories.length}
-            </span>
-          </div>
-          <button className={styles.closeBtn} onClick={onClose}>
-            <MdClose size={20} />
-          </button>
-        </div>
-
-        {/* 슬라이드 영역 */}
-        <div className={styles.slideWrap}>
-          <button
-            className={`${styles.navBtn} ${currentIndex === 0 ? styles.navBtnDisabled : ''}`}
-            onClick={handlePrev}
-            disabled={currentIndex === 0}
-          >
-            <MdChevronLeft size={24} />
-          </button>
-
-          <div className={styles.cardWrap}>
-            {/* 나가는 카드 (현재) */}
-            {sliding && (
-              <div
-                className={`${styles.cardSlide} ${direction === 'left' ? styles.exitLeft : styles.exitRight}`}
-              >
-                <CardContent history={histories[currentIndex]} />
-              </div>
-            )}
-            {/* 들어오는 카드 (다음) */}
-            <div
-              className={`${styles.cardSlide} ${sliding ? (direction === 'left' ? styles.enterRight : styles.enterLeft) : ''}`}
-            >
-              <CardContent
-                history={
-                  histories[
-                    sliding && nextIndex !== null ? nextIndex : currentIndex
-                  ]
-                }
-              />
+    <>
+      <div
+        className={styles.overlay}
+        ref={overlayRef}
+        onClick={(e) => {
+          if (e.target === overlayRef.current) onClose()
+        }}
+      >
+        <div className={styles.modal}>
+          {/* 헤더 */}
+          <div className={styles.header}>
+            <div className={styles.headerLeft}>
+              <span className={styles.dateText}>{formattedDate}</span>
+              <span className={styles.countText}>
+                시술 {histories.length}건
+              </span>
             </div>
+            <button className={styles.closeBtn} onClick={onClose}>
+              <MdClose size={20} />
+            </button>
           </div>
 
-          <button
-            className={`${styles.navBtn} ${currentIndex === histories.length - 1 ? styles.navBtnDisabled : ''}`}
-            onClick={handleNext}
-            disabled={currentIndex === histories.length - 1}
-          >
-            <MdChevronRight size={24} />
-          </button>
-        </div>
-
-        {/* dot 인디케이터 */}
-        {histories.length > 1 && (
-          <div className={styles.dots}>
-            {histories.map((_, i) => (
-              <button
-                key={i}
-                className={`${styles.dot} ${i === (sliding && nextIndex !== null ? nextIndex : currentIndex) ? styles.dotActive : ''}`}
-                onClick={() => {
-                  if (i === currentIndex || sliding) return
-                  slide(i > currentIndex ? 'left' : 'right', i)
-                }}
-              />
+          {/* 시술 목록 */}
+          <div className={styles.body}>
+            {histories.map((h, idx) => (
+              <div key={h.history_id} className={styles.treatmentCard}>
+                <div className={styles.treatmentHeader}>
+                  <span className={styles.serviceName}>{h.service_name}</span>
+                  {h.memo && <span className={styles.memo}>{h.memo}</span>}
+                </div>
+                <div className={styles.photosRow}>
+                  <PhotoGrid
+                    photos={h.before_photos}
+                    label="시술 전"
+                    onPhotoClick={(i) =>
+                      setLightbox({ photos: h.before_photos, index: i })
+                    }
+                  />
+                  <div className={styles.photosDivider} />
+                  <PhotoGrid
+                    photos={h.after_photos}
+                    label="시술 후"
+                    onPhotoClick={(i) =>
+                      setLightbox({ photos: h.after_photos, index: i })
+                    }
+                  />
+                </div>
+                {idx < histories.length - 1 && (
+                  <div className={styles.cardDivider} />
+                )}
+              </div>
             ))}
           </div>
-        )}
+        </div>
       </div>
-    </div>,
+
+      {/* 라이트박스 */}
+      {lightbox && (
+        <Lightbox
+          photos={lightbox.photos}
+          initialIndex={lightbox.index}
+          onClose={() => setLightbox(null)}
+        />
+      )}
+    </>,
     document.body
   )
 }

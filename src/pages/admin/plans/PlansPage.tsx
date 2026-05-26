@@ -20,12 +20,12 @@ export interface Plan {
   price: number
   annual_price: number
   max_staff: number | null
+  photo_limit: number | null // null = 불가, 3 = 3장, 7 = 7장
   is_active: boolean
   created_at: string
   updated_at: string
 }
 
-// 더미 데이터 (API 연동 전)
 const dummyPlans: Plan[] = [
   {
     plan_id: '1',
@@ -34,6 +34,7 @@ const dummyPlans: Plan[] = [
     price: 0,
     annual_price: 0,
     max_staff: 2,
+    photo_limit: null,
     is_active: true,
     created_at: '2025-01-01',
     updated_at: '2025-01-01',
@@ -45,6 +46,7 @@ const dummyPlans: Plan[] = [
     price: 29000,
     annual_price: 290000,
     max_staff: 10,
+    photo_limit: null,
     is_active: true,
     created_at: '2025-01-01',
     updated_at: '2025-01-01',
@@ -56,6 +58,7 @@ const dummyPlans: Plan[] = [
     price: 59000,
     annual_price: 590000,
     max_staff: 50,
+    photo_limit: 3,
     is_active: true,
     created_at: '2025-01-01',
     updated_at: '2025-01-01',
@@ -67,6 +70,7 @@ const dummyPlans: Plan[] = [
     price: 99000,
     annual_price: 990000,
     max_staff: null,
+    photo_limit: 7,
     is_active: false,
     created_at: '2025-01-01',
     updated_at: '2025-01-01',
@@ -82,6 +86,10 @@ function formatLimit(val: number | null) {
   return val === null ? '무제한' : `${val.toLocaleString()}`
 }
 
+function formatPhotoLimit(val: number | null) {
+  return val === null ? '불가' : `각 ${val}장`
+}
+
 export default function PlansPage() {
   const gridRef = useRef<AgGridReact>(null)
   const [plans, setPlans] = useState<Plan[]>(dummyPlans)
@@ -91,7 +99,6 @@ export default function PlansPage() {
   const [editingPlan, setEditingPlan] = useState<Plan | null>(null)
   const [deletingPlan, setDeletingPlan] = useState<Plan | null>(null)
 
-  // AG Grid 컬럼 정의
   const colDefs: ColDef<Plan>[] = [
     {
       checkboxSelection: true,
@@ -119,6 +126,12 @@ export default function PlansPage() {
       headerName: '최대 직원',
       flex: 1,
       valueFormatter: (p) => formatLimit(p.value),
+    },
+    {
+      field: 'photo_limit',
+      headerName: '시술 전/후 사진',
+      flex: 1,
+      valueFormatter: (p) => formatPhotoLimit(p.value),
     },
     {
       field: 'is_active',
@@ -209,7 +222,6 @@ export default function PlansPage() {
 
   return (
     <div className={styles.page}>
-      {/* 페이지 헤더 */}
       <div className={styles.pageHeader}>
         <div>
           <h1 className={styles.title}>플랜 관리</h1>
@@ -289,24 +301,27 @@ export default function PlansPage() {
                   {formatPrice(plan.annual_price)}
                 </span>
               </div>
-
               <div className={styles.cardRow}>
                 <span className={styles.cardLabel}>최대 직원</span>
                 <span className={styles.cardValue}>
                   {formatLimit(plan.max_staff)}
                 </span>
               </div>
+              <div className={styles.cardRow}>
+                <span className={styles.cardLabel}>시술 전/후 사진</span>
+                <span className={styles.cardValue}>
+                  {formatPhotoLimit(plan.photo_limit)}
+                </span>
+              </div>
             </div>
           </div>
         ))}
 
-        {/* 모바일 플로팅 추가 버튼 */}
         <button className={styles.fab} onClick={handleAdd}>
           <MdAdd size={24} />
         </button>
       </div>
 
-      {/* 플랜 추가/수정 모달 */}
       <PlanFormModal
         isOpen={formModalOpen}
         onClose={() => setFormModalOpen(false)}
@@ -314,7 +329,6 @@ export default function PlansPage() {
         onSave={handleFormSave}
       />
 
-      {/* 삭제 확인 모달 */}
       <PlanDeleteModal
         isOpen={deleteModalOpen}
         onClose={() => setDeleteModalOpen(false)}

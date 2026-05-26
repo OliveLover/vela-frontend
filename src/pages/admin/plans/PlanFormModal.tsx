@@ -16,6 +16,7 @@ const defaultForm = {
   price: 0,
   annual_price: 0,
   max_staff: 2 as number | null,
+  photo_limit: null as number | null,
   is_active: true,
 }
 
@@ -35,6 +36,7 @@ export default function PlanFormModal({
         price: plan.price,
         annual_price: plan.annual_price,
         max_staff: plan.max_staff,
+        photo_limit: plan.photo_limit,
         is_active: plan.is_active,
       })
     } else {
@@ -64,7 +66,6 @@ export default function PlanFormModal({
       }
     >
       <div className={styles.form}>
-        {/* 플랜명 */}
         <div className={styles.field}>
           <label className={styles.label}>플랜 이름</label>
           <input
@@ -76,7 +77,6 @@ export default function PlanFormModal({
           />
         </div>
 
-        {/* 가격 */}
         <div className={styles.row2}>
           <div className={styles.field}>
             <label className={styles.label}>월 가격 (원)</label>
@@ -104,7 +104,6 @@ export default function PlanFormModal({
           </div>
         </div>
 
-        {/* 제한 */}
         <div className={styles.row2}>
           <div className={styles.field}>
             <label className={styles.label}>최대 스태프 수</label>
@@ -123,9 +122,25 @@ export default function PlanFormModal({
             />
             <span className={styles.hint}>비우면 무제한</span>
           </div>
+          <div className={styles.field}>
+            <label className={styles.label}>시술 사진 (장)</label>
+            <input
+              className={styles.input}
+              type="number"
+              placeholder="불가이면 비워두세요"
+              value={form.photo_limit ?? ''}
+              onChange={(e) =>
+                setForm({
+                  ...form,
+                  photo_limit:
+                    e.target.value === '' ? null : Number(e.target.value),
+                })
+              }
+            />
+            <span className={styles.hint}>비우면 불가 / 시술 전·후 각 N장</span>
+          </div>
         </div>
 
-        {/* 정렬 순서 */}
         <div className={styles.field}>
           <label className={styles.label}>정렬 순서</label>
           <input
@@ -139,7 +154,6 @@ export default function PlanFormModal({
           />
         </div>
 
-        {/* 활성화 */}
         <div className={styles.toggleRow}>
           <span className={styles.label}>활성화</span>
           <button
