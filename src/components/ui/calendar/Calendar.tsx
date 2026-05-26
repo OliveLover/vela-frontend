@@ -1,9 +1,9 @@
-import { useState } from 'react'
-import { MdChevronLeft, MdChevronRight } from 'react-icons/md'
+import { useEffect, useRef, useState } from 'react'
+import { MdChevronLeft, MdChevronRight, MdExpandMore } from 'react-icons/md'
 import styles from './Calendar.module.css'
 
 interface CalendarEvent {
-  date: string // YYYY-MM-DD
+  date: string
   count?: number
   color?: string
 }
@@ -15,6 +15,20 @@ interface CalendarProps {
 }
 
 const WEEKDAYS = ['일', '월', '화', '수', '목', '금', '토']
+const MONTH_NAMES = [
+  '1월',
+  '2월',
+  '3월',
+  '4월',
+  '5월',
+  '6월',
+  '7월',
+  '8월',
+  '9월',
+  '10월',
+  '11월',
+  '12월',
+]
 
 function getDaysInMonth(year: number, month: number) {
   return new Date(year, month + 1, 0).getDate()
@@ -36,18 +50,30 @@ export default function Calendar({
   const today = new Date()
   const [currentYear, setCurrentYear] = useState(today.getFullYear())
   const [currentMonth, setCurrentMonth] = useState(today.getMonth())
+  const [showPicker, setShowPicker] = useState(false)
+  const pickerRef = useRef<HTMLDivElement>(null)
+
+  // 피커 외부 클릭 시 닫기
+  useEffect(() => {
+    if (!showPicker) return
+    const handler = (e: MouseEvent) => {
+      if (pickerRef.current && !pickerRef.current.contains(e.target as Node)) {
+        setShowPicker(false)
+      }
+    }
+    document.addEventListener('mousedown', handler)
+    return () => document.removeEventListener('mousedown', handler)
+  }, [showPicker])
 
   const daysInMonth = getDaysInMonth(currentYear, currentMonth)
   const firstDay = getFirstDayOfMonth(currentYear, currentMonth)
   const daysInPrevMonth = getDaysInMonth(currentYear, currentMonth - 1)
-
   const todayStr = toDateStr(
     today.getFullYear(),
     today.getMonth(),
     today.getDate()
   )
 
-  // 이벤트 맵
   const eventMap = events.reduce<Record<string, CalendarEvent>>((acc, e) => {
     acc[e.date] = e
     return acc
@@ -57,24 +83,19 @@ export default function Calendar({
     if (currentMonth === 0) {
       setCurrentYear((y) => y - 1)
       setCurrentMonth(11)
-    } else {
-      setCurrentMonth((m) => m - 1)
-    }
+    } else setCurrentMonth((m) => m - 1)
   }
 
   const nextMonth = () => {
     if (currentMonth === 11) {
       setCurrentYear((y) => y + 1)
       setCurrentMonth(0)
-    } else {
-      setCurrentMonth((m) => m + 1)
-    }
+    } else setCurrentMonth((m) => m + 1)
   }
 
   // 달력 셀 생성
   const cells: { day: number; dateStr: string; currentMonth: boolean }[] = []
 
-  // 이전 달 날짜
   for (let i = firstDay - 1; i >= 0; i--) {
     const day = daysInPrevMonth - i
     const prevMonthIdx = currentMonth === 0 ? 11 : currentMonth - 1
@@ -86,7 +107,6 @@ export default function Calendar({
     })
   }
 
-  // 현재 달 날짜
   for (let d = 1; d <= daysInMonth; d++) {
     cells.push({
       day: d,
@@ -95,7 +115,6 @@ export default function Calendar({
     })
   }
 
-  // 다음 달 날짜 (6주 채우기)
   const remaining = 42 - cells.length
   const nextMonthIdx = currentMonth === 11 ? 0 : currentMonth + 1
   const nextYear = currentMonth === 11 ? currentYear + 1 : currentYear
@@ -107,20 +126,11 @@ export default function Calendar({
     })
   }
 
-  const MONTH_NAMES = [
-    '1월',
-    '2월',
-    '3월',
-    '4월',
-    '5월',
-    '6월',
-    '7월',
-    '8월',
-    '9월',
-    '10월',
-    '11월',
-    '12월',
-  ]
+  // 연도 범위: 현재 기준 -5 ~ +5
+  const yearRange = Array.from(
+    { length: 11 },
+    (_, i) => today.getFullYear() - 5 + i
+  )
 
   return (
     <div className={styles.calendar}>
@@ -129,10 +139,54 @@ export default function Calendar({
         <button className={styles.navBtn} onClick={prevMonth}>
           <MdChevronLeft size={20} />
         </button>
-        <div className={styles.headerTitle}>
-          <span className={styles.monthName}>{MONTH_NAMES[currentMonth]}</span>
-          <span className={styles.yearName}>{currentYear}</span>
+
+        <div className={styles.headerCenter} ref={pickerRef}>
+          <button
+            className={styles.headerTitle}
+            onClick={() => setShowPicker(!showPicker)}
+          >
+            <span className={styles.monthName}>
+              {MONTH_NAMES[currentMonth]}
+            </span>
+            <span className={styles.yearName}>{currentYear}</span>
+            <MdExpandMore
+              size={18}
+              className={`${styles.expandIcon} ${showPicker ? styles.expandIconOpen : ''}`}
+            />
+          </button>
+
+          {/* 년/월 피커 드롭다운 */}
+          {showPicker && (
+            <div className={styles.picker}>
+              <select
+                className={styles.pickerSelect}
+                value={currentYear}
+                onChange={(e) => setCurrentYear(Number(e.target.value))}
+              >
+                {yearRange.map((y) => (
+                  <option key={y} value={y}>
+                    {y}년
+                  </option>
+                ))}
+              </select>
+              <select
+                className={styles.pickerSelect}
+                value={currentMonth}
+                onChange={(e) => {
+                  setCurrentMonth(Number(e.target.value))
+                  setShowPicker(false)
+                }}
+              >
+                {MONTH_NAMES.map((m, i) => (
+                  <option key={i} value={i}>
+                    {m}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
         </div>
+
         <button className={styles.navBtn} onClick={nextMonth}>
           <MdChevronRight size={20} />
         </button>
@@ -166,9 +220,7 @@ export default function Calendar({
                 ${hasEvent ? styles.cellHasEvent : ''}
               `}
               onClick={() => {
-                if (cell.currentMonth && onDateClick) {
-                  onDateClick(cell.dateStr)
-                }
+                if (cell.currentMonth && onDateClick) onDateClick(cell.dateStr)
               }}
             >
               <span className={styles.dayNum}>{cell.day}</span>

@@ -2,8 +2,9 @@
   background: var(--color-bg);
   border-radius: 16px;
   border: 0.5px solid var(--color-border);
-  overflow: hidden;
+  overflow: visible;
   user-select: none;
+  position: relative;
 }
 
 /* ─── 헤더 ───────────────────────────────────── */
@@ -13,12 +14,30 @@
   justify-content: space-between;
   padding: 16px 16px 12px;
   background: var(--color-primary);
+  border-radius: 16px 16px 0 0;
+}
+
+.headerCenter {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
 }
 
 .headerTitle {
   display: flex;
-  align-items: baseline;
-  gap: 8px;
+  align-items: center;
+  gap: 6px;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  padding: 4px 8px;
+  border-radius: 8px;
+  transition: background 0.15s;
+}
+
+.headerTitle:hover {
+  background: rgba(255, 255, 255, 0.15);
 }
 
 .monthName {
@@ -31,6 +50,16 @@
   font-size: 14px;
   color: rgba(255, 255, 255, 0.6);
   font-weight: 400;
+}
+
+.expandIcon {
+  color: rgba(255, 255, 255, 0.7);
+  transition: transform 0.2s;
+  flex-shrink: 0;
+}
+
+.expandIconOpen {
+  transform: rotate(180deg);
 }
 
 .navBtn {
@@ -51,6 +80,49 @@
   background: rgba(255, 255, 255, 0.25);
 }
 
+/* ─── 년/월 피커 ─────────────────────────────── */
+.picker {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 50%;
+  transform: translateX(-50%);
+  background: var(--color-bg);
+  border: 0.5px solid var(--color-border);
+  border-radius: 12px;
+  padding: 12px;
+  display: flex;
+  gap: 8px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.15);
+  z-index: 100;
+  animation: fadeDown 0.15s ease;
+}
+
+@keyframes fadeDown {
+  from {
+    opacity: 0;
+    transform: translateX(-50%) translateY(-6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+}
+
+.pickerSelect {
+  padding: 6px 10px;
+  border: 0.5px solid var(--color-border);
+  border-radius: 8px;
+  background: var(--color-bg);
+  color: var(--color-text-primary);
+  font-size: 14px;
+  cursor: pointer;
+  outline: none;
+}
+
+.pickerSelect:focus {
+  border-color: var(--color-primary);
+}
+
 /* ─── 요일 헤더 ──────────────────────────────── */
 .weekdays {
   display: grid;
@@ -62,7 +134,7 @@
 .weekday {
   text-align: center;
   padding: 8px 0;
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 600;
   color: var(--color-text-secondary);
   letter-spacing: 0.04em;
@@ -112,7 +184,6 @@
   line-height: 1;
 }
 
-/* 오늘 */
 .cellToday .dayNum {
   background: var(--color-bg-secondary);
   border-radius: 50%;
@@ -126,7 +197,6 @@
   color: var(--color-primary);
 }
 
-/* 선택됨 */
 .cellSelected .dayNum {
   background: var(--color-primary);
   border-radius: 50%;
@@ -140,7 +210,6 @@
   border: none;
 }
 
-/* 이벤트 있는 날짜 */
 .cellHasEvent {
   background: var(--color-primary-light);
 }
