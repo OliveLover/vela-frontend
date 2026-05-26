@@ -155,13 +155,13 @@
   justify-content: center;
   border: none;
   border-radius: 6px;
-  background: var(--color-success-bg);
-  color: var(--color-success);
+  background: var(--color-primary-light);
+  color: var(--color-text-primary);
   cursor: pointer;
   transition: background 0.15s;
 }
 .approveBtn:hover {
-  background: var(--color-success);
+  background: var(--color-primary-hover);
   color: #fff;
 }
 

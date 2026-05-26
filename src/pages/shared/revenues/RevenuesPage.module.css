@@ -352,6 +352,14 @@
   font-size: 14px;
 }
 
+.unpaidValue {
+  color: #d97706;
+}
+
+.unpaidItem {
+  background: #fef3c7;
+}
+
 [data-theme='dark']
   .filterInput[type='date']::-webkit-calendar-picker-indicator {
   filter: invert(1);

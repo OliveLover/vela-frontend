@@ -27,7 +27,7 @@ export interface Revenue {
   service_name: string
   staff_name: string
   amount: number
-  payment_method: 'cash' | 'card' | 'transfer'
+  payment_method: 'cash' | 'card' | 'transfer' | 'unpaid'
   type: 'payment' | 'refund'
 }
 
@@ -35,6 +35,7 @@ const paymentMethodLabel: Record<Revenue['payment_method'], string> = {
   cash: '현금',
   card: '카드',
   transfer: '계좌이체',
+  unpaid: '미수금',
 }
 
 const dummyRevenues: Revenue[] = [
@@ -98,11 +99,21 @@ const dummyRevenues: Revenue[] = [
     payment_method: 'cash',
     type: 'refund',
   },
+  {
+    revenue_id: '7',
+    date: '2026-05-21',
+    customer_name: '김고은',
+    service_name: '커트',
+    staff_name: '김매니저',
+    amount: 20000,
+    payment_method: 'unpaid',
+    type: 'payment', // TODO 미수금은 타입필요??? 미수금은 - 처리???? 그리고 따로 미수금 합계들도 필요할듯
+  },
 ]
 
 const staffOptions = ['전체', '김매니저', '이스태프']
 const serviceOptions = ['전체', '커트', '염색', '파마']
-const paymentOptions = ['전체', '현금', '카드', '계좌이체']
+const paymentOptions = ['전체', '현금', '카드', '계좌이체', '미수금']
 
 function formatPrice(amount: number) {
   return `₩${amount.toLocaleString()}`

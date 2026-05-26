@@ -6,6 +6,23 @@ import type { Customer } from './CustomersPage.tsx'
 import type { TreatmentHistory } from './TreatmentHistoryModal.tsx'
 import TreatmentHistoryModal from './TreatmentHistoryModal.tsx'
 
+export interface PaymentHistory {
+  payment_id: string
+  date: string
+  service_name: string
+  amount: number
+  paid_amount: number // 실제 받은 금액 (부분 납부 가능)
+  payment_method: 'cash' | 'card' | 'transfer' | 'unpaid'
+  is_settled: boolean
+}
+
+const paymentMethodLabel: Record<PaymentHistory['payment_method'], string> = {
+  cash: '현금',
+  card: '카드',
+  transfer: '계좌이체',
+  unpaid: '미수금',
+}
+
 const dummyHistories: Record<string, TreatmentHistory[]> = {
   '1': [
     {
@@ -77,6 +94,78 @@ const dummyHistories: Record<string, TreatmentHistory[]> = {
   ],
 }
 
+const dummyPaymentHistories: Record<string, PaymentHistory[]> = {
+  '1': [
+    {
+      payment_id: 'p1',
+      date: '2026-05-10',
+      service_name: '커트',
+      amount: 30000,
+      paid_amount: 30000,
+      payment_method: 'card',
+      is_settled: true,
+    },
+    {
+      payment_id: 'p2',
+      date: '2026-04-15',
+      service_name: '염색',
+      amount: 80000,
+      paid_amount: 80000,
+      payment_method: 'cash',
+      is_settled: true,
+    },
+    {
+      payment_id: 'p3',
+      date: '2026-03-22',
+      service_name: '파마',
+      amount: 100000,
+      paid_amount: 100000,
+      payment_method: 'card',
+      is_settled: true,
+    },
+  ],
+  '2': [
+    {
+      payment_id: 'p4',
+      date: '2026-04-20',
+      service_name: '커트',
+      amount: 30000,
+      paid_amount: 30000,
+      payment_method: 'card',
+      is_settled: true,
+    },
+    {
+      payment_id: 'p5',
+      date: '2026-03-10',
+      service_name: '염색',
+      amount: 80000,
+      paid_amount: 0,
+      payment_method: 'unpaid',
+      is_settled: false,
+    },
+  ],
+  '3': [
+    {
+      payment_id: 'p6',
+      date: '2026-05-18',
+      service_name: '커트',
+      amount: 30000,
+      paid_amount: 0,
+      payment_method: 'unpaid',
+      is_settled: false,
+    },
+    {
+      payment_id: 'p7',
+      date: '2026-04-01',
+      service_name: '파마',
+      amount: 100000,
+      paid_amount: 100000,
+      payment_method: 'transfer',
+      is_settled: true,
+    },
+  ],
+}
+
 interface CustomerFormModalProps {
   isOpen: boolean
   onClose: () => void
@@ -89,11 +178,13 @@ interface CustomerFormModalProps {
       | 'visit_count'
       | 'no_show_count'
       | 'cancel_count'
+      | 'unpaid_amount'
+      | 'unpaid_count'
     >
   ) => void
 }
 
-type Tab = 'basic' | 'history'
+type Tab = 'basic' | 'history' | 'payment'
 
 const defaultForm = {
   name: '',
@@ -102,6 +193,89 @@ const defaultForm = {
   last_visited_at: undefined as string | undefined,
   is_blacklisted: false,
   blacklist_reason: '',
+}
+
+function formatDate(date: string) {
+  return new Date(date).toLocaleDateString('ko-KR')
+}
+
+function formatPrice(amount: number) {
+  return `₩${amount.toLocaleString()}`
+}
+
+// 미수금 처리 모달
+interface SettleModalProps {
+  payment: PaymentHistory
+  onClose: () => void
+  onConfirm: (paymentId: string, amount: number) => void
+}
+
+function SettleModal({ payment, onClose, onConfirm }: SettleModalProps) {
+  const remaining = payment.amount - payment.paid_amount
+  const [inputAmount, setInputAmount] = useState(String(remaining))
+
+  const handleConfirm = () => {
+    const amount = Number(inputAmount)
+    if (amount <= 0 || amount > remaining) return
+    onConfirm(payment.payment_id, amount)
+  }
+
+  return (
+    <Modal
+      isOpen={true}
+      onClose={onClose}
+      title="미수금 처리"
+      size="sm"
+      footer={
+        <>
+          <button className={styles.cancelBtn} onClick={onClose}>
+            취소
+          </button>
+          <button className={styles.saveBtn} onClick={handleConfirm}>
+            처리
+          </button>
+        </>
+      }
+    >
+      <div className={styles.settleForm}>
+        <div className={styles.settleInfo}>
+          <div className={styles.settleRow}>
+            <span className={styles.settleLabel}>서비스</span>
+            <span className={styles.settleValue}>{payment.service_name}</span>
+          </div>
+          <div className={styles.settleRow}>
+            <span className={styles.settleLabel}>총 금액</span>
+            <span className={styles.settleValue}>
+              {formatPrice(payment.amount)}
+            </span>
+          </div>
+          <div className={styles.settleRow}>
+            <span className={styles.settleLabel}>기 납부</span>
+            <span className={styles.settleValue}>
+              {formatPrice(payment.paid_amount)}
+            </span>
+          </div>
+          <div className={styles.settleRow}>
+            <span className={styles.settleLabel}>미수금</span>
+            <span className={`${styles.settleValue} ${styles.unpaidText}`}>
+              {formatPrice(remaining)}
+            </span>
+          </div>
+        </div>
+        <div className={styles.field}>
+          <label className={styles.label}>받은 금액</label>
+          <input
+            className={styles.input}
+            type="number"
+            value={inputAmount}
+            max={remaining}
+            onChange={(e) => setInputAmount(e.target.value)}
+          />
+          <span className={styles.hint}>최대 {formatPrice(remaining)}</span>
+        </div>
+      </div>
+    </Modal>
+  )
 }
 
 export default function CustomerFormModal({
@@ -114,6 +288,10 @@ export default function CustomerFormModal({
   const [form, setForm] = useState(defaultForm)
   const [historyModalOpen, setHistoryModalOpen] = useState(false)
   const [selectedDate, setSelectedDate] = useState<string>('')
+  const [settlingPayment, setSettlingPayment] = useState<PaymentHistory | null>(
+    null
+  )
+  const [paymentHistories, setPaymentHistories] = useState<PaymentHistory[]>([])
 
   const histories = customer ? (dummyHistories[customer.customer_id] ?? []) : []
 
@@ -127,10 +305,7 @@ export default function CustomerFormModal({
   )
 
   const calendarEvents = Object.entries(historiesByDate).map(
-    ([date, items]) => ({
-      date,
-      count: items.length,
-    })
+    ([date, items]) => ({ date, count: items.length })
   )
 
   useEffect(() => {
@@ -143,8 +318,10 @@ export default function CustomerFormModal({
         is_blacklisted: customer.is_blacklisted,
         blacklist_reason: customer.blacklist_reason ?? '',
       })
+      setPaymentHistories(dummyPaymentHistories[customer.customer_id] ?? [])
     } else {
       setForm(defaultForm)
+      setPaymentHistories([])
     }
     setActiveTab('basic')
   }, [customer, isOpen])
@@ -155,6 +332,28 @@ export default function CustomerFormModal({
       setHistoryModalOpen(true)
     }
   }
+
+  const handleSettle = (paymentId: string, amount: number) => {
+    setPaymentHistories((prev) =>
+      prev.map((p) => {
+        if (p.payment_id !== paymentId) return p
+        const newPaidAmount = p.paid_amount + amount
+        const isSettled = newPaidAmount >= p.amount
+        return {
+          ...p,
+          paid_amount: newPaidAmount,
+          is_settled: isSettled,
+          payment_method: isSettled ? 'cash' : p.payment_method,
+        }
+      })
+    )
+    setSettlingPayment(null)
+    // TODO: API 연동 시 PATCH /payments/:payment_id/settle
+  }
+
+  const unpaidTotal = paymentHistories
+    .filter((p) => !p.is_settled)
+    .reduce((s, p) => s + (p.amount - p.paid_amount), 0)
 
   return (
     <>
@@ -193,6 +392,15 @@ export default function CustomerFormModal({
               onClick={() => setActiveTab('history')}
             >
               시술 히스토리
+            </button>
+            <button
+              className={`${styles.tab} ${activeTab === 'payment' ? styles.tabActive : ''}`}
+              onClick={() => setActiveTab('payment')}
+            >
+              결제 이력
+              {unpaidTotal > 0 && (
+                <span className={styles.tabUnpaidBadge}>미수금</span>
+              )}
             </button>
           </div>
         )}
@@ -258,6 +466,15 @@ export default function CustomerFormModal({
                   </span>
                   <span className={styles.statLabel}>취소</span>
                 </div>
+                <div className={styles.statDivider} />
+                <div className={styles.statItem}>
+                  <span
+                    className={`${styles.statValue} ${unpaidTotal > 0 ? styles.statUnpaid : ''}`}
+                  >
+                    {unpaidTotal > 0 ? formatPrice(unpaidTotal) : '없음'}
+                  </span>
+                  <span className={styles.statLabel}>미수금</span>
+                </div>
               </div>
             )}
 
@@ -306,15 +523,92 @@ export default function CustomerFormModal({
             )}
           </div>
         )}
+
+        {/* 결제 이력 */}
+        {activeTab === 'payment' && (
+          <div className={styles.paymentWrap}>
+            {unpaidTotal > 0 && (
+              <div className={styles.unpaidSummary}>
+                <span className={styles.unpaidSummaryLabel}>미수금 잔액</span>
+                <span className={styles.unpaidSummaryAmount}>
+                  {formatPrice(unpaidTotal)}
+                </span>
+              </div>
+            )}
+            {paymentHistories.length === 0 ? (
+              <p className={styles.empty}>결제 내역이 없습니다</p>
+            ) : (
+              <div className={styles.paymentList}>
+                {paymentHistories.map((p) => {
+                  const remaining = p.amount - p.paid_amount
+                  return (
+                    <div
+                      key={p.payment_id}
+                      className={`${styles.paymentItem} ${!p.is_settled ? styles.paymentItemUnpaid : ''}`}
+                    >
+                      <div className={styles.paymentLeft}>
+                        <span className={styles.paymentDate}>
+                          {formatDate(p.date)}
+                        </span>
+                        <span className={styles.paymentService}>
+                          {p.service_name}
+                        </span>
+                        {/* 부분 납부된 경우 */}
+                        {!p.is_settled && p.paid_amount > 0 && (
+                          <span className={styles.partialPaid}>
+                            {formatPrice(p.paid_amount)} 납부됨
+                          </span>
+                        )}
+                      </div>
+                      <div className={styles.paymentRight}>
+                        <span
+                          className={`${styles.paymentAmount} ${!p.is_settled ? styles.unpaidText : ''}`}
+                        >
+                          {!p.is_settled
+                            ? formatPrice(remaining)
+                            : formatPrice(p.amount)}
+                        </span>
+                        <span
+                          className={`${styles.paymentMethod} ${!p.is_settled ? styles.unpaidMethodBadge : ''}`}
+                        >
+                          {p.is_settled
+                            ? paymentMethodLabel[p.payment_method]
+                            : '미수금'}
+                        </span>
+                        {/* 미수금 처리 버튼 */}
+                        {!p.is_settled && (
+                          <button
+                            className={styles.settleBtn}
+                            onClick={() => setSettlingPayment(p)}
+                          >
+                            미수금 처리
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  )
+                })}
+              </div>
+            )}
+          </div>
+        )}
       </Modal>
 
-      {/* 시술 슬라이드 모달 */}
       <TreatmentHistoryModal
         isOpen={historyModalOpen}
         onClose={() => setHistoryModalOpen(false)}
         date={selectedDate}
         histories={historiesByDate[selectedDate] ?? []}
       />
+
+      {/* 미수금 처리 모달 */}
+      {settlingPayment && (
+        <SettleModal
+          payment={settlingPayment}
+          onClose={() => setSettlingPayment(null)}
+          onConfirm={handleSettle}
+        />
+      )}
     </>
   )
 }

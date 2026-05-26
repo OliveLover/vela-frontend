@@ -22,6 +22,8 @@ export interface Customer {
   visit_count: number
   no_show_count: number
   cancel_count: number
+  unpaid_amount: number
+  unpaid_count: number
   last_visited_at?: string
   is_blacklisted: boolean
   blacklist_reason?: string
@@ -37,6 +39,8 @@ const dummyCustomers: Customer[] = [
     visit_count: 12,
     no_show_count: 0,
     cancel_count: 1,
+    unpaid_amount: 0,
+    unpaid_count: 0,
     last_visited_at: '2026-05-10',
     is_blacklisted: false,
     created_at: '2025-01-15',
@@ -49,6 +53,8 @@ const dummyCustomers: Customer[] = [
     visit_count: 3,
     no_show_count: 2,
     cancel_count: 1,
+    unpaid_amount: 80000,
+    unpaid_count: 1,
     last_visited_at: '2026-04-20',
     is_blacklisted: true,
     blacklist_reason: '노쇼 반복',
@@ -62,6 +68,8 @@ const dummyCustomers: Customer[] = [
     visit_count: 7,
     no_show_count: 0,
     cancel_count: 0,
+    unpaid_amount: 30000,
+    unpaid_count: 1,
     last_visited_at: '2026-05-18',
     is_blacklisted: false,
     created_at: '2025-02-10',
@@ -71,6 +79,10 @@ const dummyCustomers: Customer[] = [
 function formatDate(date?: string) {
   if (!date) return '-'
   return new Date(date).toLocaleDateString('ko-KR')
+}
+
+function formatPrice(amount: number) {
+  return `₩${amount.toLocaleString()}`
 }
 
 export default function CustomersPage() {
@@ -107,6 +119,19 @@ export default function CustomersPage() {
       valueFormatter: (p) => `${p.value}회`,
     },
     {
+      field: 'unpaid_amount',
+      headerName: '미수금',
+      flex: 1,
+      cellRenderer: (p: { data: Customer }) =>
+        p.data.unpaid_amount > 0 ? (
+          <span className={styles.badgeUnpaid}>
+            {formatPrice(p.data.unpaid_amount)}
+          </span>
+        ) : (
+          <span>-</span>
+        ),
+    },
+    {
       field: 'last_visited_at',
       headerName: '마지막 방문',
       flex: 1,
@@ -140,9 +165,7 @@ export default function CustomersPage() {
     },
   ]
 
-  const onGridReady = (e: GridReadyEvent) => {
-    e.api.sizeColumnsToFit()
-  }
+  const onGridReady = (e: GridReadyEvent) => e.api.sizeColumnsToFit()
 
   const onRowSelected = useCallback((e: RowSelectedEvent<Customer>) => {
     const selected = e.api.getSelectedRows().map((r) => r.customer_id)
@@ -153,12 +176,10 @@ export default function CustomersPage() {
     setEditingCustomer(null)
     setFormModalOpen(true)
   }
-
   const handleBatchDelete = () => {
     setDeletingCustomer(null)
     setDeleteModalOpen(true)
   }
-
   const handleMobileDelete = (customer: Customer) => {
     setDeletingCustomer(customer)
     setDeleteModalOpen(true)
@@ -182,6 +203,8 @@ export default function CustomersPage() {
       | 'visit_count'
       | 'no_show_count'
       | 'cancel_count'
+      | 'unpaid_amount'
+      | 'unpaid_count'
     >
   ) => {
     if (editingCustomer) {
@@ -191,15 +214,19 @@ export default function CustomersPage() {
         )
       )
     } else {
-      const newCustomer: Customer = {
-        ...data,
-        customer_id: String(Date.now()),
-        visit_count: 0,
-        no_show_count: 0,
-        cancel_count: 0,
-        created_at: new Date().toISOString(),
-      }
-      setCustomers((prev) => [...prev, newCustomer])
+      setCustomers((prev) => [
+        ...prev,
+        {
+          ...data,
+          customer_id: String(Date.now()),
+          visit_count: 0,
+          no_show_count: 0,
+          cancel_count: 0,
+          unpaid_amount: 0,
+          unpaid_count: 0,
+          created_at: new Date().toISOString(),
+        },
+      ])
     }
     setFormModalOpen(false)
   }
@@ -217,8 +244,6 @@ export default function CustomersPage() {
     }
     setDeleteModalOpen(false)
   }
-
-  const deleteCount = deletingCustomer ? 1 : selectedIds.length
 
   return (
     <div className={styles.page}>
@@ -241,8 +266,7 @@ export default function CustomersPage() {
         </div>
       </div>
 
-      {/* PC: AG Grid */}
-      <div className={`${styles.gridWrap}`}>
+      <div className={styles.gridWrap}>
         <AgGridReact
           ref={gridRef}
           rowData={customers}
@@ -255,7 +279,6 @@ export default function CustomersPage() {
         />
       </div>
 
-      {/* 모바일: 카드 */}
       <div className={styles.cardList}>
         {customers.map((customer) => (
           <div
@@ -274,6 +297,9 @@ export default function CustomersPage() {
                 >
                   {customer.is_blacklisted ? '블랙리스트' : '정상'}
                 </span>
+                {customer.unpaid_amount > 0 && (
+                  <span className={styles.badgeUnpaid}>미수금</span>
+                )}
               </div>
               <div className={styles.cardBtns}>
                 <button
@@ -311,6 +337,15 @@ export default function CustomersPage() {
                   {customer.cancel_count}회
                 </span>
               </div>
+              {customer.unpaid_amount > 0 && (
+                <div className={styles.cardRow}>
+                  <span className={styles.cardLabel}>미수금</span>
+                  <span className={styles.cardValueUnpaid}>
+                    {formatPrice(customer.unpaid_amount)} (
+                    {customer.unpaid_count}건)
+                  </span>
+                </div>
+              )}
               <div className={styles.cardRow}>
                 <span className={styles.cardLabel}>마지막 방문</span>
                 <span className={styles.cardValue}>
@@ -326,7 +361,6 @@ export default function CustomersPage() {
             </div>
           </div>
         ))}
-
         <button className={styles.fab} onClick={handleAdd}>
           <MdAdd size={24} />
         </button>
@@ -338,12 +372,11 @@ export default function CustomersPage() {
         customer={editingCustomer}
         onSave={handleFormSave}
       />
-
       <CustomerDeleteModal
         isOpen={deleteModalOpen}
         onClose={() => setDeleteModalOpen(false)}
         onConfirm={handleDeleteConfirm}
-        count={deleteCount}
+        count={deletingCustomer ? 1 : selectedIds.length}
         customerName={deletingCustomer?.name}
       />
     </div>

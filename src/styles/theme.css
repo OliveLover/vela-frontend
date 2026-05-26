@@ -54,6 +54,11 @@
 
   --color-tab-bg: #a5b4fc;
 
+  --color-unpaid: #d97706;
+  --color-unpaid-bg: #fef3c7;
+  --color-unpaid-border: #fcd34d;
+  --color-unpaid-text-dark: #92400e;
+
   /* Sidebar */
   --sidebar-width: 270px;
   --header-height: 64px;
@@ -78,6 +83,11 @@
   --color-toggle-bg: #374151;
 
   --color-tab-bg: #374151;
+
+  --color-unpaid: #fbbf24;
+  --color-unpaid-bg: #2d2006;
+  --color-unpaid-border: #78350f;
+  --color-unpaid-text-dark: #fcd34d;
 }
 
 * {
