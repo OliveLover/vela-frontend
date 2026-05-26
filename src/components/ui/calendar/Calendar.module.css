@@ -134,7 +134,7 @@
 .weekday {
   text-align: center;
   padding: 8px 0;
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 600;
   color: var(--color-text-secondary);
   letter-spacing: 0.04em;
@@ -242,4 +242,36 @@
   font-weight: 700;
   color: var(--color-primary);
   line-height: 1;
+}
+
+@media (max-width: 1279px) {
+  .grid {
+    padding: 2px;
+    gap: 1px;
+  }
+
+  .cell {
+    padding: 1px;
+  }
+}
+
+@media (max-width: 768px) {
+  .grid {
+    padding: 2px;
+    gap: 1px;
+  }
+
+  .cell {
+    padding: 1px;
+  }
+
+  .dayNum {
+    font-size: 11px;
+    width: 22px;
+    height: 22px;
+  }
+
+  .weekday {
+    font-size: 11px;
+  }
 }
