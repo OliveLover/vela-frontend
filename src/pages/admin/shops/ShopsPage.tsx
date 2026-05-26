@@ -7,6 +7,7 @@ import { AllCommunityModule, ModuleRegistry } from 'ag-grid-community'
 import { AgGridReact } from 'ag-grid-react'
 import { useCallback, useRef, useState } from 'react'
 import { MdDelete, MdSearch } from 'react-icons/md'
+import { useAgTheme } from '../../../utils/agTheme.ts'
 import ShopDeleteModal from './ShopDeleteModal.tsx'
 import ShopDetailModal from './ShopDetailModal.tsx'
 import styles from './ShopsPage.module.css'
@@ -77,15 +78,9 @@ export default function ShopsPage() {
   const [deleteModalOpen, setDeleteModalOpen] = useState(false)
   const [selectedShop, setSelectedShop] = useState<Shop | null>(null)
   const [deletingShop, setDeletingShop] = useState<Shop | null>(null)
+  const agTheme = useAgTheme()
 
   const colDefs: ColDef<Shop>[] = [
-    {
-      checkboxSelection: true,
-      headerCheckboxSelection: true,
-      width: 48,
-      resizable: false,
-      pinned: 'left',
-    },
     { field: 'name', headerName: '매장명', flex: 2 },
     {
       field: 'plan_name',
@@ -185,16 +180,16 @@ export default function ShopsPage() {
       </div>
 
       {/* PC: AG Grid */}
-      <div className={`${styles.gridWrap} ag-theme-quartz`}>
+      <div className={`${styles.gridWrap}`}>
         <AgGridReact
           ref={gridRef}
           rowData={shops}
           columnDefs={colDefs}
-          rowSelection="multiple"
           onRowSelected={onRowSelected}
           onGridReady={onGridReady}
           domLayout="autoHeight"
-          suppressRowClickSelection
+          theme={agTheme}
+          rowSelection={{ mode: 'multiRow', enableClickSelection: false }}
         />
       </div>
 

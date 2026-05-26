@@ -3,6 +3,7 @@ import { AllCommunityModule, ModuleRegistry } from 'ag-grid-community'
 import { AgGridReact } from 'ag-grid-react'
 import { useRef, useState } from 'react'
 import { MdAdd, MdCheck, MdClose, MdSearch } from 'react-icons/md'
+import { useAgTheme } from '../../../utils/agTheme.ts'
 import { formatDate } from '../../../utils/format.ts'
 import StaffDetailModal from './StaffDetailModal.tsx'
 import StaffInviteModal from './StaffInviteModal.tsx'
@@ -133,6 +134,7 @@ export default function StaffPage() {
   const [detailModalOpen, setDetailModalOpen] = useState(false)
   const [inviteModalOpen, setInviteModalOpen] = useState(false)
   const [selectedStaff, setSelectedStaff] = useState<StaffMember | null>(null)
+  const agTheme = useAgTheme()
 
   const activeStaff = staffList.filter((s) => !s.left_at)
   const resignedStaff = staffList.filter((s) => !!s.left_at)
@@ -360,13 +362,14 @@ export default function StaffPage() {
       {/* 스태프 목록 */}
       {activeTab === 'staff' && (
         <>
-          <div className={`${styles.gridWrap} ag-theme-quartz`}>
+          <div className={`${styles.gridWrap}`}>
             <AgGridReact
               ref={gridRef}
               rowData={activeStaff}
               columnDefs={staffColDefs}
               onGridReady={onGridReady}
               domLayout="autoHeight"
+              theme={agTheme}
               suppressRowClickSelection
             />
           </div>
@@ -377,12 +380,13 @@ export default function StaffPage() {
       {/* 승인 대기 */}
       {activeTab === 'pending' && (
         <>
-          <div className={`${styles.gridWrap} ag-theme-quartz`}>
+          <div className={`${styles.gridWrap}`}>
             <AgGridReact
               rowData={pendingList}
               columnDefs={pendingColDefs}
               onGridReady={onGridReady}
               domLayout="autoHeight"
+              theme={agTheme}
               suppressRowClickSelection
             />
           </div>
@@ -433,12 +437,13 @@ export default function StaffPage() {
       {/* 퇴사자 */}
       {activeTab === 'resigned' && (
         <>
-          <div className={`${styles.gridWrap} ag-theme-quartz`}>
+          <div className={`${styles.gridWrap}`}>
             <AgGridReact
               rowData={resignedStaff}
               columnDefs={resignedColDefs}
               onGridReady={onGridReady}
               domLayout="autoHeight"
+              theme={agTheme}
               suppressRowClickSelection
             />
           </div>

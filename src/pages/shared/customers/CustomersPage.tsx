@@ -7,6 +7,7 @@ import { AllCommunityModule, ModuleRegistry } from 'ag-grid-community'
 import { AgGridReact } from 'ag-grid-react'
 import { useCallback, useRef, useState } from 'react'
 import { MdAdd, MdBlock, MdDelete, MdSearch } from 'react-icons/md'
+import { useAgTheme } from '../../../utils/agTheme.ts'
 import CustomerDeleteModal from './CustomerDeleteModal.tsx'
 import CustomerFormModal from './CustomerFormModal.tsx'
 import styles from './CustomersPage.module.css'
@@ -82,15 +83,9 @@ export default function CustomersPage() {
   const [deletingCustomer, setDeletingCustomer] = useState<Customer | null>(
     null
   )
+  const agTheme = useAgTheme()
 
   const colDefs: ColDef<Customer>[] = [
-    {
-      checkboxSelection: true,
-      headerCheckboxSelection: true,
-      width: 48,
-      resizable: false,
-      pinned: 'left',
-    },
     { field: 'name', headerName: '이름', flex: 1 },
     { field: 'phone', headerName: '전화번호', flex: 1 },
     {
@@ -247,16 +242,16 @@ export default function CustomersPage() {
       </div>
 
       {/* PC: AG Grid */}
-      <div className={`${styles.gridWrap} ag-theme-quartz`}>
+      <div className={`${styles.gridWrap}`}>
         <AgGridReact
           ref={gridRef}
           rowData={customers}
           columnDefs={colDefs}
-          rowSelection="multiple"
           onRowSelected={onRowSelected}
           onGridReady={onGridReady}
           domLayout="autoHeight"
-          suppressRowClickSelection
+          theme={agTheme}
+          rowSelection={{ mode: 'multiRow', enableClickSelection: false }}
         />
       </div>
 

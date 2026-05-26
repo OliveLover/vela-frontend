@@ -7,6 +7,7 @@ import { AllCommunityModule, ModuleRegistry } from 'ag-grid-community'
 import { AgGridReact } from 'ag-grid-react'
 import { useCallback, useRef, useState } from 'react'
 import { MdAdd, MdDelete, MdSearch } from 'react-icons/md'
+import { useAgTheme } from '../../../utils/agTheme.ts'
 import UserDeleteModal from './UserDeleteModal.tsx'
 import UserFormModal from './UserFormModal.tsx'
 import styles from './UsersPage.module.css'
@@ -85,15 +86,9 @@ export default function UsersPage() {
   const [deleteModalOpen, setDeleteModalOpen] = useState(false)
   const [editingUser, setEditingUser] = useState<User | null>(null)
   const [deletingUser, setDeletingUser] = useState<User | null>(null)
+  const agTheme = useAgTheme()
 
   const colDefs: ColDef<User>[] = [
-    {
-      checkboxSelection: true,
-      headerCheckboxSelection: true,
-      width: 48,
-      resizable: false,
-      pinned: 'left',
-    },
     { field: 'name', headerName: '이름', flex: 1 },
     { field: 'email', headerName: '이메일', flex: 2 },
     { field: 'phone', headerName: '전화번호', flex: 1 },
@@ -225,16 +220,16 @@ export default function UsersPage() {
       </div>
 
       {/* PC: AG Grid */}
-      <div className={`${styles.gridWrap} ag-theme-quartz`}>
+      <div className={styles.gridWrap}>
         <AgGridReact
           ref={gridRef}
           rowData={users}
           columnDefs={colDefs}
-          rowSelection="multiple"
+          rowSelection={{ mode: 'multiRow', enableClickSelection: false }}
           onRowSelected={onRowSelected}
           onGridReady={onGridReady}
           domLayout="autoHeight"
-          suppressRowClickSelection
+          theme={agTheme}
         />
       </div>
 

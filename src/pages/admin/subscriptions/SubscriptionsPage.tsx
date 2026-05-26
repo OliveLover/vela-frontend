@@ -3,6 +3,7 @@ import { AllCommunityModule, ModuleRegistry } from 'ag-grid-community'
 import { AgGridReact } from 'ag-grid-react'
 import { useRef, useState } from 'react'
 import { MdSearch } from 'react-icons/md'
+import { useAgTheme } from '../../../utils/agTheme.ts'
 import SubscriptionDetailModal from './SubscriptionDetailModal.tsx'
 import styles from './SubscriptionsPage.module.css'
 
@@ -134,6 +135,7 @@ export default function SubscriptionsPage() {
   const [subscriptions] = useState<Subscription[]>(dummySubscriptions)
   const [detailModalOpen, setDetailModalOpen] = useState(false)
   const [selectedSub, setSelectedSub] = useState<Subscription | null>(null)
+  const agTheme = useAgTheme()
 
   const colDefs: ColDef<Subscription>[] = [
     { field: 'shop_name', headerName: '매장', flex: 2 },
@@ -200,14 +202,15 @@ export default function SubscriptionsPage() {
       </div>
 
       {/* PC: AG Grid */}
-      <div className={`${styles.gridWrap} ag-theme-quartz`}>
+      <div className={`${styles.gridWrap}`}>
         <AgGridReact
           ref={gridRef}
           rowData={subscriptions}
           columnDefs={colDefs}
           onGridReady={onGridReady}
           domLayout="autoHeight"
-          suppressRowClickSelection
+          theme={agTheme}
+          rowSelection={{ mode: 'multiRow', enableClickSelection: false }}
         />
       </div>
 

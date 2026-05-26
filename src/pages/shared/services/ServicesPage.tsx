@@ -7,6 +7,7 @@ import { AllCommunityModule, ModuleRegistry } from 'ag-grid-community'
 import { AgGridReact } from 'ag-grid-react'
 import { useCallback, useRef, useState } from 'react'
 import { MdAdd, MdDelete, MdSearch } from 'react-icons/md'
+import { useAgTheme } from '../../../utils/agTheme.ts'
 import { formatDuration, formatPrice } from '../../../utils/format.ts'
 import ServiceDeleteModal from './ServiceDeleteModal.tsx'
 import ServiceFormModal from './ServiceFormModal.tsx'
@@ -66,15 +67,9 @@ export default function ServicesPage() {
   const [deleteModalOpen, setDeleteModalOpen] = useState(false)
   const [editingService, setEditingService] = useState<Service | null>(null)
   const [deletingService, setDeletingService] = useState<Service | null>(null)
+  const agTheme = useAgTheme()
 
   const colDefs: ColDef<Service>[] = [
-    {
-      checkboxSelection: true,
-      headerCheckboxSelection: true,
-      width: 48,
-      resizable: false,
-      pinned: 'left',
-    },
     { field: 'name', headerName: '서비스명', flex: 2 },
     {
       field: 'price',
@@ -196,16 +191,16 @@ export default function ServicesPage() {
       </div>
 
       {/* PC: AG Grid */}
-      <div className={`${styles.gridWrap} ag-theme-quartz`}>
+      <div className={`${styles.gridWrap}`}>
         <AgGridReact
           ref={gridRef}
           rowData={services}
           columnDefs={colDefs}
-          rowSelection="multiple"
           onRowSelected={onRowSelected}
           onGridReady={onGridReady}
           domLayout="autoHeight"
-          suppressRowClickSelection
+          theme={agTheme}
+          rowSelection={{ mode: 'multiRow', enableClickSelection: false }}
         />
       </div>
 
