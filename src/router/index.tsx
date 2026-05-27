@@ -8,6 +8,7 @@ import AdminSubscriptionsPage from '../pages/admin/subscriptions/SubscriptionsPa
 import AdminUsersPage from '../pages/admin/users/UsersPage.tsx'
 import LoginPage from '../pages/auth/LoginPage.tsx'
 import PlansPage from '../pages/public/PlansPage.tsx'
+import BookingsPage from '../pages/shared/bookings/BookingsPage.tsx'
 import CustomersPage from '../pages/shared/customers/CustomersPage.tsx'
 import RevenuesPage from '../pages/shared/revenues/RevenuesPage.tsx'
 import ServicesPage from '../pages/shared/services/ServicesPage.tsx'
@@ -98,7 +99,7 @@ export const router = createBrowserRouter([
     element: (
       <PrivateRoute>
         <AppLayout>
-          <div>Owner 예약 관리</div>
+          <BookingsPage />
         </AppLayout>
       </PrivateRoute>
     ),
