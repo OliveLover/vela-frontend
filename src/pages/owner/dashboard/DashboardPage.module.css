@@ -177,7 +177,6 @@
 .barCurrent {
   opacity: 1;
 }
-
 .barLabel {
   font-size: 11px;
   color: var(--color-text-secondary);
@@ -189,13 +188,11 @@
   flex-direction: column;
   gap: 12px;
 }
-
 .serviceItem {
   display: flex;
   align-items: center;
   gap: 10px;
 }
-
 .serviceRank {
   width: 20px;
   height: 20px;
@@ -207,14 +204,12 @@
   color: var(--color-text-secondary);
   flex-shrink: 0;
 }
-
 .serviceInfo {
   flex: 1;
   display: flex;
   flex-direction: column;
   gap: 5px;
 }
-
 .serviceTop {
   display: flex;
   justify-content: space-between;
@@ -229,7 +224,6 @@
   font-size: 12px;
   color: var(--color-text-secondary);
 }
-
 .serviceBar {
   height: 6px;
   background: var(--color-bg-secondary);
@@ -245,17 +239,16 @@
 /* ─── 하단 그리드 ────────────────────────────── */
 .bottomGrid {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(3, 1fr);
   gap: 12px;
 }
 
-/* ─── 스태프별 현황 ──────────────────────────── */
+/* ─── 스태프 공통 아바타 ─────────────────────── */
 .staffList {
   display: flex;
   flex-direction: column;
   gap: 14px;
 }
-
 .staffItem {
   display: flex;
   align-items: center;
@@ -292,107 +285,132 @@
   color: var(--color-text-secondary);
 }
 
-.staffSales {
+/* ─── 오늘 스태프별 예약 ─────────────────────── */
+.staffProgress {
   display: flex;
   flex-direction: column;
   align-items: flex-end;
   gap: 5px;
-  min-width: 80px;
+  min-width: 72px;
 }
-.staffSalesAmount {
-  font-size: 13px;
+.staffProgressText {
+  font-size: 12px;
   font-weight: 600;
-  color: var(--color-text-primary);
+  color: var(--color-primary);
 }
-.staffSalesBar {
-  width: 80px;
-  height: 4px;
+.staffProgressBar {
+  width: 72px;
+  height: 5px;
   background: var(--color-bg-secondary);
-  border-radius: 2px;
+  border-radius: 3px;
   overflow: hidden;
 }
-.staffSalesBarFill {
+.staffProgressFill {
   height: 100%;
   background: var(--color-primary);
-  border-radius: 2px;
+  border-radius: 3px;
+  transition: width 0.4s ease;
 }
 
-/* ─── 플랜 현황 ──────────────────────────────── */
-.planCard {
-  background: var(--color-primary);
-  border-color: transparent;
-}
-.planCard .cardTitle {
-  color: rgba(255, 255, 255, 0.9);
-}
-
-.planBody {
+/* ─── 오늘 휴무 ──────────────────────────────── */
+.offList {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 10px;
 }
-
-.planBadge {
-  width: fit-content;
-  padding: 4px 14px;
-  background: rgba(255, 255, 255, 0.2);
-  border-radius: 20px;
-  font-size: 13px;
-  font-weight: 700;
-  color: #fff;
-}
-
-.planInfo {
+.offItem {
   display: flex;
-  flex-direction: column;
-  gap: 3px;
-}
-.planName {
-  font-size: 16px;
-  font-weight: 600;
-  color: #fff;
-}
-.planDesc {
-  font-size: 13px;
-  color: rgba(255, 255, 255, 0.7);
-}
-
-.planDivider {
-  height: 0.5px;
-  background: rgba(255, 255, 255, 0.2);
-}
-
-.planMeta {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-.planMetaRow {
-  display: flex;
-  justify-content: space-between;
   align-items: center;
-}
-.planMetaLabel {
-  font-size: 13px;
-  color: rgba(255, 255, 255, 0.7);
-}
-.planMetaValue {
-  font-size: 13px;
-  font-weight: 500;
-  color: #fff;
+  gap: 12px;
 }
 
-.planLink {
+.offAvatar {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--color-bg-secondary);
+  color: var(--color-text-secondary);
+  font-size: 14px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.offName {
+  flex: 1;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--color-text-primary);
+}
+
+.offBadge {
+  padding: 3px 10px;
+  background: var(--color-bg-secondary);
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--color-text-secondary);
+}
+
+/* ─── 미수금 고객 ────────────────────────────── */
+.unpaidList {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.unpaidItem {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.unpaidAvatar {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: #fef3c7;
+  color: #d97706;
+  font-size: 14px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.unpaidInfo {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.unpaidName {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--color-text-primary);
+}
+.unpaidCount {
+  font-size: 12px;
+  color: var(--color-text-secondary);
+}
+.unpaidAmount {
   font-size: 13px;
   font-weight: 600;
-  color: rgba(255, 255, 255, 0.9);
-  text-decoration: none;
-  margin-top: 4px;
-}
-.planLink:hover {
-  color: #fff;
+  color: #d97706;
+  white-space: nowrap;
 }
 
+.empty {
+  font-size: 13px;
+  color: var(--color-text-secondary);
+  text-align: center;
+  padding: 16px 0;
+}
+
+/* ─── 툴팁 ───────────────────────────────────── */
 .tooltip {
   position: relative;
   display: inline-flex;
@@ -403,7 +421,7 @@
   bottom: calc(100% + 6px);
   left: 50%;
   transform: translateX(-50%);
-  background: var(--color-gray-900);
+  background: #111827;
   color: #fff;
   font-size: 12px;
   font-weight: 500;
@@ -415,7 +433,6 @@
   transition: opacity 0.15s;
 }
 
-/* 말풍선 꼬리 */
 .tooltipText::after {
   content: '';
   position: absolute;
@@ -423,7 +440,7 @@
   left: 50%;
   transform: translateX(-50%);
   border: 5px solid transparent;
-  border-top-color: var(--color-gray-900);
+  border-top-color: #111827;
 }
 
 .tooltip:hover .tooltipText {
@@ -441,14 +458,14 @@
   .mainGrid > .card:first-child {
     grid-column: span 1;
   }
+  .bottomGrid {
+    grid-template-columns: 1fr;
+  }
 }
 
 @media (max-width: 767px) {
   .summaryGrid {
     grid-template-columns: repeat(2, 1fr);
     gap: 8px;
-  }
-  .bottomGrid {
-    grid-template-columns: 1fr;
   }
 }

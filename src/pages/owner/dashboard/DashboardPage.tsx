@@ -9,7 +9,6 @@ import {
 } from 'react-icons/md'
 import styles from './DashboardPage.module.css'
 
-// 더미 데이터
 const monthlySales = [
   { month: '12월', amount: 3200000 },
   { month: '1월', amount: 2800000 },
@@ -20,9 +19,28 @@ const monthlySales = [
 ]
 
 const staffStats = [
-  { name: '김매니저', bookings: 42, sales: 1820000 },
-  { name: '이스태프', bookings: 38, sales: 1540000 },
-  { name: '박스태프', bookings: 31, sales: 1240000 },
+  {
+    name: '김매니저',
+    bookings: 42,
+    sales: 1820000,
+    todayBookings: 4,
+    todayTotal: 5,
+  },
+  {
+    name: '이스태프',
+    bookings: 38,
+    sales: 1540000,
+    todayBookings: 3,
+    todayTotal: 4,
+  },
+  {
+    name: '박스태프',
+    bookings: 31,
+    sales: 1240000,
+    todayBookings: 0,
+    todayTotal: 0,
+    isOff: true,
+  },
 ]
 
 const serviceStats = [
@@ -30,6 +48,12 @@ const serviceStats = [
   { name: '염색', count: 32, ratio: 29 },
   { name: '파마', count: 18, ratio: 16 },
   { name: '클리닉', count: 13, ratio: 12 },
+]
+
+const unpaidCustomers = [
+  { customer_id: '1', name: '이수진', unpaid_amount: 80000, unpaid_count: 1 },
+  { customer_id: '2', name: '박지현', unpaid_amount: 30000, unpaid_count: 1 },
+  { customer_id: '3', name: '홍길동', unpaid_amount: 50000, unpaid_count: 2 },
 ]
 
 function formatPrice(amount: number) {
@@ -49,6 +73,10 @@ export default function Dashboard() {
   const salesGrowth = Math.round(
     ((thisMonth.amount - lastMonth.amount) / lastMonth.amount) * 100
   )
+
+  const offStaff = staffStats.filter((s) => s.isOff)
+  const workingStaff = staffStats.filter((s) => !s.isOff)
+  const totalUnpaid = unpaidCustomers.reduce((s, c) => s + c.unpaid_amount, 0)
 
   return (
     <div className={styles.page}>
@@ -112,10 +140,12 @@ export default function Dashboard() {
           <div className={styles.summaryInfo}>
             <span className={styles.summaryLabel}>미수금</span>
             <span className={styles.summaryValue} style={{ color: '#d97706' }}>
-              ₩60,000
+              {formatPrice(totalUnpaid)}
             </span>
           </div>
-          <div className={styles.summarySubLabel}>2건</div>
+          <div className={styles.summarySubLabel}>
+            {unpaidCustomers.length}건
+          </div>
         </div>
 
         <div className={styles.summaryCard}>
@@ -198,29 +228,37 @@ export default function Dashboard() {
 
       {/* ─── 하단 그리드 ─────────────────────────── */}
       <div className={styles.bottomGrid}>
-        {/* 스태프별 현황 */}
+        {/* 오늘 스태프별 예약 */}
         <div className={styles.card}>
           <div className={styles.cardHeader}>
-            <span className={styles.cardTitle}>스태프별 현황</span>
-            <span className={styles.cardSub}>이번 달</span>
+            <span className={styles.cardTitle}>오늘 스태프별 예약</span>
+            <span className={styles.cardSub}>진행 현황</span>
           </div>
           <div className={styles.staffList}>
-            {staffStats.map((s) => (
+            {workingStaff.map((s) => (
               <div key={s.name} className={styles.staffItem}>
                 <div className={styles.staffAvatar}>{s.name[0]}</div>
                 <div className={styles.staffInfo}>
                   <span className={styles.staffName}>{s.name}</span>
-                  <span className={styles.staffMeta}>예약 {s.bookings}건</span>
-                </div>
-                <div className={styles.staffSales}>
-                  <span className={styles.staffSalesAmount}>
-                    {formatPrice(s.sales)}
+                  <span className={styles.staffMeta}>
+                    {s.todayBookings}/{s.todayTotal}건 완료
                   </span>
-                  <div className={styles.staffSalesBar}>
+                </div>
+                <div className={styles.staffProgress}>
+                  <span className={styles.staffProgressText}>
+                    {s.todayTotal === 0
+                      ? 0
+                      : Math.round((s.todayBookings / s.todayTotal) * 100)}
+                    %
+                  </span>
+                  <div className={styles.staffProgressBar}>
                     <div
-                      className={styles.staffSalesBarFill}
+                      className={styles.staffProgressFill}
                       style={{
-                        width: `${(s.sales / staffStats[0].sales) * 100}%`,
+                        width:
+                          s.todayTotal === 0
+                            ? '0%'
+                            : `${(s.todayBookings / s.todayTotal) * 100}%`,
                       }}
                     />
                   </div>
@@ -230,38 +268,55 @@ export default function Dashboard() {
           </div>
         </div>
 
-        {/* 플랜 현황 */}
-        <div className={`${styles.card} ${styles.planCard}`}>
+        {/* 오늘 휴무 스태프 */}
+        <div className={styles.card}>
           <div className={styles.cardHeader}>
-            <span className={styles.cardTitle}>구독 플랜</span>
+            <span className={styles.cardTitle}>오늘 휴무</span>
+            <span className={styles.cardSub}>{offStaff.length}명</span>
           </div>
-          <div className={styles.planBody}>
-            <div className={styles.planBadge}>Pro</div>
-            <div className={styles.planInfo}>
-              <span className={styles.planName}>Pro 플랜 이용 중</span>
-              <span className={styles.planDesc}>
-                스태프 50명 · 시술 사진 3장
-              </span>
+          {offStaff.length === 0 ? (
+            <p className={styles.empty}>휴무 스태프가 없습니다</p>
+          ) : (
+            <div className={styles.offList}>
+              {offStaff.map((s) => (
+                <div key={s.name} className={styles.offItem}>
+                  <div className={styles.offAvatar}>{s.name[0]}</div>
+                  <span className={styles.offName}>{s.name}</span>
+                  <span className={styles.offBadge}>휴무</span>
+                </div>
+              ))}
             </div>
-            <div className={styles.planDivider} />
-            <div className={styles.planMeta}>
-              <div className={styles.planMetaRow}>
-                <span className={styles.planMetaLabel}>월 결제금액</span>
-                <span className={styles.planMetaValue}>₩59,000</span>
-              </div>
-              <div className={styles.planMetaRow}>
-                <span className={styles.planMetaLabel}>다음 결제일</span>
-                <span className={styles.planMetaValue}>2026년 6월 1일</span>
-              </div>
-              <div className={styles.planMetaRow}>
-                <span className={styles.planMetaLabel}>만료일</span>
-                <span className={styles.planMetaValue}>2026년 6월 1일</span>
-              </div>
-            </div>
-            <a href="/owner/subscription" className={styles.planLink}>
-              구독 관리 →
-            </a>
+          )}
+        </div>
+
+        {/* 미수금 고객 */}
+        <div className={styles.card}>
+          <div className={styles.cardHeader}>
+            <span className={styles.cardTitle}>미수금 고객</span>
+            <span className={styles.cardSub} style={{ color: '#d97706' }}>
+              총 {formatPrice(totalUnpaid)}
+            </span>
           </div>
+          {unpaidCustomers.length === 0 ? (
+            <p className={styles.empty}>미수금이 없습니다</p>
+          ) : (
+            <div className={styles.unpaidList}>
+              {unpaidCustomers.map((c) => (
+                <div key={c.customer_id} className={styles.unpaidItem}>
+                  <div className={styles.unpaidAvatar}>{c.name[0]}</div>
+                  <div className={styles.unpaidInfo}>
+                    <span className={styles.unpaidName}>{c.name}</span>
+                    <span className={styles.unpaidCount}>
+                      {c.unpaid_count}건
+                    </span>
+                  </div>
+                  <span className={styles.unpaidAmount}>
+                    {formatPrice(c.unpaid_amount)}
+                  </span>
+                </div>
+              ))}
+            </div>
+          )}
         </div>
       </div>
     </div>
