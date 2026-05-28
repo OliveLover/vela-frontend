@@ -1,0 +1,454 @@
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.pageHeader {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+.title {
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--color-text-primary);
+  margin-bottom: 4px;
+}
+.subtitle {
+  font-size: 13px;
+  color: var(--color-text-secondary);
+}
+
+.dateChip {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 14px;
+  background: var(--color-bg-secondary);
+  border: 0.5px solid var(--color-border);
+  border-radius: 20px;
+  font-size: 13px;
+  color: var(--color-text-secondary);
+  flex-shrink: 0;
+}
+
+/* ─── 요약 카드 ──────────────────────────────── */
+.summaryGrid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+}
+
+.summaryCard {
+  background: var(--color-bg);
+  border: 0.5px solid var(--color-border);
+  border-radius: 14px;
+  padding: 16px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.summaryIcon {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.summaryInfo {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.summaryLabel {
+  font-size: 12px;
+  color: var(--color-text-secondary);
+}
+.summaryValue {
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--color-text-primary);
+}
+
+.summaryBadge {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px 8px;
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: 600;
+  flex-shrink: 0;
+}
+.badgeUp {
+  background: #f0fdf4;
+  color: #22c55e;
+}
+.badgeDown {
+  background: var(--color-danger-bg);
+  color: var(--color-danger);
+}
+.summarySubLabel {
+  font-size: 12px;
+  color: var(--color-text-secondary);
+  flex-shrink: 0;
+}
+
+/* ─── 카드 공통 ──────────────────────────────── */
+.card {
+  background: var(--color-bg);
+  border: 0.5px solid var(--color-border);
+  border-radius: 14px;
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.cardHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.cardTitle {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--color-text-primary);
+}
+.cardSub {
+  font-size: 12px;
+  color: var(--color-text-secondary);
+}
+
+/* ─── 메인 그리드 ────────────────────────────── */
+.mainGrid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+}
+
+/* ─── 바 차트 ────────────────────────────────── */
+.barChart {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  height: 160px;
+}
+
+.barGroup {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  height: 100%;
+}
+
+.barValue {
+  font-size: 10px;
+  color: var(--color-text-secondary);
+  white-space: nowrap;
+}
+
+.barWrap {
+  flex: 1;
+  width: 100%;
+  display: flex;
+  align-items: flex-end;
+  background: var(--color-bg-secondary);
+  border-radius: 6px;
+  overflow: hidden;
+}
+
+.bar {
+  width: 100%;
+  background: var(--color-primary);
+  border-radius: 6px;
+  opacity: 0.4;
+  transition: height 0.5s ease;
+}
+.barCurrent {
+  opacity: 1;
+}
+
+.barLabel {
+  font-size: 11px;
+  color: var(--color-text-secondary);
+}
+
+/* ─── 서비스 인기도 ──────────────────────────── */
+.serviceList {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.serviceItem {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.serviceRank {
+  width: 20px;
+  height: 20px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--color-text-secondary);
+  flex-shrink: 0;
+}
+
+.serviceInfo {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.serviceTop {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.serviceName {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--color-text-primary);
+}
+.serviceCount {
+  font-size: 12px;
+  color: var(--color-text-secondary);
+}
+
+.serviceBar {
+  height: 6px;
+  background: var(--color-bg-secondary);
+  border-radius: 3px;
+  overflow: hidden;
+}
+.serviceBarFill {
+  height: 100%;
+  background: var(--color-primary);
+  border-radius: 3px;
+}
+
+/* ─── 하단 그리드 ────────────────────────────── */
+.bottomGrid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+/* ─── 스태프별 현황 ──────────────────────────── */
+.staffList {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.staffItem {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.staffAvatar {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--color-primary-light);
+  color: var(--color-primary);
+  font-size: 14px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.staffInfo {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.staffName {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--color-text-primary);
+}
+.staffMeta {
+  font-size: 12px;
+  color: var(--color-text-secondary);
+}
+
+.staffSales {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 5px;
+  min-width: 80px;
+}
+.staffSalesAmount {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--color-text-primary);
+}
+.staffSalesBar {
+  width: 80px;
+  height: 4px;
+  background: var(--color-bg-secondary);
+  border-radius: 2px;
+  overflow: hidden;
+}
+.staffSalesBarFill {
+  height: 100%;
+  background: var(--color-primary);
+  border-radius: 2px;
+}
+
+/* ─── 플랜 현황 ──────────────────────────────── */
+.planCard {
+  background: var(--color-primary);
+  border-color: transparent;
+}
+.planCard .cardTitle {
+  color: rgba(255, 255, 255, 0.9);
+}
+
+.planBody {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.planBadge {
+  width: fit-content;
+  padding: 4px 14px;
+  background: rgba(255, 255, 255, 0.2);
+  border-radius: 20px;
+  font-size: 13px;
+  font-weight: 700;
+  color: #fff;
+}
+
+.planInfo {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.planName {
+  font-size: 16px;
+  font-weight: 600;
+  color: #fff;
+}
+.planDesc {
+  font-size: 13px;
+  color: rgba(255, 255, 255, 0.7);
+}
+
+.planDivider {
+  height: 0.5px;
+  background: rgba(255, 255, 255, 0.2);
+}
+
+.planMeta {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.planMetaRow {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.planMetaLabel {
+  font-size: 13px;
+  color: rgba(255, 255, 255, 0.7);
+}
+.planMetaValue {
+  font-size: 13px;
+  font-weight: 500;
+  color: #fff;
+}
+
+.planLink {
+  font-size: 13px;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.9);
+  text-decoration: none;
+  margin-top: 4px;
+}
+.planLink:hover {
+  color: #fff;
+}
+
+.tooltip {
+  position: relative;
+  display: inline-flex;
+}
+
+.tooltipText {
+  position: absolute;
+  bottom: calc(100% + 6px);
+  left: 50%;
+  transform: translateX(-50%);
+  background: var(--color-gray-900);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 500;
+  padding: 5px 10px;
+  border-radius: 6px;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.15s;
+}
+
+/* 말풍선 꼬리 */
+.tooltipText::after {
+  content: '';
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  transform: translateX(-50%);
+  border: 5px solid transparent;
+  border-top-color: var(--color-gray-900);
+}
+
+.tooltip:hover .tooltipText {
+  opacity: 1;
+}
+
+/* ─── 반응형 ──────────────────────────────────── */
+@media (max-width: 1279px) {
+  .summaryGrid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .mainGrid {
+    grid-template-columns: 1fr;
+  }
+  .mainGrid > .card:first-child {
+    grid-column: span 1;
+  }
+}
+
+@media (max-width: 767px) {
+  .summaryGrid {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px;
+  }
+  .bottomGrid {
+    grid-template-columns: 1fr;
+  }
+}
