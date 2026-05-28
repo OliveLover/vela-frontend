@@ -136,14 +136,13 @@ export default function StatsPage() {
   const [period, setPeriod] = useState<Period>('monthly')
   const [selectedStaff, setSelectedStaff] = useState<Staff>('전체')
 
+  // 변경
   const salesData =
     period === 'daily'
       ? dailySales
-      : period === 'monthly'
-        ? monthlySales
-        : yearlySales
-
-  const staffSales = staffSalesData[selectedStaff]
+      : period === 'yearly'
+        ? yearlySales
+        : staffSalesData[selectedStaff]
 
   // 요약 통계
   const totalSales = salesData.reduce((s, d) => s + d.amount, 0)

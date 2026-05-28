@@ -205,7 +205,7 @@ export default function Dashboard() {
             <span className={styles.cardSub}>이번 달</span>
           </div>
           <div className={styles.staffList}>
-            {staffStats.map((s, i) => (
+            {staffStats.map((s) => (
               <div key={s.name} className={styles.staffItem}>
                 <div className={styles.staffAvatar}>{s.name[0]}</div>
                 <div className={styles.staffInfo}>
