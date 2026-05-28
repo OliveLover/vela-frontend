@@ -134,11 +134,11 @@ export default function SubscriptionPage() {
   const [currentPlan] = useState<PlanId>('pro')
   const [selectedPlan, setSelectedPlan] = useState<PlanId | null>(null)
   const [showPlanModal, setShowPlanModal] = useState(false)
-  const [editingBizInfo, setEditingBizInfo] = useState(false)
-  const [bizInfo, setBizInfo] = useState({
+
+  const bizInfo = {
     registration_number: '123-45-67890',
     company_name: '뷰티살롱 베라',
-  })
+  }
 
   const current = PLANS.find((p) => p.id === currentPlan)!
   const nextBillingDate = '2026-06-01'
