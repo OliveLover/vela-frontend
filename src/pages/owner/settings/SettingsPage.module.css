@@ -1,0 +1,447 @@
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.pageHeader {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+.title {
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--color-text-primary);
+  margin-bottom: 4px;
+}
+.subtitle {
+  font-size: 13px;
+  color: var(--color-text-secondary);
+}
+
+/* ─── 탭 ─────────────────────────────────────── */
+.tabs {
+  display: flex;
+  border-bottom: 0.5px solid var(--color-border);
+}
+
+.tab {
+  padding: 10px 24px;
+  border: none;
+  background: transparent;
+  color: var(--color-text-secondary);
+  font-size: 14px;
+  cursor: pointer;
+  border-bottom: 2px solid transparent;
+  transition:
+    color 0.15s,
+    border-color 0.15s;
+}
+.tab:hover {
+  color: var(--color-text-primary);
+}
+.tabActive {
+  color: var(--color-primary);
+  border-bottom-color: var(--color-primary);
+  font-weight: 500;
+}
+
+/* ─── 섹션 ───────────────────────────────────── */
+.section {
+  background: var(--color-bg);
+  border: 0.5px solid var(--color-border);
+  border-radius: 16px;
+  overflow: hidden;
+}
+
+.sectionHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 20px;
+  border-bottom: 0.5px solid var(--color-border);
+  background: var(--color-bg-secondary);
+}
+.sectionTitle {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--color-text-primary);
+}
+
+.editActions {
+  display: flex;
+  gap: 8px;
+}
+
+.editBtn {
+  padding: 7px 16px;
+  border: 0.5px solid var(--color-primary);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--color-primary);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+.editBtn:hover {
+  background: var(--color-primary-light);
+}
+
+.cancelBtn {
+  padding: 7px 16px;
+  border: 0.5px solid var(--color-border);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--color-text-secondary);
+  font-size: 13px;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+.cancelBtn:hover {
+  background: var(--color-bg-secondary);
+}
+
+.saveBtn {
+  padding: 7px 16px;
+  border: none;
+  border-radius: 8px;
+  background: var(--color-primary);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+.saveBtn:hover {
+  background: var(--color-primary-hover);
+}
+
+/* ─── 폼 ─────────────────────────────────────── */
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+
+.fieldGroup {
+  padding: 20px;
+  border-bottom: 0.5px solid var(--color-border);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.fieldGroup:last-child {
+  border-bottom: none;
+}
+
+.fieldGroupTitle {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--color-text-primary);
+}
+.fieldDesc {
+  font-size: 12px;
+  color: var(--color-text-secondary);
+  margin-top: -6px;
+}
+
+.row2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.label {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--color-text-secondary);
+}
+.value {
+  font-size: 14px;
+  color: var(--color-text-primary);
+  padding: 2px 0;
+}
+
+.input {
+  padding: 9px 12px;
+  border: 0.5px solid var(--color-border);
+  border-radius: 8px;
+  font-size: 14px;
+  background: var(--color-bg);
+  color: var(--color-text-primary);
+  width: 100%;
+}
+.input:focus {
+  outline: none;
+  border-color: var(--color-primary);
+}
+
+/* ─── 영업 시간 ──────────────────────────────── */
+.hoursTable {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.hourRow {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--color-bg-secondary);
+}
+.hourRowClosed {
+  opacity: 0.5;
+}
+
+.dayLabel {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--color-text-primary);
+  width: 20px;
+  flex-shrink: 0;
+}
+
+.openToggle {
+  padding: 4px 10px;
+  border-radius: 20px;
+  border: 0.5px solid var(--color-border);
+  background: var(--color-bg);
+  color: var(--color-text-secondary);
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.15s;
+  flex-shrink: 0;
+}
+.openToggle:disabled {
+  cursor: default;
+}
+.openToggleOn {
+  background: var(--color-primary);
+  border-color: var(--color-primary);
+  color: #fff;
+}
+
+.timeRange {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.timeInput {
+  padding: 5px 8px;
+  border: 0.5px solid var(--color-border);
+  border-radius: 7px;
+  font-size: 13px;
+  background: var(--color-bg);
+  color: var(--color-text-primary);
+}
+.timeInput:disabled {
+  opacity: 0.7;
+  cursor: default;
+}
+.timeSep {
+  font-size: 12px;
+  color: var(--color-text-secondary);
+}
+.closedLabel {
+  font-size: 12px;
+  color: var(--color-text-secondary);
+}
+
+/* ─── 요일 칩 ────────────────────────────────── */
+.dayChips {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.dayChip {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  border: 0.5px solid var(--color-border);
+  background: var(--color-bg);
+  color: var(--color-text-secondary);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.15s;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.dayChip:disabled {
+  cursor: default;
+}
+.dayChipActive {
+  background: var(--color-danger);
+  border-color: var(--color-danger);
+  color: #fff;
+}
+
+/* ─── 지정 휴무일 ────────────────────────────── */
+.holidayAdd {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.addHolidayBtn {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 9px 14px;
+  border: none;
+  border-radius: 8px;
+  background: var(--color-primary);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 0.15s;
+  flex-shrink: 0;
+}
+.addHolidayBtn:hover {
+  background: var(--color-primary-hover);
+}
+
+.holidayList {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.holidayItem {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 14px;
+  background: var(--color-bg-secondary);
+  border-radius: 10px;
+}
+.holidayDate {
+  font-size: 14px;
+  color: var(--color-text-primary);
+}
+.holidayRemove {
+  width: 24px;
+  height: 24px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--color-text-secondary);
+  cursor: pointer;
+  transition: background 0.15s;
+}
+.holidayRemove:hover {
+  background: var(--color-danger-bg);
+  color: var(--color-danger);
+}
+
+/* ─── 사업자등록증 ───────────────────────────── */
+.fileInput {
+  display: none;
+}
+
+.uploadBtn {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 12px 20px;
+  border: 1.5px dashed var(--color-border);
+  border-radius: 12px;
+  background: var(--color-bg-secondary);
+  color: var(--color-text-secondary);
+  font-size: 14px;
+  cursor: pointer;
+  transition: all 0.15s;
+  width: 100%;
+  justify-content: center;
+}
+.uploadBtn:hover {
+  border-color: var(--color-primary);
+  color: var(--color-primary);
+  background: var(--color-primary-light);
+}
+
+.documentPreview {
+  position: relative;
+  border: 0.5px solid var(--color-border);
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+.documentImage {
+  width: 100%;
+  max-height: 320px;
+  object-fit: contain;
+  display: block;
+  background: var(--color-bg-secondary);
+}
+
+.pdfPreview {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 32px;
+  gap: 10px;
+  background: var(--color-bg-secondary);
+}
+.pdfIcon {
+  color: var(--color-danger);
+}
+.pdfName {
+  font-size: 13px;
+  color: var(--color-text-secondary);
+}
+
+.documentRemove {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  width: 28px;
+  height: 28px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  border-radius: 8px;
+  background: rgba(0, 0, 0, 0.5);
+  color: #fff;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+.documentRemove:hover {
+  background: var(--color-danger);
+}
+
+.empty {
+  font-size: 13px;
+  color: var(--color-text-secondary);
+  padding: 8px 0;
+}
+
+/* ─── 반응형 ──────────────────────────────────── */
+@media (max-width: 767px) {
+  .row2 {
+    grid-template-columns: 1fr;
+  }
+  .hourRow {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+}
