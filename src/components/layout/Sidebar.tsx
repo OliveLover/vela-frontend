@@ -50,6 +50,7 @@ const menuByRole: Record<Role, MenuItem[]> = {
     { label: '서비스 관리', icon: <MdStore />, path: '/owner/services' },
     { label: '직원 관리', icon: <MdPerson />, path: '/owner/staff' },
     { label: '매출', icon: <MdAttachMoney />, path: '/owner/revenues' },
+    { label: '통계', icon: <MdBarChart />, path: '/owner/stats' },
     {
       label: '관리',
       icon: <MdSettings />,
