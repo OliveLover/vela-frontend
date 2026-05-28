@@ -1,0 +1,527 @@
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.pageHeader {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+.title {
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--color-text-primary);
+  margin-bottom: 4px;
+}
+.subtitle {
+  font-size: 13px;
+  color: var(--color-text-secondary);
+}
+
+/* ─── 현재 플랜 카드 ─────────────────────────── */
+.currentPlanCard {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 20px 24px;
+  background: var(--color-primary);
+  border-radius: 16px;
+  gap: 16px;
+}
+
+.currentPlanLeft {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.currentPlanBadge {
+  padding: 6px 14px;
+  background: rgba(255, 255, 255, 0.2);
+  border-radius: 20px;
+  font-size: 13px;
+  font-weight: 700;
+  color: #fff;
+}
+
+.currentPlanInfo {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.currentPlanName {
+  font-size: 16px;
+  font-weight: 600;
+  color: #fff;
+}
+.currentPlanDesc {
+  font-size: 13px;
+  color: rgba(255, 255, 255, 0.75);
+}
+
+.currentPlanRight {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+}
+.billingAmount {
+  font-size: 20px;
+  font-weight: 700;
+  color: #fff;
+}
+.billingPeriod {
+  font-size: 13px;
+  font-weight: 400;
+  opacity: 0.8;
+}
+.billingNext {
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.75);
+}
+
+/* ─── 섹션 ───────────────────────────────────── */
+.section {
+  background: var(--color-bg);
+  border: 0.5px solid var(--color-border);
+  border-radius: 16px;
+  overflow: hidden;
+}
+
+.sectionHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 20px;
+  border-bottom: 0.5px solid var(--color-border);
+  background: var(--color-bg-secondary);
+}
+.sectionTitle {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--color-text-primary);
+}
+
+.editActions {
+  display: flex;
+  gap: 8px;
+}
+
+.editBtn {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 14px;
+  border: 0.5px solid var(--color-primary);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--color-primary);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+.editBtn:hover {
+  background: var(--color-primary-light);
+}
+
+.cancelBtn {
+  padding: 7px 16px;
+  border: 0.5px solid var(--color-border);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--color-text-secondary);
+  font-size: 13px;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+.cancelBtn:hover {
+  background: var(--color-bg-secondary);
+}
+
+.saveBtn {
+  padding: 7px 16px;
+  border: none;
+  border-radius: 8px;
+  background: var(--color-primary);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+.saveBtn:hover {
+  background: var(--color-primary-hover);
+}
+
+/* ─── 플랜 그리드 ────────────────────────────── */
+.planGrid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 0;
+  border-top: none;
+}
+
+.planCard {
+  position: relative;
+  padding: 24px 20px;
+  border-right: 0.5px solid var(--color-border);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+.planCard:last-child {
+  border-right: none;
+}
+.planCard:hover {
+  background: var(--color-bg-secondary);
+}
+.planCardCurrent {
+  background: var(--color-primary-light);
+}
+.planCardCurrent:hover {
+  background: var(--color-primary-light);
+}
+
+.currentBadge {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  padding: 3px 10px;
+  background: var(--color-primary);
+  color: #fff;
+  border-radius: 20px;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.planName {
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--color-text-primary);
+}
+
+.planPrice {
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--color-primary);
+}
+.planPeriod {
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--color-text-secondary);
+}
+
+.planDesc {
+  font-size: 12px;
+  color: var(--color-text-secondary);
+}
+
+.planFeatures {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  flex: 1;
+}
+.planFeature {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--color-text-secondary);
+}
+.featureCheck {
+  color: var(--color-primary);
+  flex-shrink: 0;
+}
+
+.planSelectBtn {
+  margin-top: 8px;
+  padding: 9px;
+  border: 0.5px solid var(--color-primary);
+  border-radius: 10px;
+  background: var(--color-primary);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 0.15s;
+  width: 100%;
+}
+.planSelectBtn:hover {
+  background: var(--color-primary-hover);
+}
+.planSelectBtnCurrent {
+  background: transparent;
+  color: var(--color-primary);
+  cursor: default;
+}
+.planSelectBtnCurrent:hover {
+  background: transparent;
+}
+
+/* ─── 결제 수단 ──────────────────────────────── */
+.cardInfo {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 20px;
+}
+.cardIcon {
+  color: var(--color-text-secondary);
+  flex-shrink: 0;
+}
+.cardDetail {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.cardName {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--color-text-primary);
+}
+.cardNumber {
+  font-size: 13px;
+  color: var(--color-text-secondary);
+}
+.cardExpiry {
+  font-size: 13px;
+  color: var(--color-text-secondary);
+}
+
+/* ─── 사업자 정보 ────────────────────────────── */
+.bizInfoBody {
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.bizInfoDesc {
+  font-size: 12px;
+  color: var(--color-text-secondary);
+}
+.row2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+}
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.label {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--color-text-secondary);
+}
+.value {
+  font-size: 14px;
+  color: var(--color-text-primary);
+  padding: 2px 0;
+}
+.input {
+  padding: 9px 12px;
+  border: 0.5px solid var(--color-border);
+  border-radius: 8px;
+  font-size: 14px;
+  background: var(--color-bg);
+  color: var(--color-text-primary);
+  width: 100%;
+}
+.input:focus {
+  outline: none;
+  border-color: var(--color-primary);
+}
+
+/* ─── 결제 내역 ──────────────────────────────── */
+.invoiceList {
+  display: flex;
+  flex-direction: column;
+}
+
+.invoiceItem {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 20px;
+  border-bottom: 0.5px solid var(--color-border);
+}
+.invoiceItem:last-child {
+  border-bottom: none;
+}
+
+.invoiceLeft {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.invoiceDate {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--color-text-primary);
+}
+.invoicePlan {
+  font-size: 12px;
+  color: var(--color-text-secondary);
+}
+
+.invoiceRight {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.invoiceAmount {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--color-text-primary);
+}
+
+.invoiceStatus {
+  font-size: 12px;
+  font-weight: 500;
+  padding: 3px 10px;
+  border-radius: 20px;
+}
+.status_paid {
+  background: #f0fdf4;
+  color: #22c55e;
+}
+.status_failed {
+  background: var(--color-danger-bg);
+  color: var(--color-danger);
+}
+.status_refunded {
+  background: var(--color-bg-secondary);
+  color: var(--color-text-secondary);
+}
+
+.downloadBtn {
+  width: 32px;
+  height: 32px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 0.5px solid var(--color-border);
+  border-radius: 8px;
+  background: var(--color-bg);
+  color: var(--color-text-secondary);
+  cursor: pointer;
+  transition: all 0.15s;
+}
+.downloadBtn:hover {
+  border-color: var(--color-primary);
+  color: var(--color-primary);
+  background: var(--color-primary-light);
+}
+
+.empty {
+  font-size: 14px;
+  color: var(--color-text-secondary);
+  text-align: center;
+  padding: 32px;
+}
+
+/* ─── 플랜 변경 모달 ─────────────────────────── */
+.modalOverlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1100;
+  padding: 24px;
+}
+.modal {
+  background: var(--color-bg);
+  border-radius: 16px;
+  padding: 24px;
+  width: 100%;
+  max-width: 380px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  box-shadow: 0 16px 48px rgba(0, 0, 0, 0.2);
+  animation: popIn 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+@keyframes popIn {
+  from {
+    opacity: 0;
+    transform: scale(0.92);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+.modalTitle {
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--color-text-primary);
+}
+.modalDesc {
+  font-size: 14px;
+  color: var(--color-text-primary);
+  line-height: 1.6;
+}
+.modalNote {
+  font-size: 13px;
+  color: var(--color-text-secondary);
+}
+
+.modalFooter {
+  display: flex;
+  gap: 8px;
+  justify-content: flex-end;
+}
+
+.settingsLink {
+  font-size: 13px;
+  color: var(--color-primary);
+  text-decoration: none;
+}
+
+.settingsLink:hover {
+  text-decoration: underline;
+}
+
+/* ─── 반응형 ──────────────────────────────────── */
+@media (max-width: 1279px) {
+  .planGrid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .planCard {
+    border-bottom: 0.5px solid var(--color-border);
+  }
+  .planCard:nth-child(2n) {
+    border-right: none;
+  }
+}
+
+@media (max-width: 767px) {
+  .planGrid {
+    grid-template-columns: 1fr;
+  }
+  .planCard {
+    border-right: none;
+  }
+  .currentPlanCard {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .currentPlanRight {
+    align-items: flex-start;
+  }
+  .row2 {
+    grid-template-columns: 1fr;
+  }
+}
