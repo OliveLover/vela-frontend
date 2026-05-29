@@ -466,6 +466,11 @@
 @media (max-width: 767px) {
   .summaryGrid {
     grid-template-columns: repeat(2, 1fr);
-    gap: 8px;
+  }
+}
+
+@media (max-width: 520px) {
+  .summaryGrid {
+    grid-template-columns: repeat(1, 1fr);
   }
 }
