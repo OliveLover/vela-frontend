@@ -24,18 +24,14 @@ function App() {
     cognitoUser.getSession((err: Error | null, session: any) => {
       if (!err && session?.isValid()) {
         const payload = session.getIdToken().decodePayload()
-        const token = session.getIdToken().getJwtToken()
-        setAuth(
-          {
-            userId: payload.sub,
-            email: payload.email,
-            name: payload.name,
-            role: payload['custom:role'],
-            brandId: payload['custom:brandId'],
-            shopId: payload['custom:shopId'],
-          },
-          token
-        )
+        setAuth({
+          userId: payload.sub,
+          email: payload.email,
+          name: payload.name,
+          role: payload['custom:role'],
+          brandId: payload['custom:brandId'],
+          shopId: payload['custom:shopId'],
+        })
       }
       setReady(true)
     })
