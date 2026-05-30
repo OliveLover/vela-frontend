@@ -121,7 +121,7 @@ export type BookingInput = Omit<Booking, 'booking_id'>
 // 목록 조회
 export async function getBookings(shopId: string): Promise<Booking[]> {
   if (USE_MOCK) {
-    await delay()
+    await delay(2000)
     return mockBookings.filter((b) => b.shop_id === shopId)
   }
   const { data } = await apiClient.get<Booking[]>('/bookings', {

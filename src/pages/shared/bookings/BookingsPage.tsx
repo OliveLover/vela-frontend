@@ -10,6 +10,12 @@ import {
 } from 'react-icons/md'
 import Calendar from '../../../components/ui/calendar/Calendar.tsx'
 import {
+  useBookings,
+  useCreateBooking,
+  useDeleteBooking,
+  useUpdateBooking,
+} from '../../../features/bookings/api/useBookings.ts'
+import {
   statusColor,
   statusLabel,
 } from '../../../features/bookings/constants.ts'
@@ -17,93 +23,13 @@ import type {
   Booking,
   BookingStatus,
 } from '../../../features/bookings/types.ts'
+import { useAuthStore } from '../../../store/authStore.ts'
 import BookingFormModal from './BookingFormModal.tsx'
 import styles from './BookingsPage.module.css'
 import PaymentModal from './PaymentModal.tsx'
 
 const STAFF_LIST = ['전체', '김매니저', '이스태프', '박스태프'] // TODO API로 받을 예정
 const SERVICE_LIST = ['전체', '커트', '염색', '파마', '클리닉'] // TODO API로 받을 예정
-
-const dummyBookings: Booking[] = [
-  {
-    booking_id: '1',
-    date: '2026-05-27',
-    start_time: '10:00',
-    end_time: '11:00',
-    customer_name: '김민지',
-    service_name: '커트',
-    staff_name: '김매니저',
-    status: 'confirmed',
-  },
-  {
-    booking_id: '2',
-    date: '2026-05-27',
-    start_time: '10:30',
-    end_time: '12:30',
-    customer_name: '이수진',
-    service_name: '염색',
-    staff_name: '이스태프',
-    status: 'paid',
-    amount: 80000,
-    paid_amount: 80000,
-    payment_method: 'card',
-  },
-  {
-    booking_id: '3',
-    date: '2026-05-27',
-    start_time: '14:00',
-    end_time: '16:30',
-    customer_name: '박지현',
-    service_name: '파마',
-    staff_name: '박스태프',
-    status: 'paid',
-    amount: 100000,
-    paid_amount: 100000,
-    payment_method: 'cash',
-  },
-  {
-    booking_id: '4',
-    date: '2026-05-27',
-    start_time: '11:00',
-    end_time: '12:00',
-    customer_name: '홍길동',
-    service_name: '커트',
-    staff_name: '김매니저',
-    status: 'unpaid',
-    amount: 30000,
-    paid_amount: 0,
-  },
-  {
-    booking_id: '5',
-    date: '2026-05-28',
-    start_time: '10:00',
-    end_time: '11:00',
-    customer_name: '최지원',
-    service_name: '커트',
-    staff_name: '이스태프',
-    status: 'confirmed',
-  },
-  {
-    booking_id: '6',
-    date: '2026-05-28',
-    start_time: '13:00',
-    end_time: '14:00',
-    customer_name: '강지수',
-    service_name: '커트',
-    staff_name: '김매니저',
-    status: 'noshow',
-  },
-  {
-    booking_id: '7',
-    date: '2026-05-29',
-    start_time: '11:00',
-    end_time: '12:00',
-    customer_name: '정민수',
-    service_name: '커트',
-    staff_name: '박스태프',
-    status: 'cancelled',
-  },
-]
 
 type PcView = 'day' | 'week'
 type MobileTab = 'today' | 'upcoming' | 'all'
@@ -219,7 +145,13 @@ function CalendarModal({
 }
 
 export default function BookingsPage() {
-  const [bookings, setBookings] = useState<Booking[]>(dummyBookings)
+  const { user } = useAuthStore()
+  const shopId = user?.shopId ?? 'shop-1' // mock 매장 (백엔드 전까지)
+  const { data: bookings = [], isLoading } = useBookings(shopId)
+  const createMut = useCreateBooking(shopId)
+  const updateMut = useUpdateBooking(shopId)
+  const deleteMut = useDeleteBooking(shopId)
+
   const [formModalOpen, setFormModalOpen] = useState(false)
   const [paymentModalOpen, setPaymentModalOpen] = useState(false)
   const [editingBooking, setEditingBooking] = useState<Booking | null>(null)
@@ -289,16 +221,9 @@ export default function BookingsPage() {
 
   const handleFormSave = (data: Omit<Booking, 'booking_id'>) => {
     if (editingBooking) {
-      setBookings((prev) =>
-        prev.map((b) =>
-          b.booking_id === editingBooking.booking_id ? { ...b, ...data } : b
-        )
-      )
+      updateMut.mutate({ id: editingBooking.booking_id, patch: data })
     } else {
-      setBookings((prev) => [
-        ...prev,
-        { ...data, booking_id: String(Date.now()) },
-      ])
+      createMut.mutate({ ...data, shop_id: shopId })
     }
     setFormModalOpen(false)
     setEditingBooking(null)
@@ -313,9 +238,7 @@ export default function BookingsPage() {
       }
       return
     }
-    setBookings((prev) =>
-      prev.map((b) => (b.booking_id === bookingId ? { ...b, status } : b))
-    )
+    updateMut.mutate({ id: bookingId, patch: { status } })
   }
 
   const handlePaymentConfirm = (
@@ -328,28 +251,22 @@ export default function BookingsPage() {
   ) => {
     const status: BookingStatus =
       data.payment_method === 'unpaid' ? 'unpaid' : 'paid'
-    setBookings((prev) =>
-      prev.map((b) =>
-        b.booking_id === bookingId
-          ? {
-              ...b,
-              status,
-              amount: data.amount,
-              paid_amount: data.paid_amount,
-              payment_method:
-                data.payment_method === 'unpaid'
-                  ? undefined
-                  : data.payment_method,
-            }
-          : b
-      )
-    )
+    updateMut.mutate({
+      id: bookingId,
+      patch: {
+        status,
+        amount: data.amount,
+        paid_amount: data.paid_amount,
+        payment_method:
+          data.payment_method === 'unpaid' ? undefined : data.payment_method,
+      },
+    })
     setPaymentModalOpen(false)
     setEditingBooking(null)
   }
 
   const handleDelete = (bookingId: string) => {
-    setBookings((prev) => prev.filter((b) => b.booking_id !== bookingId))
+    deleteMut.mutate(bookingId)
   }
 
   const mobileFiltered = applyFilter(
