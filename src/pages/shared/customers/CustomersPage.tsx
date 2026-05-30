@@ -7,74 +7,23 @@ import { AllCommunityModule, ModuleRegistry } from 'ag-grid-community'
 import { AgGridReact } from 'ag-grid-react'
 import { useCallback, useRef, useState } from 'react'
 import { MdAdd, MdBlock, MdDelete, MdSearch } from 'react-icons/md'
+import {
+  useCreateCustomer,
+  useCustomers,
+  useDeleteCustomer,
+  useUpdateCustomer,
+} from '../../../features/customers/api/useCustomers.ts'
+import type {
+  Customer,
+  CustomerInput,
+} from '../../../features/customers/types.ts'
+import { useAuthStore } from '../../../store/authStore.ts'
 import { useAgTheme } from '../../../utils/agTheme.ts'
 import CustomerDeleteModal from './CustomerDeleteModal.tsx'
 import CustomerFormModal from './CustomerFormModal.tsx'
 import styles from './CustomersPage.module.css'
 
 ModuleRegistry.registerModules([AllCommunityModule])
-
-export interface Customer {
-  customer_id: string
-  name: string
-  phone: string
-  memo?: string
-  visit_count: number
-  no_show_count: number
-  cancel_count: number
-  unpaid_amount: number
-  unpaid_count: number
-  last_visited_at?: string
-  is_blacklisted: boolean
-  blacklist_reason?: string
-  created_at: string
-}
-
-const dummyCustomers: Customer[] = [
-  {
-    customer_id: '1',
-    name: '김민지',
-    phone: '010-1234-5678',
-    memo: '단골 고객, 커트 선호',
-    visit_count: 12,
-    no_show_count: 0,
-    cancel_count: 1,
-    unpaid_amount: 0,
-    unpaid_count: 0,
-    last_visited_at: '2026-05-10',
-    is_blacklisted: false,
-    created_at: '2025-01-15',
-  },
-  {
-    customer_id: '2',
-    name: '이수진',
-    phone: '010-2345-6789',
-    memo: '',
-    visit_count: 3,
-    no_show_count: 2,
-    cancel_count: 1,
-    unpaid_amount: 80000,
-    unpaid_count: 1,
-    last_visited_at: '2026-04-20',
-    is_blacklisted: true,
-    blacklist_reason: '노쇼 반복',
-    created_at: '2025-03-01',
-  },
-  {
-    customer_id: '3',
-    name: '박지현',
-    phone: '010-3456-7890',
-    memo: '염색 알러지 있음',
-    visit_count: 7,
-    no_show_count: 0,
-    cancel_count: 0,
-    unpaid_amount: 30000,
-    unpaid_count: 1,
-    last_visited_at: '2026-05-18',
-    is_blacklisted: false,
-    created_at: '2025-02-10',
-  },
-]
 
 function formatDate(date?: string) {
   if (!date) return '-'
@@ -86,8 +35,13 @@ function formatPrice(amount: number) {
 }
 
 export default function CustomersPage() {
+  const { user } = useAuthStore()
+  const shopId = user?.shopId ?? 'shop-1'
+  const { data: customers = [], isLoading } = useCustomers(shopId)
+  const createMut = useCreateCustomer(shopId)
+  const updateMut = useUpdateCustomer(shopId)
+  const deleteMut = useDeleteCustomer(shopId)
   const gridRef = useRef<AgGridReact>(null)
-  const [customers, setCustomers] = useState<Customer[]>(dummyCustomers)
   const [selectedIds, setSelectedIds] = useState<string[]>([])
   const [formModalOpen, setFormModalOpen] = useState(false)
   const [deleteModalOpen, setDeleteModalOpen] = useState(false)
@@ -186,63 +140,33 @@ export default function CustomersPage() {
   }
 
   const handleBlacklist = (customer: Customer) => {
-    setCustomers((prev) =>
-      prev.map((c) =>
-        c.customer_id === customer.customer_id
-          ? { ...c, is_blacklisted: !c.is_blacklisted }
-          : c
-      )
-    )
+    updateMut.mutate({
+      id: customer.customer_id,
+      patch: { is_blacklisted: !customer.is_blacklisted },
+    })
   }
 
-  const handleFormSave = (
-    data: Omit<
-      Customer,
-      | 'customer_id'
-      | 'created_at'
-      | 'visit_count'
-      | 'no_show_count'
-      | 'cancel_count'
-      | 'unpaid_amount'
-      | 'unpaid_count'
-    >
-  ) => {
+  const handleFormSave = (data: CustomerInput) => {
     if (editingCustomer) {
-      setCustomers((prev) =>
-        prev.map((c) =>
-          c.customer_id === editingCustomer.customer_id ? { ...c, ...data } : c
-        )
-      )
+      updateMut.mutate({ id: editingCustomer.customer_id, patch: data })
     } else {
-      setCustomers((prev) => [
-        ...prev,
-        {
-          ...data,
-          customer_id: String(Date.now()),
-          visit_count: 0,
-          no_show_count: 0,
-          cancel_count: 0,
-          unpaid_amount: 0,
-          unpaid_count: 0,
-          created_at: new Date().toISOString(),
-        },
-      ])
+      createMut.mutate({ ...data, shop_id: shopId })
     }
     setFormModalOpen(false)
   }
 
   const handleDeleteConfirm = () => {
     if (deletingCustomer) {
-      setCustomers((prev) =>
-        prev.filter((c) => c.customer_id !== deletingCustomer.customer_id)
-      )
+      deleteMut.mutate(deletingCustomer.customer_id)
     } else {
-      setCustomers((prev) =>
-        prev.filter((c) => !selectedIds.includes(c.customer_id))
-      )
+      selectedIds.forEach((id) => deleteMut.mutate(id)) // 일괄 삭제
       setSelectedIds([])
     }
     setDeleteModalOpen(false)
+  }
+
+  if (isLoading) {
+    return <div className={styles.page}>불러오는 중...</div>
   }
 
   return (

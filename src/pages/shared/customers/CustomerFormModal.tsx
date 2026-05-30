@@ -1,20 +1,14 @@
 import { useEffect, useState } from 'react'
 import Calendar from '../../../components/ui/calendar/Calendar.tsx'
 import Modal from '../../../components/ui/modal/Modal.tsx'
+import type {
+  Customer,
+  CustomerInput,
+  PaymentHistory,
+  TreatmentHistory,
+} from '../../../features/customers/types.ts'
 import styles from './CustomerFormModal.module.css'
-import type { Customer } from './CustomersPage.tsx'
-import type { TreatmentHistory } from './TreatmentHistoryModal.tsx'
 import TreatmentHistoryModal from './TreatmentHistoryModal.tsx'
-
-export interface PaymentHistory {
-  payment_id: string
-  date: string
-  service_name: string
-  amount: number
-  paid_amount: number // 실제 받은 금액 (부분 납부 가능)
-  payment_method: 'cash' | 'card' | 'transfer' | 'unpaid'
-  is_settled: boolean
-}
 
 const paymentMethodLabel: Record<PaymentHistory['payment_method'], string> = {
   cash: '현금',
@@ -170,18 +164,7 @@ interface CustomerFormModalProps {
   isOpen: boolean
   onClose: () => void
   customer: Customer | null
-  onSave: (
-    data: Omit<
-      Customer,
-      | 'customer_id'
-      | 'created_at'
-      | 'visit_count'
-      | 'no_show_count'
-      | 'cancel_count'
-      | 'unpaid_amount'
-      | 'unpaid_count'
-    >
-  ) => void
+  onSave: (data: CustomerInput) => void
 }
 
 type Tab = 'basic' | 'history' | 'payment'
