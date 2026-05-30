@@ -301,6 +301,10 @@ export default function BookingsPage() {
     (s) => filterStaff === '전체' || s === filterStaff
   )
 
+  if (isLoading) {
+    return <div className={styles.page}>불러오는 중...</div>
+  }
+
   return (
     <div className={styles.page}>
       <div className={styles.pageHeader}>
