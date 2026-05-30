@@ -15,21 +15,13 @@ import {
   MdUnfoldMore,
   MdViewAgenda,
 } from 'react-icons/md'
+import { useRevenues } from '../../../features/revenues/api/useRevenues.ts'
+import type { Revenue } from '../../../features/revenues/types.ts'
+import { useAuthStore } from '../../../store/authStore.ts'
 import { useAgTheme } from '../../../utils/agTheme.ts'
 import styles from './RevenuesPage.module.css'
 
 ModuleRegistry.registerModules([AllCommunityModule])
-
-export interface Revenue {
-  revenue_id: string
-  date: string
-  customer_name: string
-  service_name: string
-  staff_name: string
-  amount: number
-  payment_method: 'cash' | 'card' | 'transfer' | 'unpaid'
-  type: 'payment' | 'refund'
-}
 
 const paymentMethodLabel: Record<Revenue['payment_method'], string> = {
   cash: '현금',
@@ -37,79 +29,6 @@ const paymentMethodLabel: Record<Revenue['payment_method'], string> = {
   transfer: '계좌이체',
   unpaid: '미수금',
 }
-
-const dummyRevenues: Revenue[] = [
-  {
-    revenue_id: '1',
-    date: '2026-05-10',
-    customer_name: '김민지',
-    service_name: '커트',
-    staff_name: '김매니저',
-    amount: 30000,
-    payment_method: 'card',
-    type: 'payment',
-  },
-  {
-    revenue_id: '2',
-    date: '2026-05-10',
-    customer_name: '이수진',
-    service_name: '염색',
-    staff_name: '이스태프',
-    amount: 80000,
-    payment_method: 'cash',
-    type: 'payment',
-  },
-  {
-    revenue_id: '3',
-    date: '2026-05-10',
-    customer_name: '박지현',
-    service_name: '파마',
-    staff_name: '김매니저',
-    amount: 100000,
-    payment_method: 'card',
-    type: 'payment',
-  },
-  {
-    revenue_id: '4',
-    date: '2026-05-09',
-    customer_name: '홍길동',
-    service_name: '커트',
-    staff_name: '이스태프',
-    amount: 30000,
-    payment_method: 'transfer',
-    type: 'payment',
-  },
-  {
-    revenue_id: '5',
-    date: '2026-05-09',
-    customer_name: '최지원',
-    service_name: '염색',
-    staff_name: '김매니저',
-    amount: 80000,
-    payment_method: 'card',
-    type: 'payment',
-  },
-  {
-    revenue_id: '6',
-    date: '2026-05-08',
-    customer_name: '이수진',
-    service_name: '커트',
-    staff_name: '이스태프',
-    amount: 30000,
-    payment_method: 'cash',
-    type: 'refund',
-  },
-  {
-    revenue_id: '7',
-    date: '2026-05-21',
-    customer_name: '김고은',
-    service_name: '커트',
-    staff_name: '김매니저',
-    amount: 20000,
-    payment_method: 'unpaid',
-    type: 'payment', // TODO 미수금은 타입필요??? 미수금은 - 처리???? 그리고 따로 미수금 합계들도 필요할듯
-  },
-]
 
 const staffOptions = ['전체', '김매니저', '이스태프']
 const serviceOptions = ['전체', '커트', '염색', '파마']
@@ -142,6 +61,8 @@ type PcView = 'table' | 'group'
 export default function RevenuesPage() {
   const agTheme = useAgTheme()
   const gridRef = useRef<AgGridReact>(null)
+  const { user } = useAuthStore()
+  const shopId = user?.shopId ?? 'shop-1'
   const { start, end } = getThisMonthRange()
   const [dateFrom, setDateFrom] = useState(start)
   const [dateTo, setDateTo] = useState(end)
@@ -153,6 +74,12 @@ export default function RevenuesPage() {
   const [expandedDates, setExpandedDates] = useState<Set<string>>(new Set())
   const [allExpanded, setAllExpanded] = useState(false)
 
+  const { data: revenues = [], isLoading } = useRevenues(
+    shopId,
+    dateFrom,
+    dateTo
+  )
+
   const handleReset = () => {
     setDateFrom(start)
     setDateTo(end)
@@ -161,8 +88,7 @@ export default function RevenuesPage() {
     setPaymentFilter('전체')
   }
 
-  const filtered = dummyRevenues.filter((r) => {
-    if (r.date < dateFrom || r.date > dateTo) return false
+  const filtered = revenues.filter((r) => {
     if (staffFilter !== '전체' && r.staff_name !== staffFilter) return false
     if (serviceFilter !== '전체' && r.service_name !== serviceFilter)
       return false
@@ -261,6 +187,10 @@ export default function RevenuesPage() {
             .filter((r) => r.type === 'payment')
             .reduce((s, r) => s + r.amount, 0)
           const expanded = isExpanded(date)
+
+          if (isLoading) {
+            return <div className={styles.page}>불러오는 중...</div>
+          }
 
           return (
             <div key={date} className={styles.dateGroup}>
@@ -475,7 +405,6 @@ export default function RevenuesPage() {
               onGridReady={onGridReady}
               domLayout="autoHeight"
               theme={agTheme}
-              suppressRowClickSelection
             />
           </div>
         </div>
