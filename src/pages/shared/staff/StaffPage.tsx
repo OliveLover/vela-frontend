@@ -3,6 +3,19 @@ import { AllCommunityModule, ModuleRegistry } from 'ag-grid-community'
 import { AgGridReact } from 'ag-grid-react'
 import { useRef, useState } from 'react'
 import { MdAdd, MdCheck, MdClose, MdSearch } from 'react-icons/md'
+import {
+  useApproveInvite,
+  usePendingInvites,
+  useRejectInvite,
+  useResignStaff,
+  useStaff,
+  useUpdateStaff,
+} from '../../../features/staff/api/useStaff.ts'
+import type {
+  StaffHistory,
+  StaffMember,
+} from '../../../features/staff/types.ts'
+import { useAuthStore } from '../../../store/authStore.ts'
 import { useAgTheme } from '../../../utils/agTheme.ts'
 import { formatDate } from '../../../utils/format.ts'
 import StaffDetailModal from './StaffDetailModal.tsx'
@@ -11,16 +24,6 @@ import styles from './StaffPage.module.css'
 
 ModuleRegistry.registerModules([AllCommunityModule])
 
-export interface StaffMember {
-  user_id: string
-  name: string
-  email: string
-  role: 'MANAGER' | 'STAFF'
-  is_active: boolean
-  left_at?: string
-  joined_at: string
-}
-
 export interface PendingInvite {
   invite_id: string
   name: string
@@ -28,109 +31,25 @@ export interface PendingInvite {
   requested_at: string
 }
 
-export interface StaffHistory {
-  history_id: string
-  date: string
-  customer_name: string
-  service_name: string
-  duration_minutes: number
-  price: number
-}
-
 const roleLabel: Record<StaffMember['role'], string> = {
   MANAGER: '매니저',
   STAFF: '스태프',
-}
-
-const dummyStaff: StaffMember[] = [
-  {
-    user_id: '1',
-    name: '김매니저',
-    email: 'manager@example.com',
-    role: 'MANAGER',
-    is_active: true,
-    joined_at: '2025-01-01',
-  },
-  {
-    user_id: '2',
-    name: '이스태프',
-    email: 'staff1@example.com',
-    role: 'STAFF',
-    is_active: true,
-    joined_at: '2025-02-01',
-  },
-  {
-    user_id: '3',
-    name: '박스태프',
-    email: 'staff2@example.com',
-    role: 'STAFF',
-    is_active: false,
-    left_at: '2026-04-01',
-    joined_at: '2025-03-01',
-  },
-]
-
-const dummyPending: PendingInvite[] = [
-  {
-    invite_id: 'i1',
-    name: '최지원',
-    email: 'choi@example.com',
-    requested_at: '2026-05-24',
-  },
-  {
-    invite_id: 'i2',
-    name: '정민수',
-    email: 'jung@example.com',
-    requested_at: '2026-05-25',
-  },
-]
-
-export const dummyStaffHistories: Record<string, StaffHistory[]> = {
-  '1': [
-    {
-      history_id: 'h1',
-      date: '2026-05-10',
-      customer_name: '김민지',
-      service_name: '커트',
-      duration_minutes: 60,
-      price: 30000,
-    },
-    {
-      history_id: 'h2',
-      date: '2026-05-10',
-      customer_name: '이수진',
-      service_name: '염색',
-      duration_minutes: 120,
-      price: 80000,
-    },
-    {
-      history_id: 'h3',
-      date: '2026-05-09',
-      customer_name: '박지현',
-      service_name: '파마',
-      duration_minutes: 150,
-      price: 100000,
-    },
-  ],
-  '2': [
-    {
-      history_id: 'h4',
-      date: '2026-05-10',
-      customer_name: '홍길동',
-      service_name: '커트',
-      duration_minutes: 60,
-      price: 30000,
-    },
-  ],
 }
 
 type Tab = 'staff' | 'pending' | 'resigned'
 
 export default function StaffPage() {
   const gridRef = useRef<AgGridReact>(null)
+  const { user } = useAuthStore()
+  const shopId = user?.shopId ?? 'shop-1'
+  const { data: staffList = [], isLoading } = useStaff(shopId)
+  const { data: pendingList = [] } = usePendingInvites(shopId)
+  const updateMut = useUpdateStaff(shopId)
+  const resignMut = useResignStaff(shopId)
+  const approveMut = useApproveInvite(shopId)
+  const rejectMut = useRejectInvite(shopId)
   const [activeTab, setActiveTab] = useState<Tab>('staff')
-  const [staffList, setStaffList] = useState<StaffMember[]>(dummyStaff)
-  const [pendingList, setPendingList] = useState<PendingInvite[]>(dummyPending)
+
   const [detailModalOpen, setDetailModalOpen] = useState(false)
   const [inviteModalOpen, setInviteModalOpen] = useState(false)
   const [selectedStaff, setSelectedStaff] = useState<StaffMember | null>(null)
@@ -138,6 +57,37 @@ export default function StaffPage() {
 
   const activeStaff = staffList.filter((s) => !s.left_at)
   const resignedStaff = staffList.filter((s) => !!s.left_at)
+
+  const dummyStaffHistories: Record<string, StaffHistory[]> = {
+    '1': [
+      {
+        history_id: 'h1',
+        date: '2026-05-10',
+        customer_name: '김민지',
+        service_name: '커트',
+        duration_minutes: 60,
+        price: 30000,
+      },
+      {
+        history_id: 'h2',
+        date: '2026-05-10',
+        customer_name: '이수진',
+        service_name: '염색',
+        duration_minutes: 120,
+        price: 80000,
+      },
+    ],
+    '2': [
+      {
+        history_id: 'h4',
+        date: '2026-05-10',
+        customer_name: '홍길동',
+        service_name: '커트',
+        duration_minutes: 60,
+        price: 30000,
+      },
+    ],
+  }
 
   const staffColDefs: ColDef<StaffMember>[] = [
     { field: 'name', headerName: '이름', flex: 1 },
@@ -239,26 +189,10 @@ export default function StaffPage() {
 
   const onGridReady = (e: GridReadyEvent) => e.api.sizeColumnsToFit()
 
-  const handleApprove = (invite_id: string) => {
-    setPendingList((prev) => prev.filter((p) => p.invite_id !== invite_id))
-  }
-
-  const handleReject = (invite_id: string) => {
-    setPendingList((prev) => prev.filter((p) => p.invite_id !== invite_id))
-  }
-
+  const handleApprove = (invite_id: string) => approveMut.mutate(invite_id)
+  const handleReject = (invite_id: string) => rejectMut.mutate(invite_id)
   const handleResign = (user_id: string) => {
-    setStaffList((prev) =>
-      prev.map((s) =>
-        s.user_id === user_id
-          ? {
-              ...s,
-              is_active: false,
-              left_at: new Date().toISOString().split('T')[0],
-            }
-          : s
-      )
-    )
+    resignMut.mutate(user_id)
     setDetailModalOpen(false)
   }
 
@@ -313,6 +247,10 @@ export default function StaffPage() {
         </div>
       </div>
     ))
+
+  if (isLoading) {
+    return <div className={styles.page}>불러오는 중...</div>
+  }
 
   return (
     <div className={styles.page}>
@@ -467,11 +405,9 @@ export default function StaffPage() {
             : []
         }
         onSave={(data) => {
-          setStaffList((prev) =>
-            prev.map((s) =>
-              s.user_id === selectedStaff?.user_id ? { ...s, ...data } : s
-            )
-          )
+          if (selectedStaff) {
+            updateMut.mutate({ id: selectedStaff.user_id, patch: data })
+          }
           setDetailModalOpen(false)
         }}
         onResign={handleResign}

@@ -1,12 +1,15 @@
 import { useEffect, useState } from 'react'
 import Modal from '../../../components/ui/modal/Modal.tsx'
+import type {
+  StaffHistory,
+  StaffMember,
+} from '../../../features/staff/types.ts'
 import {
   formatDate,
   formatDuration,
   formatPrice,
 } from '../../../utils/format.ts'
 import styles from './StaffDetailModal.module.css'
-import type { StaffHistory, StaffMember } from './StaffPage.tsx'
 
 interface StaffDetailModalProps {
   isOpen: boolean
