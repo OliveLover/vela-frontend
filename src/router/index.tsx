@@ -17,21 +17,18 @@ import CustomersPage from '../pages/shared/customers/CustomersPage.tsx'
 import RevenuesPage from '../pages/shared/revenues/RevenuesPage.tsx'
 import ServicesPage from '../pages/shared/services/ServicesPage.tsx'
 import StaffPage from '../pages/shared/staff/StaffPage.tsx'
+import ShopDashboardPage from '../pages/shop/dashboard/DashboardPage.tsx'
 import PrivateRoute from './PrivateRoute.tsx'
 
 export const router = createBrowserRouter([
-  {
-    path: '/',
-    element: <PlansPage />,
-  },
-  {
-    path: '/login',
-    element: <LoginPage />,
-  },
+  { path: '/', element: <PlansPage /> },
+  { path: '/login', element: <LoginPage /> },
+
+  // ─── SUPER_ADMIN ──────────────────────────
   {
     path: '/admin/dashboard',
     element: (
-      <PrivateRoute>
+      <PrivateRoute roles={['SUPER_ADMIN']}>
         <AppLayout>
           <AdminDashboardPage />
         </AppLayout>
@@ -41,7 +38,7 @@ export const router = createBrowserRouter([
   {
     path: '/admin/plans',
     element: (
-      <PrivateRoute>
+      <PrivateRoute roles={['SUPER_ADMIN']}>
         <AppLayout>
           <AdminPlansPage />
         </AppLayout>
@@ -51,7 +48,7 @@ export const router = createBrowserRouter([
   {
     path: '/admin/users',
     element: (
-      <PrivateRoute>
+      <PrivateRoute roles={['SUPER_ADMIN']}>
         <AppLayout>
           <AdminUsersPage />
         </AppLayout>
@@ -61,7 +58,7 @@ export const router = createBrowserRouter([
   {
     path: '/admin/shops',
     element: (
-      <PrivateRoute>
+      <PrivateRoute roles={['SUPER_ADMIN']}>
         <AppLayout>
           <AdminShopsPage />
         </AppLayout>
@@ -71,7 +68,7 @@ export const router = createBrowserRouter([
   {
     path: '/admin/subscriptions',
     element: (
-      <PrivateRoute>
+      <PrivateRoute roles={['SUPER_ADMIN']}>
         <AppLayout>
           <AdminSubscriptionsPage />
         </AppLayout>
@@ -81,17 +78,19 @@ export const router = createBrowserRouter([
   {
     path: '/admin/stats',
     element: (
-      <PrivateRoute>
+      <PrivateRoute roles={['SUPER_ADMIN']}>
         <AppLayout>
           <AdminStatsPage />
         </AppLayout>
       </PrivateRoute>
     ),
   },
+
+  // ─── OWNER ────────────────────────────────
   {
     path: '/owner/dashboard',
     element: (
-      <PrivateRoute>
+      <PrivateRoute roles={['OWNER']}>
         <AppLayout>
           <OwnerDashboardPage />
         </AppLayout>
@@ -101,7 +100,7 @@ export const router = createBrowserRouter([
   {
     path: '/owner/bookings',
     element: (
-      <PrivateRoute>
+      <PrivateRoute roles={['OWNER']}>
         <AppLayout>
           <BookingsPage />
         </AppLayout>
@@ -111,7 +110,7 @@ export const router = createBrowserRouter([
   {
     path: '/owner/customers',
     element: (
-      <PrivateRoute>
+      <PrivateRoute roles={['OWNER']}>
         <AppLayout>
           <CustomersPage />
         </AppLayout>
@@ -121,7 +120,7 @@ export const router = createBrowserRouter([
   {
     path: '/owner/services',
     element: (
-      <PrivateRoute>
+      <PrivateRoute roles={['OWNER']}>
         <AppLayout>
           <ServicesPage />
         </AppLayout>
@@ -131,7 +130,7 @@ export const router = createBrowserRouter([
   {
     path: '/owner/staff',
     element: (
-      <PrivateRoute>
+      <PrivateRoute roles={['OWNER']}>
         <AppLayout>
           <StaffPage />
         </AppLayout>
@@ -141,7 +140,7 @@ export const router = createBrowserRouter([
   {
     path: '/owner/revenues',
     element: (
-      <PrivateRoute>
+      <PrivateRoute roles={['OWNER']}>
         <AppLayout>
           <RevenuesPage />
         </AppLayout>
@@ -151,7 +150,7 @@ export const router = createBrowserRouter([
   {
     path: '/owner/stats',
     element: (
-      <PrivateRoute>
+      <PrivateRoute roles={['OWNER']}>
         <AppLayout>
           <OwnerStatsPage />
         </AppLayout>
@@ -161,7 +160,7 @@ export const router = createBrowserRouter([
   {
     path: '/owner/settings',
     element: (
-      <PrivateRoute>
+      <PrivateRoute roles={['OWNER']}>
         <AppLayout>
           <SettingsPage />
         </AppLayout>
@@ -171,19 +170,71 @@ export const router = createBrowserRouter([
   {
     path: '/owner/subscription',
     element: (
-      <PrivateRoute>
+      <PrivateRoute roles={['OWNER']}>
         <AppLayout>
           <SubscriptionPage />
         </AppLayout>
       </PrivateRoute>
     ),
   },
+
+  // ─── MANAGER / STAFF ──────────────────────
   {
     path: '/shop/dashboard',
     element: (
-      <PrivateRoute>
+      <PrivateRoute roles={['MANAGER', 'STAFF']}>
         <AppLayout>
-          <div>Shop 대시보드</div>
+          <ShopDashboardPage />
+        </AppLayout>
+      </PrivateRoute>
+    ),
+  },
+  {
+    path: '/shop/bookings',
+    element: (
+      <PrivateRoute roles={['MANAGER', 'STAFF']}>
+        <AppLayout>
+          <BookingsPage />
+        </AppLayout>
+      </PrivateRoute>
+    ),
+  },
+  {
+    path: '/shop/customers',
+    element: (
+      <PrivateRoute roles={['MANAGER', 'STAFF']}>
+        <AppLayout>
+          <CustomersPage />
+        </AppLayout>
+      </PrivateRoute>
+    ),
+  },
+  {
+    path: '/shop/services',
+    element: (
+      <PrivateRoute roles={['MANAGER']}>
+        <AppLayout>
+          <ServicesPage />
+        </AppLayout>
+      </PrivateRoute>
+    ),
+  },
+  {
+    path: '/shop/staff',
+    element: (
+      <PrivateRoute roles={['MANAGER']}>
+        <AppLayout>
+          <StaffPage />
+        </AppLayout>
+      </PrivateRoute>
+    ),
+  },
+  {
+    path: '/shop/revenues',
+    element: (
+      <PrivateRoute roles={['MANAGER']}>
+        <AppLayout>
+          <RevenuesPage />
         </AppLayout>
       </PrivateRoute>
     ),

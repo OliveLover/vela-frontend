@@ -1,0 +1,297 @@
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.pageHeader {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+.title {
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--color-text-primary);
+  margin-bottom: 4px;
+}
+.subtitle {
+  font-size: 13px;
+  color: var(--color-text-secondary);
+}
+
+/* ─── 요약 카드 ──────────────────────────────── */
+.summaryGrid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+}
+
+.summaryCard {
+  background: var(--color-bg);
+  border: 0.5px solid var(--color-border);
+  border-radius: 14px;
+  padding: 16px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.summaryIcon {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.summaryInfo {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.summaryLabel {
+  font-size: 12px;
+  color: var(--color-text-secondary);
+}
+.summaryValue {
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--color-text-primary);
+}
+
+/* ─── 섹션 ───────────────────────────────────── */
+.section {
+  background: var(--color-bg);
+  border: 0.5px solid var(--color-border);
+  border-radius: 14px;
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.sectionHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.sectionTitle {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--color-text-primary);
+}
+.sectionSub {
+  font-size: 12px;
+  color: var(--color-text-secondary);
+}
+
+/* ─── 진행률 ─────────────────────────────────── */
+.progressBar {
+  height: 8px;
+  background: var(--color-bg-secondary);
+  border-radius: 4px;
+  overflow: hidden;
+}
+.progressFill {
+  height: 100%;
+  background: var(--color-primary);
+  border-radius: 4px;
+  transition: width 0.4s ease;
+}
+.progressDetail {
+  display: flex;
+  justify-content: space-between;
+  font-size: 12px;
+  color: var(--color-text-secondary);
+}
+
+/* ─── 상태 칩 ────────────────────────────────── */
+.statusChips {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.statusChip {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 10px;
+  background: var(--color-bg-secondary);
+  border-radius: 20px;
+  border: 0.5px solid var(--color-border);
+}
+
+.chipDot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+.chipLabel {
+  font-size: 12px;
+  color: var(--color-text-secondary);
+}
+.chipCount {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--color-text-primary);
+}
+.chipUnpaid {
+  color: #d97706;
+}
+.chipNoshow {
+  color: #ef4444;
+}
+
+/* ─── 스태프 그리드 ──────────────────────────── */
+.staffGrid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+}
+
+.staffCard {
+  background: var(--color-bg-secondary);
+  border-radius: 10px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.staffAvatar {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--color-primary-light);
+  color: var(--color-primary);
+  font-size: 13px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.staffInfo {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.staffName {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--color-text-primary);
+}
+.staffMeta {
+  font-size: 12px;
+  color: var(--color-text-secondary);
+}
+
+.staffMiniBar {
+  height: 4px;
+  background: var(--color-border);
+  border-radius: 2px;
+  overflow: hidden;
+}
+.staffMiniFill {
+  height: 100%;
+  background: var(--color-primary);
+  border-radius: 2px;
+}
+
+/* ─── 하단 그리드 ────────────────────────────── */
+.bottomGrid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+/* ─── 예약 목록 ──────────────────────────────── */
+.bookingList {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.bookingItem {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  background: var(--color-bg-secondary);
+  border-radius: 10px;
+  border-left: 4px solid;
+}
+
+.bookingTime {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 64px;
+}
+.bookingStart {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--color-text-primary);
+}
+.bookingEnd {
+  font-size: 11px;
+  color: var(--color-text-secondary);
+}
+
+.bookingInfo {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.bookingCustomer {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--color-text-primary);
+}
+.bookingMeta {
+  font-size: 12px;
+  color: var(--color-text-secondary);
+}
+.bookingStatus {
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.empty {
+  font-size: 13px;
+  color: var(--color-text-secondary);
+  text-align: center;
+  padding: 20px 0;
+}
+
+/* ─── 반응형 ──────────────────────────────────── */
+@media (max-width: 1279px) {
+  .bottomGrid {
+    grid-template-columns: 1fr;
+  }
+  .staffGrid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (max-width: 767px) {
+  .summaryGrid {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px;
+  }
+  .staffGrid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .statusChips {
+    gap: 6px;
+  }
+}

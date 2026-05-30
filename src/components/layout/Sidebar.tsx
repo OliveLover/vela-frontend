@@ -77,7 +77,6 @@ const menuByRole: Record<Role, MenuItem[]> = {
     { label: '대시보드', icon: <MdDashboard />, path: '/shop/dashboard' },
     { label: '예약', icon: <MdCalendarMonth />, path: '/shop/bookings' },
     { label: '고객 관리', icon: <MdPeople />, path: '/shop/customers' },
-    { label: '매출', icon: <MdAttachMoney />, path: '/shop/revenues' },
   ],
 }
 
