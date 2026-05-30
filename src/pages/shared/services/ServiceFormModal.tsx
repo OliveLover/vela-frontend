@@ -1,13 +1,13 @@
 import { useEffect, useState } from 'react'
 import Modal from '../../../components/ui/modal/Modal.tsx'
+import type { Service, ServiceInput } from '../../../features/services/types.ts'
 import styles from './ServiceFormModal.module.css'
-import type { Service } from './ServicesPage.tsx'
 
 interface ServiceFormModalProps {
   isOpen: boolean
   onClose: () => void
   service: Service | null
-  onSave: (data: Omit<Service, 'service_id' | 'created_at'>) => void
+  onSave: (data: ServiceInput) => void
 }
 
 const defaultForm = {

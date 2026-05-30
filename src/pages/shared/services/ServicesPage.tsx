@@ -7,6 +7,14 @@ import { AllCommunityModule, ModuleRegistry } from 'ag-grid-community'
 import { AgGridReact } from 'ag-grid-react'
 import { useCallback, useRef, useState } from 'react'
 import { MdAdd, MdDelete, MdSearch } from 'react-icons/md'
+import {
+  useCreateService,
+  useDeleteService,
+  useServices,
+  useUpdateService,
+} from '../../../features/services/api/userServices.ts'
+import type { Service, ServiceInput } from '../../../features/services/types.ts'
+import { useAuthStore } from '../../../store/authStore.ts'
 import { useAgTheme } from '../../../utils/agTheme.ts'
 import { formatDuration, formatPrice } from '../../../utils/format.ts'
 import ServiceDeleteModal from './ServiceDeleteModal.tsx'
@@ -15,53 +23,14 @@ import styles from './ServicesPage.module.css'
 
 ModuleRegistry.registerModules([AllCommunityModule])
 
-export interface Service {
-  service_id: string
-  name: string
-  price: number
-  duration_minutes: number
-  is_active: boolean
-  created_at: string
-}
-
-const dummyServices: Service[] = [
-  {
-    service_id: '1',
-    name: '커트',
-    price: 30000,
-    duration_minutes: 60,
-    is_active: true,
-    created_at: '2025-01-01',
-  },
-  {
-    service_id: '2',
-    name: '염색',
-    price: 80000,
-    duration_minutes: 120,
-    is_active: true,
-    created_at: '2025-01-01',
-  },
-  {
-    service_id: '3',
-    name: '파마',
-    price: 100000,
-    duration_minutes: 150,
-    is_active: true,
-    created_at: '2025-01-01',
-  },
-  {
-    service_id: '4',
-    name: '클리닉',
-    price: 50000,
-    duration_minutes: 60,
-    is_active: false,
-    created_at: '2025-01-01',
-  },
-]
-
 export default function ServicesPage() {
   const gridRef = useRef<AgGridReact>(null)
-  const [services, setServices] = useState<Service[]>(dummyServices)
+  const { user } = useAuthStore()
+  const shopId = user?.shopId ?? 'shop-1'
+  const { data: services = [], isLoading } = useServices(shopId)
+  const createMut = useCreateService(shopId)
+  const updateMut = useUpdateService(shopId)
+  const deleteMut = useDeleteService(shopId)
   const [selectedIds, setSelectedIds] = useState<string[]>([])
   const [formModalOpen, setFormModalOpen] = useState(false)
   const [deleteModalOpen, setDeleteModalOpen] = useState(false)
@@ -135,38 +104,27 @@ export default function ServicesPage() {
     setDeleteModalOpen(true)
   }
 
-  const handleFormSave = (data: Omit<Service, 'service_id' | 'created_at'>) => {
+  const handleFormSave = (data: ServiceInput) => {
     if (editingService) {
-      setServices((prev) =>
-        prev.map((s) =>
-          s.service_id === editingService.service_id ? { ...s, ...data } : s
-        )
-      )
+      updateMut.mutate({ id: editingService.service_id, patch: data })
     } else {
-      setServices((prev) => [
-        ...prev,
-        {
-          ...data,
-          service_id: String(Date.now()),
-          created_at: new Date().toISOString(),
-        },
-      ])
+      createMut.mutate({ ...data, shop_id: shopId })
     }
     setFormModalOpen(false)
   }
 
   const handleDeleteConfirm = () => {
     if (deletingService) {
-      setServices((prev) =>
-        prev.filter((s) => s.service_id !== deletingService.service_id)
-      )
+      deleteMut.mutate(deletingService.service_id)
     } else {
-      setServices((prev) =>
-        prev.filter((s) => !selectedIds.includes(s.service_id))
-      )
+      selectedIds.forEach((id) => deleteMut.mutate(id))
       setSelectedIds([])
     }
     setDeleteModalOpen(false)
+  }
+
+  if (isLoading) {
+    return <div className={styles.page}>불러오는 중...</div>
   }
 
   return (
