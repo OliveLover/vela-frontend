@@ -7,11 +7,7 @@ export const useAuth = () => {
 
   const signIn = (email: string, password: string): Promise<void> => {
     return new Promise((resolve, reject) => {
-      const user = new CognitoUser({
-        Username: email,
-        Pool: userPool,
-      })
-
+      const user = new CognitoUser({ Username: email, Pool: userPool })
       const authDetails = new AuthenticationDetails({
         Username: email,
         Password: password,
@@ -19,30 +15,19 @@ export const useAuth = () => {
 
       user.authenticateUser(authDetails, {
         onSuccess: (result) => {
-          const token = result.getIdToken().getJwtToken()
           const payload = result.getIdToken().decodePayload()
-
-          setAuth(
-            {
-              userId: payload.sub,
-              email: payload.email,
-              name: payload.name,
-              role: payload['custom:role'],
-              brandId: payload['custom:brandId'],
-              shopId: payload['custom:shopId'],
-            },
-            token
-          )
-
-          localStorage.setItem('vela-token', token)
+          setAuth({
+            userId: payload.sub,
+            email: payload.email,
+            name: payload.name,
+            role: payload['custom:role'],
+            brandId: payload['custom:brandId'],
+            shopId: payload['custom:shopId'],
+          })
           resolve()
         },
-        onFailure: (err) => {
-          reject(err)
-        },
-        newPasswordRequired: () => {
-          reject(new Error('NEW_PASSWORD_REQUIRED'))
-        },
+        onFailure: (err) => reject(err),
+        newPasswordRequired: () => reject(new Error('NEW_PASSWORD_REQUIRED')),
       })
     })
   }
@@ -51,7 +36,6 @@ export const useAuth = () => {
     const user = userPool.getCurrentUser()
     if (user) user.signOut()
     clearAuth()
-    localStorage.removeItem('vela-token')
   }
 
   return { signIn, signOut }
