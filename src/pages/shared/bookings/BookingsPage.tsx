@@ -9,50 +9,20 @@ import {
   MdKeyboardArrowDown,
 } from 'react-icons/md'
 import Calendar from '../../../components/ui/calendar/Calendar.tsx'
+import {
+  statusColor,
+  statusLabel,
+} from '../../../features/bookings/constants.ts'
+import type {
+  Booking,
+  BookingStatus,
+} from '../../../features/bookings/types.ts'
 import BookingFormModal from './BookingFormModal.tsx'
 import styles from './BookingsPage.module.css'
 import PaymentModal from './PaymentModal.tsx'
 
-export type BookingStatus =
-  | 'confirmed'
-  | 'paid'
-  | 'unpaid'
-  | 'cancelled'
-  | 'noshow'
-
-export interface Booking {
-  booking_id: string
-  date: string
-  start_time: string
-  end_time: string
-  customer_name: string
-  service_name: string
-  staff_name: string
-  status: BookingStatus
-  memo?: string
-  amount?: number
-  paid_amount?: number
-  payment_method?: 'cash' | 'card' | 'transfer'
-}
-
-const statusLabel: Record<BookingStatus, string> = {
-  confirmed: '예약',
-  paid: '결제',
-  unpaid: '미수금',
-  cancelled: '취소',
-  noshow: '노쇼',
-}
-
-const statusColor: Record<BookingStatus, string> = {
-  confirmed: '#6366f1',
-  paid: '#22c55e',
-  unpaid: '#d97706',
-  cancelled: '#9ca3af',
-  noshow: '#ef4444',
-}
-
-const STAFF_LIST = ['전체', '김매니저', '이스태프', '박스태프']
-const SERVICE_LIST = ['전체', '커트', '염색', '파마', '클리닉']
+const STAFF_LIST = ['전체', '김매니저', '이스태프', '박스태프'] // TODO API로 받을 예정
+const SERVICE_LIST = ['전체', '커트', '염색', '파마', '클리닉'] // TODO API로 받을 예정
 
 const dummyBookings: Booking[] = [
   {
