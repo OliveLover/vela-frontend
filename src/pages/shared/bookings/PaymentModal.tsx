@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import Modal from '../../../components/ui/modal/Modal.tsx'
-import type { Booking } from './BookingsPage.tsx'
+import type { Booking } from '../../../features/bookings/types.ts'
 import styles from './PaymentModal.module.css'
 
 interface PaymentModalProps {

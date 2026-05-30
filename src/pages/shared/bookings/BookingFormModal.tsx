@@ -1,23 +1,14 @@
 import { useEffect, useState } from 'react'
 import Modal from '../../../components/ui/modal/Modal.tsx'
+import {
+  statusColor,
+  statusLabel,
+} from '../../../features/bookings/constants.ts'
+import type {
+  Booking,
+  BookingStatus,
+} from '../../../features/bookings/types.ts'
 import styles from './BookingFormModal.module.css'
-import type { Booking, BookingStatus } from './BookingsPage.tsx'
-
-const statusLabel: Record<BookingStatus, string> = {
-  confirmed: '예약',
-  paid: '결제',
-  unpaid: '미수금',
-  cancelled: '취소',
-  noshow: '노쇼',
-}
-
-const statusColor: Record<BookingStatus, string> = {
-  confirmed: '#6366f1',
-  paid: '#22c55e',
-  unpaid: '#d97706',
-  cancelled: '#9ca3af',
-  noshow: '#ef4444',
-}
 
 interface BookingFormModalProps {
   isOpen: boolean
