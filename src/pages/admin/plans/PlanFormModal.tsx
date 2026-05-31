@@ -1,13 +1,13 @@
 import { useEffect, useState } from 'react'
 import Modal from '../../../components/ui/modal/Modal.tsx'
+import type { Plan, PlanInput } from '../../../features/admin/plans/types.ts'
 import styles from './PlanFormModal.module.css'
-import type { Plan } from './PlansPage.tsx'
 
 interface PlanFormModalProps {
   isOpen: boolean
   onClose: () => void
   plan: Plan | null
-  onSave: (data: Omit<Plan, 'plan_id' | 'created_at' | 'updated_at'>) => void
+  onSave: (data: PlanInput) => void
 }
 
 const defaultForm = {

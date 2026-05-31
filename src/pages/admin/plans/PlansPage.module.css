@@ -70,14 +70,6 @@
   color: #fff;
 }
 
-/* ─── PC: AG Grid ─────────────────────────────── */
-.gridWrap {
-  width: 100%;
-  border-radius: 12px;
-  overflow: hidden;
-  border: 0.5px solid var(--color-border);
-}
-
 /* 상태 뱃지 */
 .badgeActive,
 .badgeInactive {
@@ -235,9 +227,6 @@
 
 /* ─── 반응형 ──────────────────────────────────── */
 @media (max-width: 1279px) {
-  .gridWrap {
-    display: none;
-  }
   .cardList {
     display: flex;
   }

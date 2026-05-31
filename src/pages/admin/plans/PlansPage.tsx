@@ -1,82 +1,17 @@
-import type {
-  ColDef,
-  GridReadyEvent,
-  RowSelectedEvent,
-} from 'ag-grid-community'
-import { AllCommunityModule, ModuleRegistry } from 'ag-grid-community'
-import { AgGridReact } from 'ag-grid-react'
-import { useCallback, useRef, useState } from 'react'
+import type { ColDef } from 'ag-grid-community'
+import { useState } from 'react'
 import { MdAdd, MdDelete, MdSearch } from 'react-icons/md'
-import { useAgTheme } from '../../../utils/agTheme.ts'
+import DataGrid from '../../../components/grid/DataGrid.tsx'
+import {
+  useCreatePlan,
+  useDeletePlan,
+  usePlans,
+  useUpdatePlan,
+} from '../../../features/admin/plans/api/usePlans.ts'
+import type { Plan, PlanInput } from '../../../features/admin/plans/types.ts'
 import PlanDeleteModal from './PlanDeleteModal.tsx'
 import PlanFormModal from './PlanFormModal.tsx'
 import styles from './PlansPage.module.css'
-
-ModuleRegistry.registerModules([AllCommunityModule])
-
-export interface Plan {
-  plan_id: string
-  name: string
-  sort_order: number
-  price: number
-  annual_price: number
-  max_staff: number | null
-  photo_limit: number | null // null = 불가, 3 = 3장, 7 = 7장
-  is_active: boolean
-  created_at: string
-  updated_at: string
-}
-
-const dummyPlans: Plan[] = [
-  {
-    plan_id: '1',
-    name: 'Free',
-    sort_order: 1,
-    price: 0,
-    annual_price: 0,
-    max_staff: 2,
-    photo_limit: null,
-    is_active: true,
-    created_at: '2025-01-01',
-    updated_at: '2025-01-01',
-  },
-  {
-    plan_id: '2',
-    name: 'Basic',
-    sort_order: 2,
-    price: 29000,
-    annual_price: 290000,
-    max_staff: 10,
-    photo_limit: null,
-    is_active: true,
-    created_at: '2025-01-01',
-    updated_at: '2025-01-01',
-  },
-  {
-    plan_id: '3',
-    name: 'Pro',
-    sort_order: 3,
-    price: 59000,
-    annual_price: 590000,
-    max_staff: 50,
-    photo_limit: 3,
-    is_active: true,
-    created_at: '2025-01-01',
-    updated_at: '2025-01-01',
-  },
-  {
-    plan_id: '4',
-    name: 'Enterprise',
-    sort_order: 4,
-    price: 99000,
-    annual_price: 990000,
-    max_staff: null,
-    photo_limit: 7,
-    is_active: false,
-    created_at: '2025-01-01',
-    updated_at: '2025-01-01',
-  },
-]
 
 function formatPrice(price: number) {
   if (price === 0) return '무료'
@@ -92,14 +27,15 @@ function formatPhotoLimit(val: number | null) {
 }
 
 export default function PlansPage() {
-  const gridRef = useRef<AgGridReact>(null)
-  const [plans, setPlans] = useState<Plan[]>(dummyPlans)
+  const { data: plans = [], isLoading } = usePlans()
+  const createMut = useCreatePlan()
+  const updateMut = useUpdatePlan()
+  const deleteMut = useDeletePlan()
   const [selectedIds, setSelectedIds] = useState<string[]>([])
   const [formModalOpen, setFormModalOpen] = useState(false)
   const [deleteModalOpen, setDeleteModalOpen] = useState(false)
   const [editingPlan, setEditingPlan] = useState<Plan | null>(null)
   const [deletingPlan, setDeletingPlan] = useState<Plan | null>(null)
-  const agTheme = useAgTheme()
 
   const colDefs: ColDef<Plan>[] = [
     { field: 'sort_order', headerName: '순서', width: 80 },
@@ -156,15 +92,6 @@ export default function PlansPage() {
     },
   ]
 
-  const onGridReady = (e: GridReadyEvent) => {
-    e.api.sizeColumnsToFit()
-  }
-
-  const onRowSelected = useCallback((e: RowSelectedEvent<Plan>) => {
-    const selected = e.api.getSelectedRows().map((r) => r.plan_id)
-    setSelectedIds(selected)
-  }, [])
-
   const handleAdd = () => {
     setEditingPlan(null)
     setFormModalOpen(true)
@@ -180,34 +107,20 @@ export default function PlansPage() {
     setDeleteModalOpen(true)
   }
 
-  const handleFormSave = (
-    data: Omit<Plan, 'plan_id' | 'created_at' | 'updated_at'>
-  ) => {
+  const handleFormSave = (data: PlanInput) => {
     if (editingPlan) {
-      setPlans((prev) =>
-        prev.map((p) =>
-          p.plan_id === editingPlan.plan_id
-            ? { ...p, ...data, updated_at: new Date().toISOString() }
-            : p
-        )
-      )
+      updateMut.mutate({ id: editingPlan.plan_id, patch: data })
     } else {
-      const newPlan: Plan = {
-        ...data,
-        plan_id: String(Date.now()),
-        created_at: new Date().toISOString(),
-        updated_at: new Date().toISOString(),
-      }
-      setPlans((prev) => [...prev, newPlan])
+      createMut.mutate(data)
     }
     setFormModalOpen(false)
   }
 
   const handleDeleteConfirm = () => {
     if (deletingPlan) {
-      setPlans((prev) => prev.filter((p) => p.plan_id !== deletingPlan.plan_id))
+      deleteMut.mutate(deletingPlan.plan_id)
     } else {
-      setPlans((prev) => prev.filter((p) => !selectedIds.includes(p.plan_id)))
+      selectedIds.forEach((id) => deleteMut.mutate(id))
       setSelectedIds([])
     }
     setDeleteModalOpen(false)
@@ -215,6 +128,7 @@ export default function PlansPage() {
 
   const deleteCount = deletingPlan ? 1 : selectedIds.length
 
+  if (isLoading) return <div className={styles.page}>불러오는 중...</div>
   return (
     <div className={styles.page}>
       <div className={styles.pageHeader}>
@@ -237,18 +151,12 @@ export default function PlansPage() {
       </div>
 
       {/* PC: AG Grid */}
-      <div className={`${styles.gridWrap}`}>
-        <AgGridReact
-          ref={gridRef}
-          rowData={plans}
-          columnDefs={colDefs}
-          onRowSelected={onRowSelected}
-          onGridReady={onGridReady}
-          domLayout="autoHeight"
-          theme={agTheme}
-          rowSelection={{ mode: 'multiRow', enableClickSelection: false }}
-        />
-      </div>
+      <DataGrid
+        rowData={plans}
+        columnDefs={colDefs}
+        selectable
+        onRowSelected={(rows) => setSelectedIds(rows.map((r) => r.plan_id))}
+      />
 
       {/* 모바일: 카드 */}
       <div className={styles.cardList}>
