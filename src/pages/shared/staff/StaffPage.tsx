@@ -2,6 +2,7 @@ import type { ColDef } from 'ag-grid-community'
 import { useState } from 'react'
 import { MdAdd, MdCheck, MdClose, MdSearch } from 'react-icons/md'
 import DataGrid from '../../../components/grid/DataGrid.tsx'
+import StatusBadge from '../../../components/ui/badge/StatusBadge.tsx'
 import {
   useApproveInvite,
   usePendingInvites,
@@ -97,9 +98,10 @@ export default function StaffPage() {
       headerName: '상태',
       width: 100,
       cellRenderer: (p: { value: boolean }) => (
-        <span className={p.value ? styles.badgeActive : styles.badgeInactive}>
-          {p.value ? '활성' : '비활성'}
-        </span>
+        <StatusBadge
+          label={p.value ? '활성' : '비활성'}
+          variant={p.value ? 'success' : 'neutral'}
+        />
       ),
     },
     {
@@ -196,13 +198,10 @@ export default function StaffPage() {
             <span className={styles.cardName}>{staff.name}</span>
             <span className={styles.roleBadge}>{roleLabel[staff.role]}</span>
             {!showResignedInfo && (
-              <span
-                className={
-                  staff.is_active ? styles.badgeActive : styles.badgeInactive
-                }
-              >
-                {staff.is_active ? '활성' : '비활성'}
-              </span>
+              <StatusBadge
+                label={staff.is_active ? '활성' : '비활성'}
+                variant={staff.is_active ? 'success' : 'neutral'}
+              />
             )}
           </div>
           {!showResignedInfo && (
