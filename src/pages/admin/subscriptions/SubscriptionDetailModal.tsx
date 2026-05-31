@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react'
 import Modal from '../../../components/ui/modal/Modal.tsx'
+import type { Subscription } from '../../../features/admin/subscriptions/types.ts'
 import { toast } from '../../../store/toastStore.ts'
 import styles from './SubscriptionDetailModal.module.css'
-import type { Subscription } from './SubscriptionsPage.tsx'
 
 interface SubscriptionDetailModalProps {
   isOpen: boolean

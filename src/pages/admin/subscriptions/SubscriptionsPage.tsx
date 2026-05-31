@@ -1,40 +1,14 @@
-import type { ColDef, GridReadyEvent } from 'ag-grid-community'
-import { AllCommunityModule, ModuleRegistry } from 'ag-grid-community'
-import { AgGridReact } from 'ag-grid-react'
-import { useRef, useState } from 'react'
+import type { ColDef } from 'ag-grid-community'
+import { useState } from 'react'
 import { MdSearch } from 'react-icons/md'
-import { useAgTheme } from '../../../utils/agTheme.ts'
+import DataGrid from '../../../components/grid/DataGrid.tsx'
+import { useSubscriptions } from '../../../features/admin/subscriptions/api/useSubscriptions.ts'
+import type {
+  Subscription,
+  SubscriptionStatus,
+} from '../../../features/admin/subscriptions/types.ts'
 import SubscriptionDetailModal from './SubscriptionDetailModal.tsx'
 import styles from './SubscriptionsPage.module.css'
-
-ModuleRegistry.registerModules([AllCommunityModule])
-
-export type SubscriptionStatus = 'active' | 'inactive' | 'trial' | 'cancelled'
-
-export interface PaymentHistory {
-  payment_id: string
-  amount: number
-  status: 'success' | 'failed' | 'refunded'
-  paid_at: string
-  description: string
-}
-
-export interface Subscription {
-  subscription_id: string
-  shop_id: string
-  shop_name: string
-  plan_id: string
-  plan_name: string
-  status: SubscriptionStatus
-  current_period_start: string
-  current_period_end: string
-  trial_ends_at?: string
-  cancelled_at?: string
-  sms_limit: number | null
-  sms_used: number
-  payment_histories: PaymentHistory[]
-  created_at: string
-}
 
 const statusLabel: Record<SubscriptionStatus, string> = {
   active: '활성',
@@ -50,92 +24,14 @@ const statusClass: Record<SubscriptionStatus, string> = {
   cancelled: 'badgeCancelled',
 }
 
-const dummySubscriptions: Subscription[] = [
-  {
-    subscription_id: '1',
-    shop_id: '1',
-    shop_name: '헤어샵 강남',
-    plan_id: '2',
-    plan_name: 'Basic',
-    status: 'active',
-    current_period_start: '2025-05-01',
-    current_period_end: '2025-06-01',
-    sms_limit: null,
-    sms_used: 142,
-    payment_histories: [
-      {
-        payment_id: 'p1',
-        amount: 29000,
-        status: 'success',
-        paid_at: '2025-05-01',
-        description: 'Basic 월정액',
-      },
-      {
-        payment_id: 'p2',
-        amount: 29000,
-        status: 'success',
-        paid_at: '2025-04-01',
-        description: 'Basic 월정액',
-      },
-    ],
-    created_at: '2025-01-01',
-  },
-  {
-    subscription_id: '2',
-    shop_id: '2',
-    shop_name: '뷰티살롱',
-    plan_id: '3',
-    plan_name: 'Pro',
-    status: 'active',
-    current_period_start: '2025-05-01',
-    current_period_end: '2025-06-01',
-    sms_limit: null,
-    sms_used: 380,
-    payment_histories: [
-      {
-        payment_id: 'p3',
-        amount: 59000,
-        status: 'success',
-        paid_at: '2025-05-01',
-        description: 'Pro 월정액',
-      },
-      {
-        payment_id: 'p4',
-        amount: 59000,
-        status: 'failed',
-        paid_at: '2025-04-01',
-        description: 'Pro 월정액',
-      },
-    ],
-    created_at: '2025-02-01',
-  },
-  {
-    subscription_id: '3',
-    shop_id: '3',
-    shop_name: '네일아트',
-    plan_id: '1',
-    plan_name: 'Free',
-    status: 'trial',
-    current_period_start: '2025-05-01',
-    current_period_end: '2025-05-31',
-    trial_ends_at: '2025-05-31',
-    sms_limit: 0,
-    sms_used: 0,
-    payment_histories: [],
-    created_at: '2025-03-01',
-  },
-]
-
 function formatDate(date: string) {
   return new Date(date).toLocaleDateString('ko-KR')
 }
 
 export default function SubscriptionsPage() {
-  const gridRef = useRef<AgGridReact>(null)
-  const [subscriptions] = useState<Subscription[]>(dummySubscriptions)
+  const { data: subscriptions = [], isLoading } = useSubscriptions()
   const [detailModalOpen, setDetailModalOpen] = useState(false)
   const [selectedSub, setSelectedSub] = useState<Subscription | null>(null)
-  const agTheme = useAgTheme()
 
   const colDefs: ColDef<Subscription>[] = [
     { field: 'shop_name', headerName: '매장', flex: 2 },
@@ -186,9 +82,7 @@ export default function SubscriptionsPage() {
     },
   ]
 
-  const onGridReady = (e: GridReadyEvent) => {
-    e.api.sizeColumnsToFit()
-  }
+  if (isLoading) return <div className={styles.page}>불러오는 중...</div>
 
   return (
     <div className={styles.page}>
@@ -202,17 +96,7 @@ export default function SubscriptionsPage() {
       </div>
 
       {/* PC: AG Grid */}
-      <div className={`${styles.gridWrap}`}>
-        <AgGridReact
-          ref={gridRef}
-          rowData={subscriptions}
-          columnDefs={colDefs}
-          onGridReady={onGridReady}
-          domLayout="autoHeight"
-          theme={agTheme}
-          rowSelection={{ mode: 'multiRow', enableClickSelection: false }}
-        />
-      </div>
+      <DataGrid rowData={subscriptions} columnDefs={colDefs} />
 
       {/* 모바일: 카드 */}
       <div className={styles.cardList}>
