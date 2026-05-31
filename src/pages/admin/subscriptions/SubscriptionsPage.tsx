@@ -2,6 +2,7 @@ import type { ColDef } from 'ag-grid-community'
 import { useState } from 'react'
 import { MdSearch } from 'react-icons/md'
 import DataGrid from '../../../components/grid/DataGrid.tsx'
+import StatusBadge from '../../../components/ui/badge/StatusBadge.tsx'
 import { useSubscriptions } from '../../../features/admin/subscriptions/api/useSubscriptions.ts'
 import type {
   Subscription,
@@ -17,11 +18,14 @@ const statusLabel: Record<SubscriptionStatus, string> = {
   cancelled: '해지',
 }
 
-const statusClass: Record<SubscriptionStatus, string> = {
-  active: 'badgeActive',
-  inactive: 'badgeInactive',
-  trial: 'badgeTrial',
-  cancelled: 'badgeCancelled',
+const statusVariant: Record<
+  SubscriptionStatus,
+  'success' | 'neutral' | 'info' | 'danger'
+> = {
+  active: 'success',
+  inactive: 'neutral',
+  trial: 'info',
+  cancelled: 'danger',
 }
 
 function formatDate(date: string) {
@@ -41,9 +45,10 @@ export default function SubscriptionsPage() {
       headerName: '상태',
       width: 100,
       cellRenderer: (p: { value: SubscriptionStatus }) => (
-        <span className={styles[statusClass[p.value]]}>
-          {statusLabel[p.value]}
-        </span>
+        <StatusBadge
+          label={statusLabel[p.value]}
+          variant={statusVariant[p.value]}
+        />
       ),
     },
     {
@@ -105,9 +110,10 @@ export default function SubscriptionsPage() {
             <div className={styles.cardHeader}>
               <div className={styles.cardLeft}>
                 <span className={styles.cardName}>{sub.shop_name}</span>
-                <span className={styles[statusClass[sub.status]]}>
-                  {statusLabel[sub.status]}
-                </span>
+                <StatusBadge
+                  label={statusLabel[sub.status]}
+                  variant={statusVariant[sub.status]}
+                />
               </div>
               <button
                 className={styles.detailBtn}
