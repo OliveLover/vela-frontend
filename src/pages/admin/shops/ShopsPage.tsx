@@ -2,6 +2,7 @@ import type { ColDef } from 'ag-grid-community'
 import { useState } from 'react'
 import { MdDelete, MdSearch } from 'react-icons/md'
 import DataGrid from '../../../components/grid/DataGrid.tsx'
+import StatusBadge from '../../../components/ui/badge/StatusBadge.tsx'
 import {
   useDeleteShop,
   useShops,
@@ -39,9 +40,10 @@ export default function ShopsPage() {
       headerName: '상태',
       width: 100,
       cellRenderer: (p: { value: boolean }) => (
-        <span className={p.value ? styles.badgeActive : styles.badgeInactive}>
-          {p.value ? '활성' : '비활성'}
-        </span>
+        <StatusBadge
+          label={p.value ? '활성' : '비활성'}
+          variant={p.value ? 'success' : 'neutral'}
+        />
       ),
     },
     {
@@ -131,13 +133,10 @@ export default function ShopsPage() {
             <div className={styles.cardHeader}>
               <div className={styles.cardLeft}>
                 <span className={styles.cardName}>{shop.name}</span>
-                <span
-                  className={
-                    shop.is_active ? styles.badgeActive : styles.badgeInactive
-                  }
-                >
-                  {shop.is_active ? '활성' : '비활성'}
-                </span>
+                <StatusBadge
+                  label={shop.is_active ? '활성' : '비활성'}
+                  variant={shop.is_active ? 'success' : 'neutral'}
+                />
               </div>
               <div className={styles.cardBtns}>
                 <button
