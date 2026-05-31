@@ -212,14 +212,6 @@
   background: var(--color-bg-secondary);
 }
 
-/* AG Grid */
-.gridWrap {
-  width: 100%;
-  border-radius: 12px;
-  overflow: hidden;
-  border: 0.5px solid var(--color-border);
-}
-
 /* 그룹 리스트 */
 .groupList {
   display: flex;

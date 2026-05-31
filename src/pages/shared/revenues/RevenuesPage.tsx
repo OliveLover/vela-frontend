@@ -1,11 +1,5 @@
-import {
-  AllCommunityModule,
-  ModuleRegistry,
-  type ColDef,
-  type GridReadyEvent,
-} from 'ag-grid-community'
-import { AgGridReact } from 'ag-grid-react'
-import { useRef, useState } from 'react'
+import { type ColDef } from 'ag-grid-community'
+import { useState } from 'react'
 import {
   MdFilterList,
   MdKeyboardArrowDown,
@@ -15,13 +9,11 @@ import {
   MdUnfoldMore,
   MdViewAgenda,
 } from 'react-icons/md'
+import DataGrid from '../../../components/grid/DataGrid.tsx'
 import { useRevenues } from '../../../features/revenues/api/useRevenues.ts'
 import type { Revenue } from '../../../features/revenues/types.ts'
 import { useAuthStore } from '../../../store/authStore.ts'
-import { useAgTheme } from '../../../utils/agTheme.ts'
 import styles from './RevenuesPage.module.css'
-
-ModuleRegistry.registerModules([AllCommunityModule])
 
 const paymentMethodLabel: Record<Revenue['payment_method'], string> = {
   cash: '현금',
@@ -59,8 +51,6 @@ function getThisMonthRange() {
 type PcView = 'table' | 'group'
 
 export default function RevenuesPage() {
-  const agTheme = useAgTheme()
-  const gridRef = useRef<AgGridReact>(null)
   const { user } = useAuthStore()
   const shopId = user?.shopId ?? 'shop-1'
   const { start, end } = getThisMonthRange()
@@ -173,8 +163,6 @@ export default function RevenuesPage() {
     },
   ]
 
-  const onGridReady = (e: GridReadyEvent) => e.api.sizeColumnsToFit()
-
   // 그룹 뷰 공통 컴포넌트
   const GroupView = () => (
     <div className={styles.groupList}>
@@ -187,10 +175,6 @@ export default function RevenuesPage() {
             .filter((r) => r.type === 'payment')
             .reduce((s, r) => s + r.amount, 0)
           const expanded = isExpanded(date)
-
-          if (isLoading) {
-            return <div className={styles.page}>불러오는 중...</div>
-          }
 
           return (
             <div key={date} className={styles.dateGroup}>
@@ -251,6 +235,10 @@ export default function RevenuesPage() {
       )}
     </div>
   )
+
+  if (isLoading) {
+    return <div className={styles.page}>불러오는 중...</div>
+  }
 
   return (
     <div className={styles.page}>
@@ -397,16 +385,7 @@ export default function RevenuesPage() {
       {/* PC: 테이블 뷰 */}
       {pcView === 'table' && (
         <div className={styles.pcOnly}>
-          <div className={styles.gridWrap}>
-            <AgGridReact
-              ref={gridRef}
-              rowData={filtered}
-              columnDefs={colDefs}
-              onGridReady={onGridReady}
-              domLayout="autoHeight"
-              theme={agTheme}
-            />
-          </div>
+          <DataGrid rowData={filtered} columnDefs={colDefs} />
         </div>
       )}
 
