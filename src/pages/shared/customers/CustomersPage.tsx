@@ -1,12 +1,7 @@
-import type {
-  ColDef,
-  GridReadyEvent,
-  RowSelectedEvent,
-} from 'ag-grid-community'
-import { AllCommunityModule, ModuleRegistry } from 'ag-grid-community'
-import { AgGridReact } from 'ag-grid-react'
-import { useCallback, useRef, useState } from 'react'
+import type { ColDef } from 'ag-grid-community'
+import { useState } from 'react'
 import { MdAdd, MdBlock, MdDelete, MdSearch } from 'react-icons/md'
+import DataGrid from '../../../components/grid/DataGrid.tsx'
 import {
   useCreateCustomer,
   useCustomers,
@@ -18,12 +13,9 @@ import type {
   CustomerInput,
 } from '../../../features/customers/types.ts'
 import { useAuthStore } from '../../../store/authStore.ts'
-import { useAgTheme } from '../../../utils/agTheme.ts'
 import CustomerDeleteModal from './CustomerDeleteModal.tsx'
 import CustomerFormModal from './CustomerFormModal.tsx'
 import styles from './CustomersPage.module.css'
-
-ModuleRegistry.registerModules([AllCommunityModule])
 
 function formatDate(date?: string) {
   if (!date) return '-'
@@ -41,7 +33,7 @@ export default function CustomersPage() {
   const createMut = useCreateCustomer(shopId)
   const updateMut = useUpdateCustomer(shopId)
   const deleteMut = useDeleteCustomer(shopId)
-  const gridRef = useRef<AgGridReact>(null)
+
   const [selectedIds, setSelectedIds] = useState<string[]>([])
   const [formModalOpen, setFormModalOpen] = useState(false)
   const [deleteModalOpen, setDeleteModalOpen] = useState(false)
@@ -49,7 +41,6 @@ export default function CustomersPage() {
   const [deletingCustomer, setDeletingCustomer] = useState<Customer | null>(
     null
   )
-  const agTheme = useAgTheme()
 
   const colDefs: ColDef<Customer>[] = [
     { field: 'name', headerName: '이름', flex: 1 },
@@ -119,13 +110,6 @@ export default function CustomersPage() {
     },
   ]
 
-  const onGridReady = (e: GridReadyEvent) => e.api.sizeColumnsToFit()
-
-  const onRowSelected = useCallback((e: RowSelectedEvent<Customer>) => {
-    const selected = e.api.getSelectedRows().map((r) => r.customer_id)
-    setSelectedIds(selected)
-  }, [])
-
   const handleAdd = () => {
     setEditingCustomer(null)
     setFormModalOpen(true)
@@ -190,18 +174,12 @@ export default function CustomersPage() {
         </div>
       </div>
 
-      <div className={styles.gridWrap}>
-        <AgGridReact
-          ref={gridRef}
-          rowData={customers}
-          columnDefs={colDefs}
-          onRowSelected={onRowSelected}
-          onGridReady={onGridReady}
-          domLayout="autoHeight"
-          theme={agTheme}
-          rowSelection={{ mode: 'multiRow', enableClickSelection: false }}
-        />
-      </div>
+      <DataGrid
+        rowData={customers}
+        columnDefs={colDefs}
+        selectable
+        onRowSelected={(rows) => setSelectedIds(rows.map((r) => r.customer_id))}
+      />
 
       <div className={styles.cardList}>
         {customers.map((customer) => (
