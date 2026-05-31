@@ -51,13 +51,43 @@
   --color-primary-light: #e0e7ff;
 
   --color-toggle-bg: #e5e7eb;
-
   --color-tab-bg: #a5b4fc;
 
   --color-unpaid: #d97706;
   --color-unpaid-bg: #fef3c7;
   --color-unpaid-border: #fcd34d;
   --color-unpaid-text-dark: #92400e;
+
+  /* ─── Radius ─── */
+  --radius-sm: 6px; /* 아이콘 버튼, 작은 요소 */
+  --radius-md: 8px; /* 인풋, 모달 버튼 */
+  --radius-btn: 10px; /* 주요 버튼 */
+  --radius-lg: 12px; /* 그리드, 필터 박스 */
+  --radius-xl: 14px; /* 카드 */
+  --radius-modal: 20px; /* 모달 */
+  --radius-pill: 20px; /* 뱃지, 알약형 */
+
+  /* ─── Font size ─── */
+  --font-xs: 11px;
+  --font-sm: 12px;
+  --font-md: 13px;
+  --font-base: 14px;
+  --font-lg: 15px;
+  --font-title: 22px;
+
+  /* ─── Spacing ─── */
+  --space-xs: 4px;
+  --space-sm: 8px;
+  --space-md: 12px;
+  --space-lg: 16px;
+  --space-xl: 20px;
+
+  /* ─── Shadow ─── */
+  --shadow-fab: 0 4px 16px rgba(99, 102, 241, 0.4);
+  --shadow-modal: 0 16px 48px rgba(0, 0, 0, 0.24);
+
+  /* ─── Border ─── */
+  --border-thin: 0.5px solid var(--color-border);
 
   /* Sidebar */
   --sidebar-width: 270px;
