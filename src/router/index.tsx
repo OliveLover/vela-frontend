@@ -8,6 +8,7 @@ import AdminSubscriptionsPage from '../pages/admin/subscriptions/SubscriptionsPa
 import AdminUsersPage from '../pages/admin/users/UsersPage.tsx'
 import AuthCallbackPage from '../pages/auth/AuthCallbackPage.tsx'
 import LoginPage from '../pages/auth/LoginPage.tsx'
+import SignupSocialPage from '../pages/auth/SignupSocialPage.tsx'
 import OwnerDashboardPage from '../pages/owner/dashboard/DashboardPage.tsx'
 import SettingsPage from '../pages/owner/settings/SettingsPage.tsx'
 import OwnerStatsPage from '../pages/owner/stats/StatsPage.tsx'
@@ -25,6 +26,7 @@ export const router = createBrowserRouter([
   { path: '/', element: <PlansPage /> },
   { path: '/login', element: <LoginPage /> },
   { path: '/auth/callback', element: <AuthCallbackPage /> },
+  { path: '/signup/social', element: <SignupSocialPage /> },
 
   // ─── SUPER_ADMIN ──────────────────────────
   {
