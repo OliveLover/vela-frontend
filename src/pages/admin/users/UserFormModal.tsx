@@ -1,14 +1,14 @@
 import { useEffect, useState } from 'react'
 import Modal from '../../../components/ui/modal/Modal.tsx'
+import type { User, UserInput } from '../../../features/admin/users/types.ts'
 import { toast } from '../../../store/toastStore.ts'
 import styles from './UserFormModal.module.css'
-import type { User } from './UsersPage.tsx'
 
 interface UserFormModalProps {
   isOpen: boolean
   onClose: () => void
   user: User | null
-  onSave: (data: Omit<User, 'user_id' | 'created_at'>) => void
+  onSave: (data: UserInput) => void
 }
 
 const defaultForm = {

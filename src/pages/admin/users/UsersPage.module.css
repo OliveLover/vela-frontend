@@ -69,13 +69,6 @@
   color: #fff;
 }
 
-.gridWrap {
-  width: 100%;
-  border-radius: 12px;
-  overflow: hidden;
-  border: 0.5px solid var(--color-border);
-}
-
 .badgeActive,
 .badgeInactive {
   display: inline-flex;
@@ -229,9 +222,6 @@
 }
 
 @media (max-width: 1279px) {
-  .gridWrap {
-    display: none;
-  }
   .cardList {
     display: flex;
   }

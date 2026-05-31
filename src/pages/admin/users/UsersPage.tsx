@@ -1,92 +1,36 @@
-import type {
-  ColDef,
-  GridReadyEvent,
-  RowSelectedEvent,
-} from 'ag-grid-community'
-import { AllCommunityModule, ModuleRegistry } from 'ag-grid-community'
-import { AgGridReact } from 'ag-grid-react'
-import { useCallback, useRef, useState } from 'react'
+import type { ColDef } from 'ag-grid-community'
+import { useState } from 'react'
 import { MdAdd, MdDelete, MdSearch } from 'react-icons/md'
-import { useAgTheme } from '../../../utils/agTheme.ts'
+import DataGrid from '../../../components/grid/DataGrid.tsx'
+import {
+  useCreateUser,
+  useDeleteUser,
+  useUpdateUser,
+  useUsers,
+} from '../../../features/admin/users/api/useUsers.ts'
+import type { User, UserInput } from '../../../features/admin/users/types.ts'
+import {
+  loginTypeLabel,
+  roleLabel,
+} from '../../../features/admin/users/types.ts'
 import UserDeleteModal from './UserDeleteModal.tsx'
 import UserFormModal from './UserFormModal.tsx'
 import styles from './UsersPage.module.css'
-
-ModuleRegistry.registerModules([AllCommunityModule])
-
-export interface User {
-  user_id: string
-  name: string
-  email: string
-  phone: string
-  role: 'OWNER' | 'MANAGER' | 'STAFF'
-  login_type: 'EMAIL' | 'GOOGLE' | 'GITHUB'
-  shop_name?: string
-  is_active: boolean
-  created_at: string
-}
-
-export const roleLabel: Record<User['role'], string> = {
-  OWNER: '관리자',
-  MANAGER: '매니저',
-  STAFF: '스태프',
-}
-
-export const loginTypeLabel: Record<User['login_type'], string> = {
-  EMAIL: '이메일',
-  GOOGLE: 'Google',
-  GITHUB: 'GitHub',
-}
-
-const dummyUsers: User[] = [
-  {
-    user_id: '1',
-    name: '김철수',
-    email: 'kim@example.com',
-    phone: '010-1234-5678',
-    role: 'OWNER',
-    login_type: 'EMAIL',
-    shop_name: '헤어샵 강남',
-    is_active: true,
-    created_at: '2025-01-01',
-  },
-  {
-    user_id: '2',
-    name: '이영희',
-    email: 'lee@example.com',
-    phone: '010-2345-6789',
-    role: 'MANAGER',
-    login_type: 'GOOGLE',
-    shop_name: '뷰티살롱',
-    is_active: true,
-    created_at: '2025-02-01',
-  },
-  {
-    user_id: '3',
-    name: '박민준',
-    email: 'park@example.com',
-    phone: '010-3456-7890',
-    role: 'STAFF',
-    login_type: 'GITHUB',
-    shop_name: '네일아트',
-    is_active: false,
-    created_at: '2025-03-01',
-  },
-]
 
 function formatDate(date: string) {
   return new Date(date).toLocaleDateString('ko-KR')
 }
 
 export default function UsersPage() {
-  const gridRef = useRef<AgGridReact>(null)
-  const [users, setUsers] = useState<User[]>(dummyUsers)
+  const { data: users = [], isLoading } = useUsers()
+  const createMut = useCreateUser()
+  const updateMut = useUpdateUser()
+  const deleteMut = useDeleteUser()
   const [selectedIds, setSelectedIds] = useState<string[]>([])
   const [formModalOpen, setFormModalOpen] = useState(false)
   const [deleteModalOpen, setDeleteModalOpen] = useState(false)
   const [editingUser, setEditingUser] = useState<User | null>(null)
   const [deletingUser, setDeletingUser] = useState<User | null>(null)
-  const agTheme = useAgTheme()
 
   const colDefs: ColDef<User>[] = [
     { field: 'name', headerName: '이름', flex: 1 },
@@ -144,15 +88,6 @@ export default function UsersPage() {
     },
   ]
 
-  const onGridReady = (e: GridReadyEvent) => {
-    e.api.sizeColumnsToFit()
-  }
-
-  const onRowSelected = useCallback((e: RowSelectedEvent<User>) => {
-    const selected = e.api.getSelectedRows().map((r) => r.user_id)
-    setSelectedIds(selected)
-  }, [])
-
   const handleAdd = () => {
     setEditingUser(null)
     setFormModalOpen(true)
@@ -168,35 +103,28 @@ export default function UsersPage() {
     setDeleteModalOpen(true)
   }
 
-  const handleFormSave = (data: Omit<User, 'user_id' | 'created_at'>) => {
+  const handleFormSave = (data: UserInput) => {
     if (editingUser) {
-      setUsers((prev) =>
-        prev.map((u) =>
-          u.user_id === editingUser.user_id ? { ...u, ...data } : u
-        )
-      )
+      updateMut.mutate({ id: editingUser.user_id, patch: data })
     } else {
-      const newUser: User = {
-        ...data,
-        user_id: String(Date.now()),
-        created_at: new Date().toISOString(),
-      }
-      setUsers((prev) => [...prev, newUser])
+      createMut.mutate(data)
     }
     setFormModalOpen(false)
   }
 
   const handleDeleteConfirm = () => {
     if (deletingUser) {
-      setUsers((prev) => prev.filter((u) => u.user_id !== deletingUser.user_id))
+      deleteMut.mutate(deletingUser.user_id)
     } else {
-      setUsers((prev) => prev.filter((u) => !selectedIds.includes(u.user_id)))
+      selectedIds.forEach((id) => deleteMut.mutate(id))
       setSelectedIds([])
     }
     setDeleteModalOpen(false)
   }
 
   const deleteCount = deletingUser ? 1 : selectedIds.length
+
+  if (isLoading) return <div className={styles.page}>불러오는 중...</div>
 
   return (
     <div className={styles.page}>
@@ -220,18 +148,12 @@ export default function UsersPage() {
       </div>
 
       {/* PC: AG Grid */}
-      <div className={styles.gridWrap}>
-        <AgGridReact
-          ref={gridRef}
-          rowData={users}
-          columnDefs={colDefs}
-          rowSelection={{ mode: 'multiRow', enableClickSelection: false }}
-          onRowSelected={onRowSelected}
-          onGridReady={onGridReady}
-          domLayout="autoHeight"
-          theme={agTheme}
-        />
-      </div>
+      <DataGrid
+        rowData={users}
+        columnDefs={colDefs}
+        selectable
+        onRowSelected={(rows) => setSelectedIds(rows.map((r) => r.user_id))}
+      />
 
       {/* 모바일: 카드 */}
       <div className={styles.cardList}>
