@@ -1,8 +1,7 @@
-import type { ColDef, GridReadyEvent } from 'ag-grid-community'
-import { AllCommunityModule, ModuleRegistry } from 'ag-grid-community'
-import { AgGridReact } from 'ag-grid-react'
-import { useRef, useState } from 'react'
+import type { ColDef } from 'ag-grid-community'
+import { useState } from 'react'
 import { MdAdd, MdCheck, MdClose, MdSearch } from 'react-icons/md'
+import DataGrid from '../../../components/grid/DataGrid.tsx'
 import {
   useApproveInvite,
   usePendingInvites,
@@ -16,13 +15,10 @@ import type {
   StaffMember,
 } from '../../../features/staff/types.ts'
 import { useAuthStore } from '../../../store/authStore.ts'
-import { useAgTheme } from '../../../utils/agTheme.ts'
 import { formatDate } from '../../../utils/format.ts'
 import StaffDetailModal from './StaffDetailModal.tsx'
 import StaffInviteModal from './StaffInviteModal.tsx'
 import styles from './StaffPage.module.css'
-
-ModuleRegistry.registerModules([AllCommunityModule])
 
 export interface PendingInvite {
   invite_id: string
@@ -39,7 +35,6 @@ const roleLabel: Record<StaffMember['role'], string> = {
 type Tab = 'staff' | 'pending' | 'resigned'
 
 export default function StaffPage() {
-  const gridRef = useRef<AgGridReact>(null)
   const { user } = useAuthStore()
   const shopId = user?.shopId ?? 'shop-1'
   const { data: staffList = [], isLoading } = useStaff(shopId)
@@ -53,7 +48,6 @@ export default function StaffPage() {
   const [detailModalOpen, setDetailModalOpen] = useState(false)
   const [inviteModalOpen, setInviteModalOpen] = useState(false)
   const [selectedStaff, setSelectedStaff] = useState<StaffMember | null>(null)
-  const agTheme = useAgTheme()
 
   const activeStaff = staffList.filter((s) => !s.left_at)
   const resignedStaff = staffList.filter((s) => !!s.left_at)
@@ -187,8 +181,6 @@ export default function StaffPage() {
     },
   ]
 
-  const onGridReady = (e: GridReadyEvent) => e.api.sizeColumnsToFit()
-
   const handleApprove = (invite_id: string) => approveMut.mutate(invite_id)
   const handleReject = (invite_id: string) => rejectMut.mutate(invite_id)
   const handleResign = (user_id: string) => {
@@ -300,17 +292,7 @@ export default function StaffPage() {
       {/* 스태프 목록 */}
       {activeTab === 'staff' && (
         <>
-          <div className={`${styles.gridWrap}`}>
-            <AgGridReact
-              ref={gridRef}
-              rowData={activeStaff}
-              columnDefs={staffColDefs}
-              onGridReady={onGridReady}
-              domLayout="autoHeight"
-              theme={agTheme}
-              suppressRowClickSelection
-            />
-          </div>
+          <DataGrid rowData={activeStaff} columnDefs={staffColDefs} />
           <div className={styles.cardList}>{renderStaffCards(activeStaff)}</div>
         </>
       )}
@@ -318,16 +300,7 @@ export default function StaffPage() {
       {/* 승인 대기 */}
       {activeTab === 'pending' && (
         <>
-          <div className={`${styles.gridWrap}`}>
-            <AgGridReact
-              rowData={pendingList}
-              columnDefs={pendingColDefs}
-              onGridReady={onGridReady}
-              domLayout="autoHeight"
-              theme={agTheme}
-              suppressRowClickSelection
-            />
-          </div>
+          <DataGrid rowData={pendingList} columnDefs={pendingColDefs} />
           <div className={styles.cardList}>
             {pendingList.length === 0 ? (
               <p className={styles.empty}>승인 대기 중인 스태프가 없습니다</p>
@@ -375,16 +348,7 @@ export default function StaffPage() {
       {/* 퇴사자 */}
       {activeTab === 'resigned' && (
         <>
-          <div className={`${styles.gridWrap}`}>
-            <AgGridReact
-              rowData={resignedStaff}
-              columnDefs={resignedColDefs}
-              onGridReady={onGridReady}
-              domLayout="autoHeight"
-              theme={agTheme}
-              suppressRowClickSelection
-            />
-          </div>
+          <DataGrid rowData={resignedStaff} columnDefs={resignedColDefs} />
           <div className={styles.cardList}>
             {resignedStaff.length === 0 ? (
               <p className={styles.empty}>퇴사자가 없습니다</p>
