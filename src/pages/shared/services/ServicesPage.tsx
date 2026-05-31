@@ -1,30 +1,21 @@
-import type {
-  ColDef,
-  GridReadyEvent,
-  RowSelectedEvent,
-} from 'ag-grid-community'
-import { AllCommunityModule, ModuleRegistry } from 'ag-grid-community'
-import { AgGridReact } from 'ag-grid-react'
-import { useCallback, useRef, useState } from 'react'
+import type { ColDef } from 'ag-grid-community'
+import { useState } from 'react'
 import { MdAdd, MdDelete, MdSearch } from 'react-icons/md'
+import DataGrid from '../../../components/grid/DataGrid.tsx'
 import {
   useCreateService,
   useDeleteService,
   useServices,
   useUpdateService,
-} from '../../../features/services/api/userServices.ts'
+} from '../../../features/services/api/useServices.ts'
 import type { Service, ServiceInput } from '../../../features/services/types.ts'
 import { useAuthStore } from '../../../store/authStore.ts'
-import { useAgTheme } from '../../../utils/agTheme.ts'
 import { formatDuration, formatPrice } from '../../../utils/format.ts'
 import ServiceDeleteModal from './ServiceDeleteModal.tsx'
 import ServiceFormModal from './ServiceFormModal.tsx'
 import styles from './ServicesPage.module.css'
 
-ModuleRegistry.registerModules([AllCommunityModule])
-
 export default function ServicesPage() {
-  const gridRef = useRef<AgGridReact>(null)
   const { user } = useAuthStore()
   const shopId = user?.shopId ?? 'shop-1'
   const { data: services = [], isLoading } = useServices(shopId)
@@ -36,7 +27,6 @@ export default function ServicesPage() {
   const [deleteModalOpen, setDeleteModalOpen] = useState(false)
   const [editingService, setEditingService] = useState<Service | null>(null)
   const [deletingService, setDeletingService] = useState<Service | null>(null)
-  const agTheme = useAgTheme()
 
   const colDefs: ColDef<Service>[] = [
     { field: 'name', headerName: '서비스명', flex: 2 },
@@ -79,15 +69,6 @@ export default function ServicesPage() {
       ),
     },
   ]
-
-  const onGridReady = (e: GridReadyEvent) => {
-    e.api.sizeColumnsToFit()
-  }
-
-  const onRowSelected = useCallback((e: RowSelectedEvent<Service>) => {
-    const selected = e.api.getSelectedRows().map((r) => r.service_id)
-    setSelectedIds(selected)
-  }, [])
 
   const handleAdd = () => {
     setEditingService(null)
@@ -149,18 +130,12 @@ export default function ServicesPage() {
       </div>
 
       {/* PC: AG Grid */}
-      <div className={`${styles.gridWrap}`}>
-        <AgGridReact
-          ref={gridRef}
-          rowData={services}
-          columnDefs={colDefs}
-          onRowSelected={onRowSelected}
-          onGridReady={onGridReady}
-          domLayout="autoHeight"
-          theme={agTheme}
-          rowSelection={{ mode: 'multiRow', enableClickSelection: false }}
-        />
-      </div>
+      <DataGrid
+        rowData={services}
+        columnDefs={colDefs}
+        selectable
+        onRowSelected={(rows) => setSelectedIds(rows.map((r) => r.service_id))}
+      />
 
       {/* 모바일: 카드 */}
       <div className={styles.cardList}>
