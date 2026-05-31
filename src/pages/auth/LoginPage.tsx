@@ -5,6 +5,7 @@ import { useNavigate } from 'react-router-dom'
 import waveBg from '../../assets/login_bg_wave_gradation.png'
 import winterBg from '../../assets/login_bg_winter.jpg'
 import { useAuth } from '../../hooks/useAuth.ts'
+import { signInWithProvider } from '../../lib/cognito.ts'
 import { useAuthStore } from '../../store/authStore.ts'
 import styles from './LoginPage.module.css'
 
@@ -108,10 +109,16 @@ function LoginPage() {
             {loading ? '로그인 중...' : '로그인'}
           </button>
           <div className={styles.social}>
-            <button className={styles.socialBtn}>
+            <button
+              className={styles.socialBtn}
+              onClick={() => signInWithProvider('Google')}
+            >
               <FcGoogle size={28} />
             </button>
-            <button className={styles.socialBtn}>
+            <button
+              className={styles.socialBtn}
+              onClick={() => signInWithProvider('GitHub')}
+            >
               <FaGithub size={28} color="var(--color-gray-900)" />
             </button>
           </div>

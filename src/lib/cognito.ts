@@ -41,3 +41,19 @@ export function clearSession(): void {
   const user = userPool.getCurrentUser()
   user?.signOut()
 }
+
+const COGNITO_DOMAIN = import.meta.env.VITE_COGNITO_DOMAIN
+const REDIRECT_URI = import.meta.env.VITE_COGNITO_REDIRECT_URI
+const CLIENT_ID = import.meta.env.VITE_COGNITO_CLIENT_ID
+
+// 소셜 로그인 시작 — Cognito Hosted UI로 리다이렉트
+export function signInWithProvider(provider: 'Google' | 'GitHub') {
+  const params = new URLSearchParams({
+    client_id: CLIENT_ID,
+    response_type: 'code',
+    scope: 'email openid profile',
+    redirect_uri: REDIRECT_URI,
+    identity_provider: provider,
+  })
+  window.location.href = `${COGNITO_DOMAIN}/oauth2/authorize?${params}`
+}
