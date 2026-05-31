@@ -2,6 +2,7 @@ import type { ColDef } from 'ag-grid-community'
 import { useState } from 'react'
 import { MdAdd, MdBlock, MdDelete, MdSearch } from 'react-icons/md'
 import DataGrid from '../../../components/grid/DataGrid.tsx'
+import StatusBadge from '../../../components/ui/badge/StatusBadge.tsx'
 import {
   useCreateCustomer,
   useCustomers,
@@ -69,9 +70,10 @@ export default function CustomersPage() {
       flex: 1,
       cellRenderer: (p: { data: Customer }) =>
         p.data.unpaid_amount > 0 ? (
-          <span className={styles.badgeUnpaid}>
-            {formatPrice(p.data.unpaid_amount)}
-          </span>
+          <StatusBadge
+            label={formatPrice(p.data.unpaid_amount)}
+            variant="warning"
+          />
         ) : (
           <span>-</span>
         ),
@@ -87,9 +89,10 @@ export default function CustomersPage() {
       headerName: '상태',
       width: 100,
       cellRenderer: (p: { value: boolean }) => (
-        <span className={p.value ? styles.badgeBlacklist : styles.badgeNormal}>
-          {p.value ? '블랙리스트' : '정상'}
-        </span>
+        <StatusBadge
+          label={p.value ? '블랙리스트' : '정상'}
+          variant={p.value ? 'danger' : 'success'}
+        />
       ),
     },
     {
@@ -190,17 +193,12 @@ export default function CustomersPage() {
             <div className={styles.cardHeader}>
               <div className={styles.cardLeft}>
                 <span className={styles.cardName}>{customer.name}</span>
-                <span
-                  className={
-                    customer.is_blacklisted
-                      ? styles.badgeBlacklist
-                      : styles.badgeNormal
-                  }
-                >
-                  {customer.is_blacklisted ? '블랙리스트' : '정상'}
-                </span>
+                <StatusBadge
+                  label={customer.is_blacklisted ? '블랙리스트' : '정상'}
+                  variant={customer.is_blacklisted ? 'danger' : 'success'}
+                />
                 {customer.unpaid_amount > 0 && (
-                  <span className={styles.badgeUnpaid}>미수금</span>
+                  <StatusBadge label="미수금" variant="warning" />
                 )}
               </div>
               <div className={styles.cardBtns}>
