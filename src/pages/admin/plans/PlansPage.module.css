@@ -70,28 +70,6 @@
   color: #fff;
 }
 
-/* 상태 뱃지 */
-.badgeActive,
-.badgeInactive {
-  display: inline-flex;
-  align-items: center;
-  padding: 1px 8px;
-  border-radius: 20px;
-  font-size: 12px;
-  font-weight: 500;
-  height: 20px;
-}
-
-.badgeActive {
-  background: var(--color-success-bg);
-  color: var(--color-success);
-}
-
-.badgeInactive {
-  background: var(--color-gray-100);
-  color: var(--color-text-secondary);
-}
-
 .editBtn {
   width: 30px;
   height: 30px;

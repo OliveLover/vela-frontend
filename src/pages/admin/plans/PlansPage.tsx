@@ -2,6 +2,7 @@ import type { ColDef } from 'ag-grid-community'
 import { useState } from 'react'
 import { MdAdd, MdDelete, MdSearch } from 'react-icons/md'
 import DataGrid from '../../../components/grid/DataGrid.tsx'
+import StatusBadge from '../../../components/ui/badge/StatusBadge.tsx'
 import {
   useCreatePlan,
   useDeletePlan,
@@ -69,9 +70,10 @@ export default function PlansPage() {
       headerName: '상태',
       width: 100,
       cellRenderer: (p: { value: boolean }) => (
-        <span className={p.value ? styles.badgeActive : styles.badgeInactive}>
-          {p.value ? '활성' : '비활성'}
-        </span>
+        <StatusBadge
+          label={p.value ? '활성' : '비활성'}
+          variant={p.value ? 'success' : 'neutral'}
+        />
       ),
     },
     {
@@ -165,13 +167,10 @@ export default function PlansPage() {
             <div className={styles.cardHeader}>
               <div className={styles.cardLeft}>
                 <span className={styles.cardName}>{plan.name}</span>
-                <span
-                  className={
-                    plan.is_active ? styles.badgeActive : styles.badgeInactive
-                  }
-                >
-                  {plan.is_active ? '활성' : '비활성'}
-                </span>
+                <StatusBadge
+                  label={plan.is_active ? '활성' : '비활성'}
+                  variant={plan.is_active ? 'success' : 'neutral'}
+                />
               </div>
               <div className={styles.cardBtns}>
                 <button
