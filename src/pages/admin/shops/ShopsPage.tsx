@@ -1,84 +1,30 @@
-import type {
-  ColDef,
-  GridReadyEvent,
-  RowSelectedEvent,
-} from 'ag-grid-community'
-import { AllCommunityModule, ModuleRegistry } from 'ag-grid-community'
-import { AgGridReact } from 'ag-grid-react'
-import { useCallback, useRef, useState } from 'react'
+import type { ColDef } from 'ag-grid-community'
+import { useState } from 'react'
 import { MdDelete, MdSearch } from 'react-icons/md'
-import { useAgTheme } from '../../../utils/agTheme.ts'
+import DataGrid from '../../../components/grid/DataGrid.tsx'
+import {
+  useDeleteShop,
+  useShops,
+  useUpdateShop,
+} from '../../../features/admin/shops/api/useShops.ts'
+import type { Shop } from '../../../features/admin/shops/types.ts'
 import ShopDeleteModal from './ShopDeleteModal.tsx'
 import ShopDetailModal from './ShopDetailModal.tsx'
 import styles from './ShopsPage.module.css'
-
-ModuleRegistry.registerModules([AllCommunityModule])
-
-export interface Shop {
-  shop_id: string
-  name: string
-  is_active: boolean
-  plan_name?: string
-  // 사업자 정보
-  business_number?: string
-  business_name?: string
-  representative_name?: string
-  business_address?: string
-  business_type?: string
-  business_item?: string
-  business_cert_url?: string
-  created_at: string
-}
-
-const dummyShops: Shop[] = [
-  {
-    shop_id: '1',
-    name: '헤어샵 강남',
-    is_active: true,
-    plan_name: 'Basic',
-    business_number: '123-45-67890',
-    business_name: '헤어샵강남(주)',
-    representative_name: '김철수',
-    business_address: '서울시 강남구 테헤란로 123',
-    business_type: '서비스업',
-    business_item: '미용업',
-    created_at: '2025-01-01',
-  },
-  {
-    shop_id: '2',
-    name: '뷰티살롱',
-    is_active: true,
-    plan_name: 'Pro',
-    business_number: '234-56-78901',
-    business_name: '뷰티살롱(주)',
-    representative_name: '이영희',
-    business_address: '서울시 마포구 홍대입구로 45',
-    business_type: '서비스업',
-    business_item: '미용업',
-    created_at: '2025-02-01',
-  },
-  {
-    shop_id: '3',
-    name: '네일아트',
-    is_active: false,
-    plan_name: 'Free',
-    created_at: '2025-03-01',
-  },
-]
 
 function formatDate(date: string) {
   return new Date(date).toLocaleDateString('ko-KR')
 }
 
 export default function ShopsPage() {
-  const gridRef = useRef<AgGridReact>(null)
-  const [shops, setShops] = useState<Shop[]>(dummyShops)
+  const { data: shops = [], isLoading } = useShops()
+  const updateMut = useUpdateShop()
+  const deleteMut = useDeleteShop()
   const [selectedIds, setSelectedIds] = useState<string[]>([])
   const [detailModalOpen, setDetailModalOpen] = useState(false)
   const [deleteModalOpen, setDeleteModalOpen] = useState(false)
   const [selectedShop, setSelectedShop] = useState<Shop | null>(null)
   const [deletingShop, setDeletingShop] = useState<Shop | null>(null)
-  const agTheme = useAgTheme()
 
   const colDefs: ColDef<Shop>[] = [
     { field: 'name', headerName: '매장명', flex: 2 },
@@ -122,15 +68,6 @@ export default function ShopsPage() {
     },
   ]
 
-  const onGridReady = (e: GridReadyEvent) => {
-    e.api.sizeColumnsToFit()
-  }
-
-  const onRowSelected = useCallback((e: RowSelectedEvent<Shop>) => {
-    const selected = e.api.getSelectedRows().map((r) => r.shop_id)
-    setSelectedIds(selected)
-  }, [])
-
   const handleBatchDelete = () => {
     setDeletingShop(null)
     setDeleteModalOpen(true)
@@ -142,25 +79,25 @@ export default function ShopsPage() {
   }
 
   const handleSave = (data: Partial<Shop>) => {
-    setShops((prev) =>
-      prev.map((b) =>
-        b.shop_id === selectedShop?.shop_id ? { ...b, ...data } : b
-      )
-    )
+    if (selectedShop) {
+      updateMut.mutate({ id: selectedShop.shop_id, patch: data })
+    }
     setDetailModalOpen(false)
   }
 
   const handleDeleteConfirm = () => {
     if (deletingShop) {
-      setShops((prev) => prev.filter((b) => b.shop_id !== deletingShop.shop_id))
+      deleteMut.mutate(deletingShop.shop_id)
     } else {
-      setShops((prev) => prev.filter((b) => !selectedIds.includes(b.shop_id)))
+      selectedIds.forEach((id) => deleteMut.mutate(id))
       setSelectedIds([])
     }
     setDeleteModalOpen(false)
   }
 
   const deleteCount = deletingShop ? 1 : selectedIds.length
+
+  if (isLoading) return <div className={styles.page}>불러오는 중...</div>
 
   return (
     <div className={styles.page}>
@@ -180,18 +117,12 @@ export default function ShopsPage() {
       </div>
 
       {/* PC: AG Grid */}
-      <div className={`${styles.gridWrap}`}>
-        <AgGridReact
-          ref={gridRef}
-          rowData={shops}
-          columnDefs={colDefs}
-          onRowSelected={onRowSelected}
-          onGridReady={onGridReady}
-          domLayout="autoHeight"
-          theme={agTheme}
-          rowSelection={{ mode: 'multiRow', enableClickSelection: false }}
-        />
-      </div>
+      <DataGrid
+        rowData={shops}
+        columnDefs={colDefs}
+        selectable
+        onRowSelected={(rows) => setSelectedIds(rows.map((r) => r.shop_id))}
+      />
 
       {/* 모바일: 카드 */}
       <div className={styles.cardList}>

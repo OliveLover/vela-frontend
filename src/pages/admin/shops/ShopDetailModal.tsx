@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import Modal from '../../../components/ui/modal/Modal.tsx'
+import type { Shop } from '../../../features/admin/shops/types.ts'
 import styles from './ShopDetailModal.module.css'
-import type { Shop } from './ShopsPage.tsx'
 
 interface ShopDetailModalProps {
   isOpen: boolean
