@@ -1,0 +1,157 @@
+.container {
+  position: relative;
+  min-height: 100vh;
+  background: linear-gradient(180deg, #0a0815 0%, #16122e 100%);
+  overflow: hidden;
+}
+
+.bg {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.console {
+  position: relative;
+  z-index: 1;
+  min-height: 100vh;
+  max-width: 480px;
+  margin: 0 auto;
+  padding: 32px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center; /* 세로 중앙 */
+  align-items: flex-start; /* 텍스트는 왼쪽 정렬 유지 */
+  gap: 14px;
+  font-family: 'SFMono-Regular', Consolas, monospace;
+}
+
+.welcome {
+  font-size: var(--font-base);
+  color: rgba(255, 255, 255, 0.6);
+  margin: 0;
+}
+
+.answered {
+  font-size: var(--font-base);
+  color: #c7d2fe; /* 연보라 - 입력 완료된 답 */
+  margin: 0;
+}
+
+.question {
+  font-size: var(--font-lg);
+  font-weight: 500;
+  color: #ffffff;
+  margin: 8px 0 0;
+  min-height: 28px;
+  white-space: pre-line; /* ← \n을 줄바꿈으로 */
+}
+
+.cursor {
+  display: inline-block;
+  width: 2px;
+  height: 1em;
+  background: #c7d2fe;
+  margin-left: 2px;
+  vertical-align: text-bottom;
+  animation: blink 1s step-end infinite;
+}
+
+@keyframes blink {
+  50% {
+    opacity: 0;
+  }
+}
+
+.input {
+  margin-top: 8px;
+  border: none; /* 밑줄 제거 */
+  background: transparent;
+  font-size: var(--font-lg);
+  color: #ffffff;
+  font-family: inherit;
+  width: 100%;
+  caret-color: #c7d2fe; /* 깜빡이는 커서 색 (연보라) */
+}
+.input:focus {
+  outline: none;
+}
+.input::placeholder {
+  color: rgba(255, 255, 255, 0.35);
+}
+
+.error {
+  font-size: var(--font-md);
+  color: var(--color-danger);
+  margin: 0;
+}
+
+.next {
+  align-self: flex-start;
+  margin-top: 8px;
+  padding: 8px 16px;
+  border: 1px solid #c7d2fe;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: #c7d2fe;
+  font-size: var(--font-base);
+  font-weight: 500;
+  font-family: inherit;
+  cursor: pointer;
+  transition:
+    background 0.15s,
+    color 0.15s;
+}
+.next:hover {
+  background: #c7d2fe;
+  color: #1a1633;
+}
+.next:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.inputRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+}
+.inputMarker {
+  color: #c7d2fe;
+  font-size: var(--font-lg);
+  flex-shrink: 0;
+}
+.inputRow .input {
+  margin-top: 0; /* row 안에선 여백 제거 */
+}
+
+/* 작은 화면 높이 */
+@media (max-height: 700px) {
+  .console {
+    justify-content: flex-start;
+    padding-top: 48px;
+  }
+}
+
+/* 모바일: 320~400px */
+@media (max-width: 400px) {
+  .console {
+    padding: 24px 20px;
+    max-width: 100%;
+  }
+  .welcome,
+  .answered {
+    font-size: var(--font-md);
+  }
+  .question {
+    font-size: var(--font-base);
+  }
+  .input {
+    font-size: var(--font-base);
+  }
+  /* 작은 화면에선 별자리 더 작게/은은하게 */
+  .bg {
+    opacity: 0.7;
+  }
+}
