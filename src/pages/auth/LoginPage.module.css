@@ -138,6 +138,27 @@
   border-color: var(--color-primary-500);
 }
 
+.naverBtn {
+  background: #03c75a;
+  border-color: #03c75a;
+}
+
+.naverBtn:hover {
+  background: #02b350;
+  border-color: #02b350;
+}
+
+.kakaoBtn {
+  background: #fee500;
+  border-color: #fee500;
+}
+
+.kakaoText {
+  font-weight: 700;
+  font-size: 22px;
+  color: #191919;
+}
+
 .links {
   display: flex;
   flex-direction: column;
