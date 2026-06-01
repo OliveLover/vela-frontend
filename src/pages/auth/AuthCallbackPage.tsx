@@ -11,6 +11,7 @@ interface IdTokenPayload {
   sub: string
   email: string
   name?: string
+  picture?: string
   'custom:role'?: Role
   'custom:brandId'?: string
   'custom:shopId'?: string
@@ -96,6 +97,7 @@ export default function AuthCallbackPage() {
           role,
           brandId: payload['custom:brandId'],
           shopId: payload['custom:shopId'],
+          picture: payload.picture,
         })
 
         if (role === 'SUPER_ADMIN')

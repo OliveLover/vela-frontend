@@ -267,7 +267,13 @@ function Sidebar({ drawerOpen, onDrawerChange }: SidebarProps) {
 
           <div className={styles.userInfo} onClick={handleSignOut}>
             <div className={styles.avatar}>
-              {user?.name?.charAt(0).toUpperCase() ?? 'U'}
+              {user?.picture ? (
+                <img src={user.picture} className={styles.avatarImg} alt="" />
+              ) : (
+                <span className={styles.avatarInitial}>
+                  {user?.name?.charAt(0).toUpperCase() ?? 'U'}
+                </span>
+              )}
             </div>
             {sidebarOpen && (
               <div className={styles.userDetail}>

@@ -23,6 +23,7 @@ export const useAuth = () => {
             role: payload['custom:role'],
             brandId: payload['custom:brandId'],
             shopId: payload['custom:shopId'],
+            picture: payload.picture,
           })
           resolve()
         },

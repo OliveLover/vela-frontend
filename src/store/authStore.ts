@@ -8,6 +8,7 @@ interface User {
   role: Role
   brandId?: string
   shopId?: string
+  picture?: string
 }
 
 interface AuthStore {

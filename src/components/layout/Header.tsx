@@ -1,12 +1,12 @@
-import { useNavigate, useLocation } from 'react-router-dom'
-import { useUIStore } from '../../store/uiStore.ts'
-import { useAuthStore } from '../../store/authStore.ts'
-import { toast } from '../../store/toastStore.ts'
 import { IoNotificationsOutline } from 'react-icons/io5'
 import { RiPushpin2Fill, RiPushpinLine } from 'react-icons/ri'
-import styles from './Header.module.css'
+import { useLocation, useNavigate } from 'react-router-dom'
+import { useAuthStore } from '../../store/authStore.ts'
+import { toast } from '../../store/toastStore.ts'
+import { useUIStore } from '../../store/uiStore.ts'
 import { roleLabel } from '../../utils/roleLabel.ts'
 import { routeLabels } from '../../utils/routeLabels.ts'
+import styles from './Header.module.css'
 
 function Header() {
   const navigate = useNavigate()
@@ -73,7 +73,13 @@ function Header() {
         </button>
 
         {/* 유저 */}
-        <div className={styles.avatar}>{user?.name?.charAt(0) ?? 'U'}</div>
+        <div className={styles.avatar}>
+          {user?.picture ? (
+            <img src={user.picture} className={styles.avatarImg} alt="" />
+          ) : (
+            (user?.name?.charAt(0) ?? 'U')
+          )}
+        </div>
         <div className={styles.userInfo}>
           <span className={styles.userName}>{user?.name ?? user?.email}</span>
           <span className={styles.userRole}>
