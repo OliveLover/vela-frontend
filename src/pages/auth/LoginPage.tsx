@@ -136,7 +136,7 @@ function LoginPage() {
               className={`${styles.socialBtn} ${styles.kakaoBtn}`}
               onClick={() => signInWithProvider('Kakao')}
             >
-              <RiKakaoTalkFill size={37} />
+              <RiKakaoTalkFill size={37} color="#191919" />
             </button>
           </div>
           <div className={styles.links}>
