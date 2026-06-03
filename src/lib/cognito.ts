@@ -1,7 +1,4 @@
-import {
-  CognitoUserPool,
-  type CognitoUserSession,
-} from 'amazon-cognito-identity-js'
+import { CognitoUserPool } from 'amazon-cognito-identity-js'
 
 const userPool = new CognitoUserPool({
   UserPoolId: import.meta.env.VITE_COGNITO_USER_POOL_ID,
@@ -10,74 +7,102 @@ const userPool = new CognitoUserPool({
 
 export default userPool
 
-export function getSession(): Promise<CognitoUserSession | null> {
-  return new Promise((resolve, reject) => {
-    const user = userPool.getCurrentUser()
-    if (!user) {
-      resolve(null)
-      return
-    }
-    user.getSession((err: Error | null, session: CognitoUserSession | null) => {
-      if (err) reject(err)
-      else resolve(session)
-    })
-  })
+const SOCIAL_TOKEN_KEY = 'vela-social-tokens'
+
+interface SocialTokens {
+  idToken: string
+  accessToken: string
+  refreshToken: string
 }
 
+// --- 1. 소셜 토큰 관리 ---
+export function setSocialTokens(tokens: SocialTokens) {
+  localStorage.setItem(SOCIAL_TOKEN_KEY, JSON.stringify(tokens))
+}
+
+export function getSocialTokens(): SocialTokens | null {
+  const data = localStorage.getItem(SOCIAL_TOKEN_KEY)
+  return data ? (JSON.parse(data) as SocialTokens) : null
+}
+
+export function clearSocialTokens() {
+  localStorage.removeItem(SOCIAL_TOKEN_KEY)
+}
+
+// --- 2. 통합 토큰/세션 로직 ---
+// 백엔드(AuthMiddleware)는 idToken의 claims(email/name/sub)를 읽으므로
+// accessToken이 아니라 idToken을 보낸다.
 export async function getAccessToken(): Promise<string | null> {
-  const session = await getSession()
-  if (session && session.isValid()) {
-    return session.getIdToken().getJwtToken()
+  // A. 일반 로그인 (Cognito SDK) 우선 확인
+  const user = userPool.getCurrentUser()
+  if (user) {
+    return new Promise((resolve) => {
+      user.getSession((err: Error | null, session: any) => {
+        if (err || !session || !session.isValid()) {
+          // 일반 세션이 유효하지 않으면 소셜 idToken
+          resolve(getSocialTokens()?.idToken || null)
+        } else {
+          resolve(session.getIdToken().getJwtToken())
+        }
+      })
+    })
   }
-  return getSocialToken() // 이메일 세션 없으면 소셜 토큰
+
+  // B. 일반 세션이 없으면 소셜 idToken
+  return getSocialTokens()?.idToken || null
 }
 
 export async function refreshSession(): Promise<void> {
-  const session = await getSession()
-  if (!session || !session.isValid()) {
-    throw new Error('세션 갱신 실패')
+  const socialTokens = getSocialTokens()
+
+  // 소셜 로그인인 경우 — refresh_token으로 새 토큰 발급
+  if (socialTokens?.refreshToken) {
+    const res = await fetch(
+      `${import.meta.env.VITE_COGNITO_DOMAIN}/oauth2/token`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: new URLSearchParams({
+          grant_type: 'refresh_token',
+          client_id: import.meta.env.VITE_COGNITO_CLIENT_ID,
+          refresh_token: socialTokens.refreshToken,
+        }),
+      }
+    )
+    if (!res.ok) throw new Error('소셜 세션 갱신 실패')
+    const data = await res.json()
+    setSocialTokens({
+      idToken: data.id_token,
+      accessToken: data.access_token,
+      // refresh_token은 재발급 시 응답에 없을 수 있어 기존 것 유지
+      refreshToken: data.refresh_token || socialTokens.refreshToken,
+    })
+    return
   }
+
+  // 일반 로그인은 SDK가 getSession 시 자동 갱신하므로 별도 처리 불필요
+  throw new Error('갱신할 세션이 없습니다.')
 }
 
 export function clearSession(): void {
-  const user = userPool.getCurrentUser()
-  user?.signOut()
+  userPool.getCurrentUser()?.signOut()
+  clearSocialTokens()
 }
 
-const COGNITO_DOMAIN = import.meta.env.VITE_COGNITO_DOMAIN
-const REDIRECT_URI = import.meta.env.VITE_COGNITO_REDIRECT_URI
-const CLIENT_ID = import.meta.env.VITE_COGNITO_CLIENT_ID
-
-// 소셜 로그인 시작 — Cognito Hosted UI로 리다이렉트
+// --- 3. 소셜 로그인 시작 (Hosted UI 리다이렉트) ---
 export function signInWithProvider(
   provider: 'Google' | 'Apple' | 'Naver' | 'Kakao'
 ) {
-  // CSRF(Cross Sige Requres Forgery) 공격방지
   const state = Math.random().toString(36).substring(7)
-
-  // 2. [추가] 브라우저 세션에 저장 (이게 있어야 나중에 AuthCallbackPage에서 비교 가능)
   sessionStorage.setItem('oauth_state', state)
 
   const params = new URLSearchParams({
-    client_id: CLIENT_ID,
+    client_id: import.meta.env.VITE_COGNITO_CLIENT_ID,
     response_type: 'code',
     scope: 'email openid profile',
-    redirect_uri: REDIRECT_URI,
+    redirect_uri: import.meta.env.VITE_COGNITO_REDIRECT_URI,
     identity_provider: provider,
-    state: state,
+    state,
   })
-  window.location.href = `${COGNITO_DOMAIN}/oauth2/authorize?${params.toString()}`
-}
-
-const SOCIAL_TOKEN_KEY = 'vela-social-token'
-export function setSocialToken(idToken: string) {
-  localStorage.setItem(SOCIAL_TOKEN_KEY, idToken)
-}
-
-export function getSocialToken(): string | null {
-  return localStorage.getItem(SOCIAL_TOKEN_KEY)
-}
-
-export function clearSocialToken() {
-  localStorage.removeItem(SOCIAL_TOKEN_KEY)
+  window.location.href = `${import.meta.env.VITE_COGNITO_DOMAIN}/oauth2/authorize?${params.toString()}`
 }

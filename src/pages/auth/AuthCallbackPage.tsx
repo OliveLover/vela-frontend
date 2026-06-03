@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import apiClient from '../../api/client.ts'
-import { setSocialToken } from '../../lib/cognito.ts'
+import { setSocialTokens } from '../../lib/cognito.ts'
 import { useAuthStore } from '../../store/authStore.ts'
 import type { Role } from '../../types/auth.ts'
 
@@ -71,7 +71,11 @@ export default function AuthCallbackPage() {
 
         const data = await res.json()
         // 소셜 토큰 저장 → 이후 apiClient가 자동으로 헤더에 첨부
-        setSocialToken(data.id_token)
+        setSocialTokens({
+          idToken: data.id_token,
+          accessToken: data.access_token,
+          refreshToken: data.refresh_token, // 이 녀석이 있어야 나중에 갱신이 가능합니다!
+        })
 
         // 백엔드에 유저 조회/생성 요청
         const result = await apiClient.post('/auth/social')
