@@ -59,7 +59,7 @@ export function signInWithProvider(
     redirect_uri: REDIRECT_URI,
     identity_provider: provider,
   })
-  window.location.href = `${COGNITO_DOMAIN}/oauth2/authorize?${params}`
+  window.location.href = `${COGNITO_DOMAIN}/oauth2/authorize?${params.toString()}`
 }
 
 const SOCIAL_TOKEN_KEY = 'vela-social-token'
