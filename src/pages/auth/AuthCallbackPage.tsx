@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
+import apiClient from '../../api/client.ts'
+import { setSocialToken } from '../../lib/cognito.ts'
 import { useAuthStore } from '../../store/authStore.ts'
 import type { Role } from '../../types/auth.ts'
 
@@ -7,27 +9,13 @@ const COGNITO_DOMAIN = import.meta.env.VITE_COGNITO_DOMAIN
 const CLIENT_ID = import.meta.env.VITE_COGNITO_CLIENT_ID
 const REDIRECT_URI = import.meta.env.VITE_COGNITO_REDIRECT_URI
 
-interface IdTokenPayload {
-  sub: string
+interface SocialUser {
+  id: string
   email: string
-  name?: string
-  picture?: string
-  'custom:role'?: Role
-  'custom:brandId'?: string
-  'custom:shopId'?: string
-}
-
-// JWT 디코드 (payload만, 검증은 안 함 — 서명 검증은 백엔드에서)
-function decodeJwt(token: string): IdTokenPayload {
-  const base64Url = token.split('.')[1]
-  const base64 = base64Url.replace(/-/g, '+').replace(/_/g, '/')
-  const json = decodeURIComponent(
-    atob(base64)
-      .split('')
-      .map((c) => '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2))
-      .join('')
-  )
-  return JSON.parse(json)
+  name: string
+  role: Role
+  provider: string
+  is_new: boolean
 }
 
 export default function AuthCallbackPage() {
@@ -71,38 +59,33 @@ export default function AuthCallbackPage() {
         }
 
         const data = await res.json()
-        const payload = decodeJwt(data.id_token)
+        // 소셜 토큰 저장 → 이후 apiClient가 자동으로 헤더에 첨부
+        setSocialToken(data.id_token)
 
-        // custom:role 유무로 신규/기존 분기
-        const role = payload['custom:role']
+        // 백엔드에 유저 조회/생성 요청
+        const result = await apiClient.post('/auth/social')
+        const user = result.data.data as SocialUser
 
-        if (!role) {
-          // 소셜 신규 유저 → 회원가입 페이지로 (email/name 넘김)
+        if (user.is_new) {
+          // 신규 유저 → 추가정보 입력 페이지
           navigate('/signup/social', {
             replace: true,
-            state: {
-              email: payload.email,
-              name: payload.name ?? '',
-              sub: payload.sub,
-            },
+            state: { email: user.email, name: user.name },
           })
           return
         }
 
         // 기존 유저 → 로그인 완료
         setAuth({
-          userId: payload.sub,
-          email: payload.email,
-          name: payload.name ?? '',
-          role,
-          brandId: payload['custom:brandId'],
-          shopId: payload['custom:shopId'],
-          picture: payload.picture,
+          userId: user.id,
+          email: user.email,
+          name: user.name,
+          role: user.role,
         })
 
-        if (role === 'SUPER_ADMIN')
+        if (user.role === 'SUPER_ADMIN')
           navigate('/admin/dashboard', { replace: true })
-        else if (role === 'OWNER')
+        else if (user.role === 'OWNER')
           navigate('/owner/dashboard', { replace: true })
         else navigate('/shop/dashboard', { replace: true })
       } catch (err) {

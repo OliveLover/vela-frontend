@@ -26,8 +26,10 @@ export function getSession(): Promise<CognitoUserSession | null> {
 
 export async function getAccessToken(): Promise<string | null> {
   const session = await getSession()
-  if (!session || !session.isValid()) return null
-  return session.getIdToken().getJwtToken()
+  if (session && session.isValid()) {
+    return session.getIdToken().getJwtToken()
+  }
+  return getSocialToken() // 이메일 세션 없으면 소셜 토큰
 }
 
 export async function refreshSession(): Promise<void> {
@@ -58,4 +60,17 @@ export function signInWithProvider(
     identity_provider: provider,
   })
   window.location.href = `${COGNITO_DOMAIN}/oauth2/authorize?${params}`
+}
+
+const SOCIAL_TOKEN_KEY = 'vela-social-token'
+export function setSocialToken(idToken: string) {
+  localStorage.setItem(SOCIAL_TOKEN_KEY, idToken)
+}
+
+export function getSocialToken(): string | null {
+  return localStorage.getItem(SOCIAL_TOKEN_KEY)
+}
+
+export function clearSocialToken() {
+  localStorage.removeItem(SOCIAL_TOKEN_KEY)
 }

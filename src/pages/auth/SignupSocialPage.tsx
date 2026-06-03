@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
+import apiClient from '../../api/client.ts'
 import { useTypewriter } from '../../hooks/useTypewriter.ts'
+import { useAuthStore } from '../../store/authStore.ts'
 import styles from './SignupSocialPage.module.css'
 import VelaConstellation from './VelaConstellation.tsx'
 
@@ -62,6 +64,7 @@ export default function SignupSocialPage() {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
   const [connected, setConnected] = useState(false) // 가입 후 별자리 선 연결
+  const { setAuth } = useAuthStore()
 
   useEffect(() => {
     if (step === 0 && state?.name) {
@@ -135,29 +138,34 @@ export default function SignupSocialPage() {
     try {
       setLoading(true)
       setError('')
-      setConnected(true) // 흩어진 별들을 선으로 잇기 시작
+      setConnected(true)
 
-      // TODO: 백엔드 가입 API 연결
-      //   1. Cognito custom:role = OWNER, custom:shopId 세팅 (Admin API)
-      //   2. PostgreSQL(Neon)에 shop + owner 레코드 생성
-      //   3. 갱신된 토큰 반환 (custom:role 포함)
-      console.log('가입 요청:', {
-        sub: state.sub,
-        email: state.email,
+      const result = await apiClient.post('/auth/signup', {
         name: form.name,
         phone: form.phone,
-        shopName: form.shopName,
-        role: 'OWNER',
+        shop_name: form.shopName,
       })
 
-      // 별자리 이어지는 애니메이션을 잠깐 보여준 뒤 진행
+      const { user, shop } = result.data.data // SignupResponse
+
+      // 가입 완료 → 바로 로그인 상태로
+      setAuth({
+        userId: user.id,
+        email: user.email,
+        name: user.name,
+        role: user.role,
+        shopId: shop.id, // 매장 id
+      })
+
+      // 별자리 애니메이션 잠깐 보여준 뒤 대시보드로
       setTimeout(() => {
-        alert('가입 폼 작동 확인! (백엔드 연결은 추후)')
+        if (user.role === 'OWNER')
+          navigate('/owner/dashboard', { replace: true })
+        else navigate('/shop/dashboard', { replace: true })
       }, 1600)
     } catch (err) {
-      setError(
-        err instanceof Error ? err.message : '가입 처리 중 오류가 발생했습니다.'
-      )
+      const apiErr = err as { message?: string }
+      setError(apiErr.message ?? '가입 처리 중 오류가 발생했습니다.')
       setConnected(false)
     } finally {
       setLoading(false)
