@@ -1,4 +1,5 @@
 import { create } from 'zustand'
+import { persist } from 'zustand/middleware'
 import type { Role } from '../types/auth.ts'
 
 interface User {
@@ -17,13 +18,20 @@ interface AuthStore {
   clearAuth: () => void
 }
 
-export const useAuthStore = create<AuthStore>((set) => ({
-  user: null,
-  isAuthenticated: false,
-  setAuth: (user) => {
-    set({ user, isAuthenticated: true })
-  },
-  clearAuth: () => {
-    set({ user: null, isAuthenticated: false })
-  },
-}))
+export const useAuthStore = create<AuthStore>()(
+  persist(
+    (set) => ({
+      user: null,
+      isAuthenticated: false,
+      setAuth: (user) => {
+        set({ user, isAuthenticated: true })
+      },
+      clearAuth: () => {
+        set({ user: null, isAuthenticated: false })
+      },
+    }),
+    {
+      name: 'vela-auth', // localStorage 키
+    }
+  )
+)

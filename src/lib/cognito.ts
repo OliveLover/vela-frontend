@@ -11,7 +11,6 @@ const SOCIAL_TOKEN_KEY = 'vela-social-tokens'
 
 interface SocialTokens {
   idToken: string
-  accessToken: string
   refreshToken: string
 }
 
@@ -30,8 +29,7 @@ export function clearSocialTokens() {
 }
 
 // --- 2. 통합 토큰/세션 로직 ---
-// 백엔드(AuthMiddleware)는 idToken의 claims(email/name/sub)를 읽으므로
-// accessToken이 아니라 idToken을 보낸다.
+// 백엔드(AuthMiddleware)는 idToken의 claims(email/name/sub)를 읽으므로 idToken을 보낸다.
 export async function getAccessToken(): Promise<string | null> {
   // A. 일반 로그인 (Cognito SDK) 우선 확인
   const user = userPool.getCurrentUser()
@@ -39,7 +37,6 @@ export async function getAccessToken(): Promise<string | null> {
     return new Promise((resolve) => {
       user.getSession((err: Error | null, session: any) => {
         if (err || !session || !session.isValid()) {
-          // 일반 세션이 유효하지 않으면 소셜 idToken
           resolve(getSocialTokens()?.idToken || null)
         } else {
           resolve(session.getIdToken().getJwtToken())
@@ -55,7 +52,7 @@ export async function getAccessToken(): Promise<string | null> {
 export async function refreshSession(): Promise<void> {
   const socialTokens = getSocialTokens()
 
-  // 소셜 로그인인 경우 — refresh_token으로 새 토큰 발급
+  // 소셜 로그인 — refresh_token으로 새 토큰 발급
   if (socialTokens?.refreshToken) {
     const res = await fetch(
       `${import.meta.env.VITE_COGNITO_DOMAIN}/oauth2/token`,
@@ -73,14 +70,13 @@ export async function refreshSession(): Promise<void> {
     const data = await res.json()
     setSocialTokens({
       idToken: data.id_token,
-      accessToken: data.access_token,
       // refresh_token은 재발급 시 응답에 없을 수 있어 기존 것 유지
       refreshToken: data.refresh_token || socialTokens.refreshToken,
     })
     return
   }
 
-  // 일반 로그인은 SDK가 getSession 시 자동 갱신하므로 별도 처리 불필요
+  // 일반 로그인은 SDK가 getSession 시 자동 갱신
   throw new Error('갱신할 세션이 없습니다.')
 }
 

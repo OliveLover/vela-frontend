@@ -1,5 +1,5 @@
 import { AuthenticationDetails, CognitoUser } from 'amazon-cognito-identity-js'
-import userPool from '../lib/cognito.ts'
+import userPool, { clearSession } from '../lib/cognito.ts'
 import { useAuthStore } from '../store/authStore.ts'
 
 export const useAuth = () => {
@@ -33,10 +33,8 @@ export const useAuth = () => {
   }
 
   const signOut = () => {
-    const user = userPool.getCurrentUser()
-    if (user) user.signOut()
-    clearAuth()
+    clearSession() // cognito 세션 + 소셜 토큰 둘 다 지움
+    clearAuth() // authStore(vela-auth) 지움
   }
-
   return { signIn, signOut }
 }

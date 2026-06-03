@@ -31,16 +31,14 @@ export default function AuthCallbackPage() {
     const params = new URLSearchParams(window.location.search)
     const code = params.get('code')
     const errorParam = params.get('error')
-    const stateFromUrl = params.get('state') // URL에서 state를 꺼냄
-    const savedState = sessionStorage.getItem('oauth_state') // 브라우저에 저장해둔 state를 꺼냄
+    const stateFromUrl = params.get('state')
+    const savedState = sessionStorage.getItem('oauth_state')
 
-    // 1. 보안 검증: state가 일치하는지 확인
+    // CSRF 검증: state 일치 확인
     if (!stateFromUrl || stateFromUrl !== savedState) {
       setError('인증 정보가 일치하지 않습니다. (CSRF 의심)')
       return
     }
-
-    // 2. 검증 통과 후 sessionStorage 삭제 (보안상 1회용)
     sessionStorage.removeItem('oauth_state')
 
     if (errorParam) {
@@ -70,11 +68,10 @@ export default function AuthCallbackPage() {
         }
 
         const data = await res.json()
-        // 소셜 토큰 저장 → 이후 apiClient가 자동으로 헤더에 첨부
+        // 백엔드 인증용 idToken + 갱신용 refreshToken만 저장 (accessToken 미사용)
         setSocialTokens({
           idToken: data.id_token,
-          accessToken: data.access_token,
-          refreshToken: data.refresh_token, // 이 녀석이 있어야 나중에 갱신이 가능합니다!
+          refreshToken: data.refresh_token,
         })
 
         // 백엔드에 유저 조회/생성 요청
