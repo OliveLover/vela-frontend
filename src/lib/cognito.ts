@@ -52,12 +52,19 @@ const CLIENT_ID = import.meta.env.VITE_COGNITO_CLIENT_ID
 export function signInWithProvider(
   provider: 'Google' | 'Apple' | 'Naver' | 'Kakao'
 ) {
+  // CSRF(Cross Sige Requres Forgery) 공격방지
+  const state = Math.random().toString(36).substring(7)
+
+  // 2. [추가] 브라우저 세션에 저장 (이게 있어야 나중에 AuthCallbackPage에서 비교 가능)
+  sessionStorage.setItem('oauth_state', state)
+
   const params = new URLSearchParams({
     client_id: CLIENT_ID,
     response_type: 'code',
     scope: 'email openid profile',
     redirect_uri: REDIRECT_URI,
     identity_provider: provider,
+    state: state,
   })
   window.location.href = `${COGNITO_DOMAIN}/oauth2/authorize?${params.toString()}`
 }

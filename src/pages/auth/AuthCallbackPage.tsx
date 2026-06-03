@@ -31,6 +31,17 @@ export default function AuthCallbackPage() {
     const params = new URLSearchParams(window.location.search)
     const code = params.get('code')
     const errorParam = params.get('error')
+    const stateFromUrl = params.get('state') // URL에서 state를 꺼냄
+    const savedState = sessionStorage.getItem('oauth_state') // 브라우저에 저장해둔 state를 꺼냄
+
+    // 1. 보안 검증: state가 일치하는지 확인
+    if (!stateFromUrl || stateFromUrl !== savedState) {
+      setError('인증 정보가 일치하지 않습니다. (CSRF 의심)')
+      return
+    }
+
+    // 2. 검증 통과 후 sessionStorage 삭제 (보안상 1회용)
+    sessionStorage.removeItem('oauth_state')
 
     if (errorParam) {
       setError(`로그인 실패: ${errorParam}`)
