@@ -68,7 +68,7 @@ export default function PlanFilterPanel({
     return () => document.removeEventListener('mousedown', handler)
   }, [isOpen, onClose])
 
-  // ESC → 닫기
+  // ESC / Enter → 닫기
   useEffect(() => {
     if (!isOpen) return
     const handler = (e: KeyboardEvent) => {
@@ -78,7 +78,7 @@ export default function PlanFilterPanel({
     return () => document.removeEventListener('keydown', handler)
   }, [isOpen, onClose])
 
-  // 드래그 (PC만, 5px 임계값으로 클릭과 구분)
+  // 드래그 (PC만, 5px 임계값)
   const handleMouseDown = (e: React.MouseEvent<HTMLDivElement>) => {
     if ((e.target as Element).closest('button')) return
     if (window.innerWidth <= 1279) return

@@ -225,6 +225,22 @@
   color: var(--color-text-primary);
 }
 
+/* ─── 모바일 하단 고정 페이지네이션 바 ────────── */
+.mobilePaginationBar {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 8px 16px;
+  padding-bottom: calc(8px + env(safe-area-inset-bottom));
+  background: var(--color-bg);
+  border-top: 0.5px solid var(--color-border);
+  z-index: 50;
+}
+
 /* ─── 모바일 FAB ──────────────────────────────── */
 .fab {
   position: fixed;
@@ -252,18 +268,254 @@
   transform: scale(1.05);
 }
 
+/* ─── 모바일 인라인 필터 ──────────────────────── */
+.mobileFilter {
+  display: none;
+  flex-direction: column;
+  align-items: center;
+}
+
+.mobileFilterPanel {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 16px;
+  height: 50px;
+  background: var(--color-bg);
+  border: 0.5px solid var(--color-border);
+  border-radius: 16px;
+  transition: border-radius 0.18s ease;
+}
+
+.mobileFilterPanelOpen {
+  border-bottom-left-radius: 0;
+  border-bottom-right-radius: 0;
+}
+
+.mobileFilterPanelActive {
+  border-color: var(--color-primary);
+}
+
+.mobileFilterIcon {
+  color: var(--color-text-secondary);
+  flex-shrink: 0;
+}
+
+.mobileFilterInput {
+  flex: 1;
+  border: none;
+  outline: none;
+  font-size: 16px;
+  background: transparent;
+  color: var(--color-text-primary);
+}
+
+.mobileFilterInput::placeholder {
+  color: var(--color-text-secondary);
+}
+
+.mobileFilterDivider {
+  width: 1px;
+  height: 18px;
+  background: var(--color-border);
+  flex-shrink: 0;
+}
+
+/* ─── 필터 초기화 버튼 ───────────────────────── */
+.mobileResetBtn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 24px;
+  height: 24px;
+  border: none;
+  border-radius: 50%;
+  background: var(--color-bg-secondary);
+  color: var(--color-text-secondary);
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s;
+}
+
+.mobileResetBtn:hover {
+  background: var(--color-danger-bg);
+  color: var(--color-danger);
+}
+
+/* ─── 패널 오른쪽 끝 토글 버튼 ──────────────── */
+.mobileExpandToggle {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 100%;
+  flex-shrink: 0;
+  border: none;
+  background: transparent;
+  color: var(--color-text-secondary);
+  cursor: pointer;
+  padding: 0;
+  border-radius: 0 16px 16px 0;
+  transition:
+    background 0.15s,
+    color 0.15s;
+}
+
+
+.mobileExpandToggleActive {
+  color: var(--color-primary);
+  position: relative;
+  overflow: visible;
+}
+
+.mobileExpandToggleActive::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%) scale(0.5);
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--color-primary);
+  opacity: 0;
+  animation: filterPing 2s cubic-bezier(0, 0, 0.2, 1) infinite;
+}
+
+@keyframes filterPing {
+  0% {
+    transform: translate(-50%, -50%) scale(0.5);
+    opacity: 0.45;
+  }
+  80%, 100% {
+    transform: translate(-50%, -50%) scale(1.8);
+    opacity: 0;
+  }
+}
+
+.mobileExpandIcon {
+  transition: transform 0.2s ease;
+}
+
+.mobileExpandIconOpen {
+  transform: rotate(180deg);
+}
+
+/* ─── 추가 조건 영역 ─────────────────────────── */
+.mobileExpandSection {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  z-index: 1;
+  opacity: 0;
+  transform: translateY(-10px);
+  pointer-events: none;
+  transition:
+    opacity 0.22s ease,
+    transform 0.22s cubic-bezier(0.34, 1.1, 0.64, 1);
+}
+
+.mobileExpandSectionOpen {
+  opacity: 1;
+  transform: translateY(0);
+  pointer-events: auto;
+}
+
+.mobileExpandInner {
+  background: var(--color-bg);
+  border: 0.5px solid var(--color-border);
+  border-top: none;
+  border-radius: 0 0 16px 16px;
+  padding: 14px 16px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+}
+
+.mobileExpandRow {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.mobileExpandLabel {
+  font-size: 13px;
+  color: var(--color-text-secondary);
+  white-space: nowrap;
+  flex-shrink: 0;
+  min-width: 28px;
+}
+
+.mobileStatusChips {
+  display: flex;
+  gap: 8px;
+  flex: 1;
+}
+
+.mobileStatusChip {
+  flex: 1;
+  height: 36px;
+  border: 0.5px solid var(--color-border);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--color-text-secondary);
+  font-size: 13px;
+  cursor: pointer;
+  transition:
+    background 0.15s,
+    border-color 0.15s,
+    color 0.15s;
+}
+
+.mobileStatusChipActive {
+  background: var(--color-primary-light);
+  border-color: var(--color-primary);
+  color: var(--color-primary);
+  font-weight: 600;
+}
+
 /* ─── 반응형 ──────────────────────────────────── */
 @media (max-width: 1279px) {
   .cardList {
     display: flex;
+    padding-bottom: 50px; /* 바 높이 + FAB 공간 */
   }
   .fab {
     display: flex;
+    bottom: 72px; /* 바 위로 올림 */
+  }
+  .desktopPagination {
+    display: none;
   }
   .actions .deleteBtn {
     display: none;
   }
   .addBtn {
     display: none;
+  }
+  .mobileFilter {
+    display: flex;
+    position: sticky;
+    top: 16px;
+    z-index: 10;
+  }
+  .filterBtn,
+  .filterResetBtn {
+    display: none;
+  }
+}
+
+@media (max-width: 767px) {
+  .mobileFilter {
+    position: sticky;
+    top: 72px; /* 모바일 헤더(56px) + 여백(16px) */
+  }
+  .cardList {
+    margin-left: -16px;
+    margin-right: -16px;
+    padding-left: 16px;
+    padding-right: 16px;
   }
 }
