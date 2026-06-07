@@ -7,6 +7,7 @@ interface User {
   email: string
   name: string
   role: Role
+  brandId?: string
   shopId?: string
   picture?: string
 }
