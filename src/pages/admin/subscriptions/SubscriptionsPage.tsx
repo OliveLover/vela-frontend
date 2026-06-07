@@ -101,7 +101,7 @@ export default function SubscriptionsPage() {
       </div>
 
       {/* PC: AG Grid */}
-      <DataGrid rowData={subscriptions} columnDefs={colDefs} />
+      <DataGrid rowData={subscriptions} columnDefs={colDefs} pagination />
 
       {/* 모바일: 카드 */}
       <div className={styles.cardList}>

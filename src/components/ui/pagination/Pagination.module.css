@@ -1,0 +1,79 @@
+.wrap {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  width: 100%;
+}
+
+.prevNext {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0 12px;
+  height: 32px;
+  border: none;
+  background: transparent;
+  color: var(--color-text-secondary);
+  font-size: 13px;
+  cursor: pointer;
+  transition: color 0.15s;
+}
+
+.prevNext:hover:not(:disabled) {
+  color: var(--color-text-primary);
+}
+
+.prevNext:disabled {
+  opacity: 0.3;
+  cursor: not-allowed;
+}
+
+/* 버튼들 + 슬라이딩 밑줄을 감싸는 컨테이너 */
+.group {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.pageBtn {
+  min-width: 32px;
+  height: 32px;
+  padding: 0 8px;
+  border: none;
+  background: transparent;
+  color: var(--color-text-secondary);
+  font-size: 14px;
+  cursor: pointer;
+  transition: color 0.15s;
+  position: relative;
+}
+
+.pageBtn:hover {
+  color: var(--color-text-primary);
+}
+
+.pageBtn.active {
+  color: var(--color-text-primary);
+  font-weight: 700;
+}
+
+/* 밑줄: active 버튼 위치를 따라 슬라이드 */
+.underline {
+  position: absolute;
+  bottom: 0;
+  height: 2px;
+  background: var(--color-text-primary);
+  transition:
+    left 0.25s cubic-bezier(0.4, 0, 0.2, 1),
+    width 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+  pointer-events: none;
+}
+
+.ellipsis {
+  color: var(--color-text-secondary);
+  font-size: 14px;
+  padding: 0 4px;
+  user-select: none;
+}

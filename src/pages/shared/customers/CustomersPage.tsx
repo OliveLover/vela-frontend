@@ -181,6 +181,7 @@ export default function CustomersPage() {
         rowData={customers}
         columnDefs={colDefs}
         selectable
+        pagination
         onRowSelected={(rows) => setSelectedIds(rows.map((r) => r.customer_id))}
       />
 

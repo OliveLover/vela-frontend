@@ -4,3 +4,8 @@
   overflow: hidden;
   border: 0.5px solid var(--color-border);
 }
+
+/* normal 레이아웃에서 내부 수직 스크롤바 제거 */
+.gridWrap :global(.ag-body-viewport) {
+  overflow-y: hidden;
+}

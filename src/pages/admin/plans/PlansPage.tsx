@@ -1,8 +1,12 @@
 import type { ColDef } from 'ag-grid-community'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { MdAdd, MdDelete, MdSearch } from 'react-icons/md'
+import { useQueryClient } from '@tanstack/react-query'
+import { qk } from '../../../api/queryKeys.ts'
 import DataGrid from '../../../components/grid/DataGrid.tsx'
 import StatusBadge from '../../../components/ui/badge/StatusBadge.tsx'
+import Pagination from '../../../components/ui/pagination/Pagination.tsx'
+import { getPlans } from '../../../features/admin/plans/api/plans.api.ts'
 import {
   useCreatePlan,
   useDeletePlan,
@@ -13,6 +17,8 @@ import type { Plan, PlanInput } from '../../../features/admin/plans/types.ts'
 import PlanDeleteModal from './PlanDeleteModal.tsx'
 import PlanFormModal from './PlanFormModal.tsx'
 import styles from './PlansPage.module.css'
+
+const PAGE_SIZE = 16
 
 function formatPrice(price: number) {
   if (price === 0) return '무료'
@@ -28,7 +34,29 @@ function formatPhotoLimit(val: number | null) {
 }
 
 export default function PlansPage() {
-  const { data: plans = [], isLoading } = usePlans()
+  const [page, setPage] = useState(0)
+  const queryClient = useQueryClient()
+  const { data, isLoading } = usePlans(page, PAGE_SIZE)
+  const items = data?.items ?? []
+  const total = data?.total ?? 0
+  const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE))
+
+  // 인접 페이지 미리 가져오기
+  useEffect(() => {
+    if (page < totalPages - 1) {
+      queryClient.prefetchQuery({
+        queryKey: qk.plans.list(page + 1, PAGE_SIZE),
+        queryFn: () => getPlans(page + 1, PAGE_SIZE),
+      })
+    }
+    if (page > 0) {
+      queryClient.prefetchQuery({
+        queryKey: qk.plans.list(page - 1, PAGE_SIZE),
+        queryFn: () => getPlans(page - 1, PAGE_SIZE),
+      })
+    }
+  }, [page, totalPages, queryClient])
+
   const createMut = useCreatePlan()
   const updateMut = useUpdatePlan()
   const deleteMut = useDeletePlan()
@@ -160,15 +188,23 @@ export default function PlansPage() {
 
       {/* PC: AG Grid */}
       <DataGrid
-        rowData={plans}
+        rowData={items}
         columnDefs={colDefs}
         selectable
+        fixedRows={PAGE_SIZE}
         onRowSelected={(rows) => setSelectedIds(rows.map((r) => r.id))}
+      />
+
+      <Pagination
+        page={page}
+        totalPages={totalPages}
+        total={total}
+        onChange={setPage}
       />
 
       {/* 모바일: 카드 */}
       <div className={styles.cardList}>
-        {plans.map((plan) => (
+        {items.map((plan) => (
           <div key={plan.id} className={styles.card}>
             <div className={styles.cardHeader}>
               <div className={styles.cardLeft}>

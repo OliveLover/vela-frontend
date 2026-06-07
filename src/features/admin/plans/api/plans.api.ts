@@ -1,5 +1,5 @@
 import apiClient from '../../../../api/client.ts'
-import type { Plan, PlanInput } from '../types.ts'
+import type { PaginatedPlans, Plan, PlanInput } from '../types.ts'
 
 interface ApiResponse<T> {
   success: boolean
@@ -7,8 +7,10 @@ interface ApiResponse<T> {
   error: null | { code: string; message: string }
 }
 
-export async function getPlans(): Promise<Plan[]> {
-  const { data } = await apiClient.get<ApiResponse<Plan[]>>('/admin/plans')
+export async function getPlans(page = 0, size = 20): Promise<PaginatedPlans> {
+  const { data } = await apiClient.get<ApiResponse<PaginatedPlans>>('/admin/plans', {
+    params: { page, size },
+  })
   return data.data
 }
 
@@ -17,10 +19,7 @@ export async function createPlan(input: PlanInput): Promise<Plan> {
   return data.data
 }
 
-export async function updatePlan(
-  id: string,
-  patch: Partial<Plan>
-): Promise<Plan> {
+export async function updatePlan(id: string, patch: Partial<Plan>): Promise<Plan> {
   const { data } = await apiClient.patch<ApiResponse<Plan>>(`/admin/plans/${id}`, patch)
   return data.data
 }

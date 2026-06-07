@@ -385,7 +385,7 @@ export default function RevenuesPage() {
       {/* PC: 테이블 뷰 */}
       {pcView === 'table' && (
         <div className={styles.pcOnly}>
-          <DataGrid rowData={filtered} columnDefs={colDefs} />
+          <DataGrid rowData={filtered} columnDefs={colDefs} pagination />
         </div>
       )}
 

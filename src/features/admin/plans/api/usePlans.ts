@@ -1,12 +1,13 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { qk } from '../../../../api/queryKeys.ts'
 import type { Plan, PlanInput } from '../types.ts'
 import { createPlan, deletePlan, getPlans, updatePlan } from './plans.api.ts'
 
-export function usePlans() {
+export function usePlans(page: number, size: number) {
   return useQuery({
-    queryKey: qk.plans.all(),
-    queryFn: getPlans,
+    queryKey: qk.plans.list(page, size),
+    queryFn: () => getPlans(page, size),
+    placeholderData: keepPreviousData,
   })
 }
 

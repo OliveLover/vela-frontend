@@ -21,11 +21,18 @@ function useIsDesktop() {
   return isDesktop
 }
 
+// themeQuartz 기본값
+const ROW_HEIGHT = 42
+const HEADER_HEIGHT = 48
+
 interface DataGridProps<T> {
   rowData: T[]
   columnDefs: ColDef<T>[]
   onRowSelected?: (rows: T[]) => void
   selectable?: boolean
+  pagination?: boolean
+  pageSize?: number
+  fixedRows?: number  // 서버사이드 페이지네이션 시 고정 높이용
 }
 
 export default function DataGrid<T>({
@@ -33,6 +40,9 @@ export default function DataGrid<T>({
   columnDefs,
   onRowSelected,
   selectable = false,
+  pagination = false,
+  pageSize = 20,
+  fixedRows,
 }: DataGridProps<T>) {
   const agTheme = useAgTheme()
   const isDesktop = useIsDesktop()
@@ -40,14 +50,25 @@ export default function DataGrid<T>({
   // 모바일에선 렌더 자체를 안 함 → 그리드 폭 0 경고 방지
   if (!isDesktop) return null
 
+  const effectiveFixedRows = fixedRows ?? (pagination ? pageSize : undefined)
+  const fixedHeight = effectiveFixedRows ? effectiveFixedRows * ROW_HEIGHT + HEADER_HEIGHT : undefined
+
   return (
-    <div className={styles.gridWrap}>
+    <div
+      className={styles.gridWrap}
+      style={fixedHeight ? { height: fixedHeight } : undefined}
+    >
       <AgGridReact<T>
         rowData={rowData}
         columnDefs={columnDefs}
         theme={agTheme}
-        domLayout="autoHeight"
+        domLayout={fixedHeight ? 'normal' : 'autoHeight'}
+        rowHeight={ROW_HEIGHT}
+        headerHeight={HEADER_HEIGHT}
         defaultColDef={{ cellStyle: { display: 'flex', alignItems: 'center' } }}
+        pagination={pagination}
+        paginationPageSize={pageSize}
+        paginationPageSizeSelector={[10, 20, 50, 100]}
         onGridReady={(e) => e.api.sizeColumnsToFit()}
         onGridSizeChanged={(e) => e.api.sizeColumnsToFit()}
         rowSelection={

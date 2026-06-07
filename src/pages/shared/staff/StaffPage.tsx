@@ -291,7 +291,7 @@ export default function StaffPage() {
       {/* 스태프 목록 */}
       {activeTab === 'staff' && (
         <>
-          <DataGrid rowData={activeStaff} columnDefs={staffColDefs} />
+          <DataGrid rowData={activeStaff} columnDefs={staffColDefs} pagination />
           <div className={styles.cardList}>{renderStaffCards(activeStaff)}</div>
         </>
       )}
@@ -299,7 +299,7 @@ export default function StaffPage() {
       {/* 승인 대기 */}
       {activeTab === 'pending' && (
         <>
-          <DataGrid rowData={pendingList} columnDefs={pendingColDefs} />
+          <DataGrid rowData={pendingList} columnDefs={pendingColDefs} pagination />
           <div className={styles.cardList}>
             {pendingList.length === 0 ? (
               <p className={styles.empty}>승인 대기 중인 스태프가 없습니다</p>
@@ -347,7 +347,7 @@ export default function StaffPage() {
       {/* 퇴사자 */}
       {activeTab === 'resigned' && (
         <>
-          <DataGrid rowData={resignedStaff} columnDefs={resignedColDefs} />
+          <DataGrid rowData={resignedStaff} columnDefs={resignedColDefs} pagination />
           <div className={styles.cardList}>
             {resignedStaff.length === 0 ? (
               <p className={styles.empty}>퇴사자가 없습니다</p>

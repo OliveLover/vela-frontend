@@ -123,6 +123,7 @@ export default function ShopsPage() {
         rowData={shops}
         columnDefs={colDefs}
         selectable
+        pagination
         onRowSelected={(rows) => setSelectedIds(rows.map((r) => r.shop_id))}
       />
 

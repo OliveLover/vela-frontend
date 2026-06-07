@@ -136,6 +136,7 @@ export default function ServicesPage() {
         rowData={services}
         columnDefs={colDefs}
         selectable
+        pagination
         onRowSelected={(rows) => setSelectedIds(rows.map((r) => r.service_id))}
       />
 

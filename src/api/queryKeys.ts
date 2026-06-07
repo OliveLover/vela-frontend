@@ -20,7 +20,10 @@ export const qk = {
       ['revenues', shopId, { period }] as const,
   },
 
-  plans: { all: () => ['plans'] as const },
+  plans: {
+    all: () => ['plans'] as const,
+    list: (page: number, size: number) => ['plans', { page, size }] as const,
+  },
   shops: { all: () => ['shops'] as const },
   subscriptions: { all: () => ['subscriptions'] as const },
   users: { all: () => ['users'] as const },

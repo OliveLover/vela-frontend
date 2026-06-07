@@ -13,3 +13,10 @@ export interface Plan {
 }
 
 export type PlanInput = Omit<Plan, 'id' | 'created_at' | 'updated_at'>
+
+export interface PaginatedPlans {
+  items: Plan[]
+  total: number
+  page: number
+  size: number
+}
