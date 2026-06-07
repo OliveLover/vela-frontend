@@ -32,16 +32,15 @@
 }
 
 .addBtn {
+  width: 36px;
+  height: 36px;
   display: flex;
   align-items: center;
-  gap: 6px;
-  padding: 9px 16px;
+  justify-content: center;
   background: var(--color-primary);
   color: #fff;
   border: none;
   border-radius: 10px;
-  font-size: 14px;
-  font-weight: 500;
   cursor: pointer;
   transition: background 0.15s;
 }
@@ -89,6 +88,56 @@
 .editBtn:hover {
   background: var(--color-primary-light);
   color: var(--color-primary);
+}
+
+/* ─── 필터 버튼 ───────────────────────────────── */
+.filterBtn {
+  position: relative;
+  width: 36px;
+  height: 36px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 0.5px solid var(--color-border);
+  border-radius: 10px;
+  background: transparent;
+  color: var(--color-text-secondary);
+  cursor: pointer;
+  transition:
+    background 0.15s,
+    color 0.15s,
+    border-color 0.15s;
+}
+
+.filterBtn:hover {
+  background: var(--color-bg-secondary);
+  color: var(--color-text-primary);
+}
+
+.filterBtnActive {
+  color: var(--color-primary);
+}
+
+.filterResetBtn {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0 10px;
+  height: 36px;
+  border: 0.5px solid var(--color-border);
+  border-radius: 10px;
+  background: transparent;
+  color: var(--color-text-secondary);
+  font-size: 13px;
+  cursor: pointer;
+  transition:
+    background 0.15s,
+    color 0.15s;
+}
+
+.filterResetBtn:hover {
+  background: var(--color-bg-secondary);
+  color: var(--color-text-primary);
 }
 
 /* ─── 모바일: 카드 목록 ───────────────────────── */

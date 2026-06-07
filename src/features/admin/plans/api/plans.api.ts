@@ -7,9 +7,19 @@ interface ApiResponse<T> {
   error: null | { code: string; message: string }
 }
 
-export async function getPlans(page = 0, size = 20): Promise<PaginatedPlans> {
+export async function getPlans(
+  page = 0,
+  size = 20,
+  name?: string,
+  isActive?: boolean,
+): Promise<PaginatedPlans> {
   const { data } = await apiClient.get<ApiResponse<PaginatedPlans>>('/admin/plans', {
-    params: { page, size },
+    params: {
+      page,
+      size,
+      ...(name ? { name } : {}),
+      ...(isActive !== undefined ? { is_active: isActive } : {}),
+    },
   })
   return data.data
 }

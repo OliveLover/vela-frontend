@@ -3,10 +3,10 @@ import { qk } from '../../../../api/queryKeys.ts'
 import type { Plan, PlanInput } from '../types.ts'
 import { createPlan, deletePlan, getPlans, updatePlan } from './plans.api.ts'
 
-export function usePlans(page: number, size: number) {
+export function usePlans(page: number, size: number, name?: string, isActive?: boolean) {
   return useQuery({
-    queryKey: qk.plans.list(page, size),
-    queryFn: () => getPlans(page, size),
+    queryKey: qk.plans.list(page, size, name, isActive),
+    queryFn: () => getPlans(page, size, name, isActive),
     placeholderData: keepPreviousData,
   })
 }

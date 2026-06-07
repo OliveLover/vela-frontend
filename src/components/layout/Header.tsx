@@ -6,6 +6,7 @@ import { toast } from '../../store/toastStore.ts'
 import { useUIStore } from '../../store/uiStore.ts'
 import { roleLabel } from '../../utils/roleLabel.ts'
 import { routeLabels } from '../../utils/routeLabels.ts'
+import PulseDot from '../ui/dot/PulseDot.tsx'
 import styles from './Header.module.css'
 
 function Header() {
@@ -69,7 +70,7 @@ function Header() {
         {/* 알림 */}
         <button className={styles.iconBtn}>
           <IoNotificationsOutline size={16} />
-          <span className={styles.badge} />
+          <PulseDot right={2} />
         </button>
 
         {/* 유저 */}

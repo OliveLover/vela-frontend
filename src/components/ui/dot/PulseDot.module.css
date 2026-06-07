@@ -1,0 +1,60 @@
+.dot {
+  position: absolute;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+
+/* ─── danger: 항상 빨강 (헤더 알림 등) ─────────── */
+.danger {
+  background: var(--color-danger);
+  animation: pulseRed 2s ease-out infinite;
+}
+
+/* ─── adaptive: 라이트=파랑, 다크=빨강 (필터 버튼) */
+.adaptive {
+  background: var(--color-primary);
+  animation: pulseBlue 2s ease-out infinite;
+}
+
+[data-theme='dark'] .adaptive {
+  background: var(--color-danger);
+  animation: pulseRed 2s ease-out infinite;
+}
+
+/* ─── 애니메이션 ──────────────────────────────── */
+@keyframes pulseBlue {
+  0% {
+    box-shadow:
+      0 0 4px 1px rgba(83, 74, 183, 0.8),
+      0 0 0 0 rgba(83, 74, 183, 0.5);
+  }
+  70% {
+    box-shadow:
+      0 0 4px 1px rgba(83, 74, 183, 0.8),
+      0 0 0 6px rgba(83, 74, 183, 0);
+  }
+  100% {
+    box-shadow:
+      0 0 4px 1px rgba(83, 74, 183, 0.8),
+      0 0 0 0 rgba(83, 74, 183, 0);
+  }
+}
+
+@keyframes pulseRed {
+  0% {
+    box-shadow:
+      0 0 4px 1px rgba(239, 68, 68, 0.8),
+      0 0 0 0 rgba(239, 68, 68, 0.5);
+  }
+  70% {
+    box-shadow:
+      0 0 4px 1px rgba(239, 68, 68, 0.8),
+      0 0 0 6px rgba(239, 68, 68, 0);
+  }
+  100% {
+    box-shadow:
+      0 0 4px 1px rgba(239, 68, 68, 0.8),
+      0 0 0 0 rgba(239, 68, 68, 0);
+  }
+}

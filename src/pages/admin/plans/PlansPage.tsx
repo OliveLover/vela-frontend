@@ -1,8 +1,9 @@
 import type { ColDef } from 'ag-grid-community'
 import { useEffect, useState } from 'react'
-import { MdAdd, MdDelete, MdSearch } from 'react-icons/md'
+import { MdAdd, MdClose, MdDelete, MdSearch, MdTune } from 'react-icons/md'
 import { useQueryClient } from '@tanstack/react-query'
 import { qk } from '../../../api/queryKeys.ts'
+import PulseDot from '../../../components/ui/dot/PulseDot.tsx'
 import DataGrid from '../../../components/grid/DataGrid.tsx'
 import StatusBadge from '../../../components/ui/badge/StatusBadge.tsx'
 import Pagination from '../../../components/ui/pagination/Pagination.tsx'
@@ -15,6 +16,7 @@ import {
 } from '../../../features/admin/plans/api/usePlans.ts'
 import type { Plan, PlanInput } from '../../../features/admin/plans/types.ts'
 import PlanDeleteModal from './PlanDeleteModal.tsx'
+import PlanFilterPanel from './PlanFilterPanel.tsx'
 import PlanFormModal from './PlanFormModal.tsx'
 import styles from './PlansPage.module.css'
 
@@ -35,27 +37,60 @@ function formatPhotoLimit(val: number | null) {
 
 export default function PlansPage() {
   const [page, setPage] = useState(0)
+  const [name, setName] = useState<string | undefined>(undefined)
+  const [isActive, setIsActive] = useState<boolean | undefined>(undefined)
+  const [filterModalOpen, setFilterModalOpen] = useState(false)
+
   const queryClient = useQueryClient()
-  const { data, isLoading } = usePlans(page, PAGE_SIZE)
+  const { data, isLoading } = usePlans(page, PAGE_SIZE, name, isActive)
   const items = data?.items ?? []
   const total = data?.total ?? 0
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE))
+
+  // 단축키
+  useEffect(() => {
+    const handler = (e: KeyboardEvent) => {
+      const tag = (e.target as HTMLElement).tagName
+      const isTyping = tag === 'INPUT' || tag === 'TEXTAREA' || (e.target as HTMLElement).isContentEditable
+
+      if ((e.ctrlKey || e.metaKey) && e.key === 'f') {
+        e.preventDefault()
+        setFilterModalOpen(true)
+        return
+      }
+
+      // 스포라이트 닫혀있고, 입력 중 아닐 때 Backspace → 필터 초기화
+      if (e.key === 'Backspace' && !filterModalOpen && !isTyping) {
+        setName(undefined)
+        setIsActive(undefined)
+        setPage(0)
+      }
+    }
+    window.addEventListener('keydown', handler)
+    return () => window.removeEventListener('keydown', handler)
+  }, [filterModalOpen, name, isActive])
 
   // 인접 페이지 미리 가져오기
   useEffect(() => {
     if (page < totalPages - 1) {
       queryClient.prefetchQuery({
-        queryKey: qk.plans.list(page + 1, PAGE_SIZE),
-        queryFn: () => getPlans(page + 1, PAGE_SIZE),
+        queryKey: qk.plans.list(page + 1, PAGE_SIZE, name, isActive),
+        queryFn: () => getPlans(page + 1, PAGE_SIZE, name, isActive),
       })
     }
     if (page > 0) {
       queryClient.prefetchQuery({
-        queryKey: qk.plans.list(page - 1, PAGE_SIZE),
-        queryFn: () => getPlans(page - 1, PAGE_SIZE),
+        queryKey: qk.plans.list(page - 1, PAGE_SIZE, name, isActive),
+        queryFn: () => getPlans(page - 1, PAGE_SIZE, name, isActive),
       })
     }
-  }, [page, totalPages, queryClient])
+  }, [page, totalPages, name, isActive, queryClient])
+
+  const handleFilterApply = (newName: string | undefined, newIsActive: boolean | undefined) => {
+    setName(newName)
+    setIsActive(newIsActive)
+    setPage(0)
+  }
 
   const createMut = useCreatePlan()
   const updateMut = useUpdatePlan()
@@ -163,6 +198,7 @@ export default function PlansPage() {
   }
 
   const deleteCount = deletingPlan ? 1 : selectedIds.length
+  const hasFilter = name !== undefined || isActive !== undefined
 
   if (isLoading) return <div className={styles.page}>불러오는 중...</div>
   return (
@@ -179,10 +215,27 @@ export default function PlansPage() {
               {selectedIds.length}개 삭제
             </button>
           )}
-          <button className={styles.addBtn} onClick={handleAdd}>
-            <MdAdd size={18} />
-            플랜 추가
+          <button className={styles.addBtn} onClick={handleAdd} title="플랜 추가">
+            <MdAdd size={20} />
           </button>
+          <button
+            className={`${styles.filterBtn} ${hasFilter ? styles.filterBtnActive : ''}`}
+            onClick={() => setFilterModalOpen(true)}
+            title="필터 (Ctrl+F / ⌘F)"
+          >
+            <MdTune size={18} />
+            {hasFilter && <PulseDot variant="adaptive" />}
+          </button>
+          {hasFilter && (
+            <button
+              className={styles.filterResetBtn}
+              onClick={() => { setName(undefined); setIsActive(undefined); setPage(0) }}
+              title="필터 초기화"
+            >
+              <MdClose size={14} />
+              초기화
+            </button>
+          )}
         </div>
       </div>
 
@@ -265,6 +318,14 @@ export default function PlansPage() {
           <MdAdd size={24} />
         </button>
       </div>
+
+      <PlanFilterPanel
+        isOpen={filterModalOpen}
+        onClose={() => setFilterModalOpen(false)}
+        name={name}
+        isActive={isActive}
+        onFilterChange={handleFilterApply}
+      />
 
       <PlanFormModal
         isOpen={formModalOpen}
