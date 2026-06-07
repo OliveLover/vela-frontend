@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import apiClient from '../../api/client.ts'
-import { setSocialTokens } from '../../lib/cognito.ts'
+import { setTokens } from '../../lib/auth.ts'
 import { useAuthStore } from '../../store/authStore.ts'
 import type { Role } from '../../types/auth.ts'
 
@@ -68,18 +68,15 @@ export default function AuthCallbackPage() {
         }
 
         const data = await res.json()
-        // 백엔드 인증용 idToken + 갱신용 refreshToken만 저장 (accessToken 미사용)
-        setSocialTokens({
-          idToken: data.id_token,
-          refreshToken: data.refresh_token,
-        })
+        setTokens(data.id_token)
 
-        // 백엔드에 유저 조회/생성 요청
-        const result = await apiClient.post('/auth/social')
+        // 백엔드가 idToken으로 유저 조회/생성, refreshToken은 백엔드가 HttpOnly 쿠키로 저장
+        const result = await apiClient.post('/auth/social', {
+          refresh_token: data.refresh_token,
+        })
         const user = result.data.data as SocialUser
 
         if (user.is_new) {
-          // 신규 유저 → 추가정보 입력 페이지
           navigate('/signup/social', {
             replace: true,
             state: { email: user.email, name: user.name },

@@ -1,47 +1,50 @@
 import axios, { AxiosError, type InternalAxiosRequestConfig } from 'axios'
-import { clearSession, getAccessToken, refreshSession } from '../lib/cognito.ts'
-// ↑ cognito.ts에 이 3개 함수가 있다고 가정 (아래 설명 참고)
+import {
+  clearTokens,
+  getIdToken,
+  isTokenExpired,
+  refreshTokens,
+} from '../lib/auth.ts'
 
 const apiClient = axios.create({
   baseURL: import.meta.env.VITE_API_BASE_URL,
   headers: { 'Content-Type': 'application/json' },
+  withCredentials: true, // HttpOnly 쿠키(vela_refresh) 자동 전송
 })
 
-// ── 요청: 토큰 첨부 ──
+// 요청: idToken 첨부 (만료됐으면 선제 갱신)
 apiClient.interceptors.request.use(async (config) => {
-  const token = await getAccessToken()
-  if (token) {
-    config.headers.Authorization = `Bearer ${token}`
+  let token = getIdToken()
+  if (token && isTokenExpired(token)) {
+    try {
+      token = await refreshTokens()
+    } catch {
+      token = null
+    }
   }
+  if (token) config.headers.Authorization = `Bearer ${token}`
   return config
 })
 
-// ── 응답: 401이면 refresh 후 1회 재시도 ──
-interface RetriableConfig extends InternalAxiosRequestConfig {
-  _retry?: boolean
-}
-
+// 응답: 401이면 refresh 후 1회 재시도
 apiClient.interceptors.response.use(
   (response) => response,
   async (error: AxiosError) => {
-    const original = error.config as RetriableConfig | undefined
-
+    const original = error.config as
+      | (InternalAxiosRequestConfig & { _retry?: boolean })
+      | undefined
     if (error.response?.status === 401 && original && !original._retry) {
       original._retry = true
       try {
-        await refreshSession() // refresh 토큰으로 세션 갱신
-        const token = await getAccessToken()
-        if (token) {
-          original.headers.Authorization = `Bearer ${token}`
-        }
-        return apiClient(original) // 원래 요청 재시도
+        const token = await refreshTokens()
+        original.headers.Authorization = `Bearer ${token}`
+        return apiClient(original)
       } catch {
-        clearSession()
-        window.location.href = '/login' // 최후의 수단 (나중에 개선)
+        clearTokens()
+        window.location.href = '/login'
         return Promise.reject(error)
       }
     }
-
     return Promise.reject(normalizeError(error))
   }
 )

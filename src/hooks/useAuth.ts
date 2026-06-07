@@ -1,5 +1,6 @@
 import { AuthenticationDetails, CognitoUser } from 'amazon-cognito-identity-js'
 import userPool, { clearSession } from '../lib/cognito.ts'
+import { logout } from '../lib/auth.ts'
 import { useAuthStore } from '../store/authStore.ts'
 
 export const useAuth = () => {
@@ -32,9 +33,11 @@ export const useAuth = () => {
     })
   }
 
-  const signOut = () => {
-    clearSession() // cognito 세션 + 소셜 토큰 둘 다 지움
-    clearAuth() // authStore(vela-auth) 지움
+  const signOut = async () => {
+    clearSession() // Cognito SDK 세션 + vela-social-tokens 삭제
+    clearAuth()    // authStore 초기화
+    await logout() // vela_id_token 삭제 + 백엔드 쿠키 삭제 + /login 이동
   }
+
   return { signIn, signOut }
 }
