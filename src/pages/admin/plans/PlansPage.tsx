@@ -40,7 +40,13 @@ export default function PlansPage() {
 
   const colDefs: ColDef<Plan>[] = [
     { field: 'sort_order', headerName: '순서', width: 80 },
-    { field: 'name', headerName: '플랜명', flex: 1 },
+    { field: 'name', headerName: '플랜명', width: 120 },
+    {
+      field: 'description',
+      headerName: '설명',
+      flex: 2,
+      valueFormatter: (p) => p.value ?? '-',
+    },
     {
       field: 'price',
       headerName: '월 가격',
@@ -60,7 +66,7 @@ export default function PlansPage() {
       valueFormatter: (p) => formatLimit(p.value),
     },
     {
-      field: 'photo_limit',
+      field: 'max_photo_per_session',
       headerName: '시술 전/후 사진',
       flex: 1,
       valueFormatter: (p) => formatPhotoLimit(p.value),
@@ -111,7 +117,7 @@ export default function PlansPage() {
 
   const handleFormSave = (data: PlanInput) => {
     if (editingPlan) {
-      updateMut.mutate({ id: editingPlan.plan_id, patch: data })
+      updateMut.mutate({ id: editingPlan.id, patch: data })
     } else {
       createMut.mutate(data)
     }
@@ -120,7 +126,7 @@ export default function PlansPage() {
 
   const handleDeleteConfirm = () => {
     if (deletingPlan) {
-      deleteMut.mutate(deletingPlan.plan_id)
+      deleteMut.mutate(deletingPlan.id)
     } else {
       selectedIds.forEach((id) => deleteMut.mutate(id))
       setSelectedIds([])
@@ -157,13 +163,13 @@ export default function PlansPage() {
         rowData={plans}
         columnDefs={colDefs}
         selectable
-        onRowSelected={(rows) => setSelectedIds(rows.map((r) => r.plan_id))}
+        onRowSelected={(rows) => setSelectedIds(rows.map((r) => r.id))}
       />
 
       {/* 모바일: 카드 */}
       <div className={styles.cardList}>
         {plans.map((plan) => (
-          <div key={plan.plan_id} className={styles.card}>
+          <div key={plan.id} className={styles.card}>
             <div className={styles.cardHeader}>
               <div className={styles.cardLeft}>
                 <span className={styles.cardName}>{plan.name}</span>
@@ -212,7 +218,7 @@ export default function PlansPage() {
               <div className={styles.cardRow}>
                 <span className={styles.cardLabel}>시술 전/후 사진</span>
                 <span className={styles.cardValue}>
-                  {formatPhotoLimit(plan.photo_limit)}
+                  {formatPhotoLimit(plan.max_photo_per_session)}
                 </span>
               </div>
             </div>

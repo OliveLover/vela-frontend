@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { MdArrowBack, MdClose } from 'react-icons/md'
 import styles from './Modal.module.css'
@@ -21,8 +21,9 @@ function Modal({
   footer,
 }: ModalProps) {
   const overlayRef = useRef<HTMLDivElement>(null)
+  const modalRef = useRef<HTMLDivElement>(null)
+  const [pos, setPos] = useState<{ x: number; y: number } | null>(null)
 
-  // ESC 키로 닫기
   useEffect(() => {
     if (!isOpen) return
     const handler = (e: KeyboardEvent) => {
@@ -32,10 +33,10 @@ function Modal({
     return () => document.removeEventListener('keydown', handler)
   }, [isOpen, onClose])
 
-  // 모달 열릴 때 스크롤 잠금
   useEffect(() => {
     if (isOpen) {
       document.body.style.overflow = 'hidden'
+      setPos(null)
     } else {
       document.body.style.overflow = ''
     }
@@ -43,6 +44,42 @@ function Modal({
       document.body.style.overflow = ''
     }
   }, [isOpen])
+
+  const handleHeaderMouseDown = (e: React.MouseEvent<HTMLDivElement>) => {
+    if ((e.target as Element).closest('button')) return
+    if (window.innerWidth <= 1279) return
+
+    const modal = modalRef.current
+    if (!modal) return
+
+    const rect = modal.getBoundingClientRect()
+    const startX = e.clientX
+    const startY = e.clientY
+    const origX = rect.left
+    const origY = rect.top
+
+    document.body.style.cursor = 'grabbing'
+    document.body.style.userSelect = 'none'
+
+    const onMouseMove = (me: MouseEvent) => {
+      const m = modalRef.current
+      if (!m) return
+      const newX = Math.max(0, Math.min(origX + me.clientX - startX, window.innerWidth - m.offsetWidth))
+      const newY = Math.max(0, Math.min(origY + me.clientY - startY, window.innerHeight - m.offsetHeight))
+      setPos({ x: newX, y: newY })
+    }
+
+    const onMouseUp = () => {
+      document.body.style.cursor = ''
+      document.body.style.userSelect = ''
+      document.removeEventListener('mousemove', onMouseMove)
+      document.removeEventListener('mouseup', onMouseUp)
+    }
+
+    document.addEventListener('mousemove', onMouseMove)
+    document.addEventListener('mouseup', onMouseUp)
+    e.preventDefault()
+  }
 
   if (!isOpen) return null
 
@@ -54,9 +91,12 @@ function Modal({
         if (e.target === overlayRef.current) onClose()
       }}
     >
-      <div className={`${styles.modal} ${styles[size]}`}>
-        {/* 헤더 */}
-        <div className={styles.header}>
+      <div
+        className={`${styles.modal} ${styles[size]}`}
+        ref={modalRef}
+        style={pos ? { position: 'fixed', left: pos.x, top: pos.y, margin: 0 } : undefined}
+      >
+        <div className={styles.header} onMouseDown={handleHeaderMouseDown}>
           <button className={styles.closeBtn} onClick={onClose}>
             <MdArrowBack className={styles.backIcon} size={20} />
             <MdClose className={styles.closeIcon} size={20} />
@@ -64,10 +104,8 @@ function Modal({
           <h2 className={styles.title}>{title}</h2>
         </div>
 
-        {/* 바디 */}
         <div className={styles.body}>{children}</div>
 
-        {/* 푸터 (선택) */}
         {footer && <div className={styles.footer}>{footer}</div>}
       </div>
     </div>,

@@ -87,6 +87,13 @@
   display: block;
 }
 
+/* PC에서 헤더 grab 커서 */
+@media (min-width: 1280px) {
+  .header {
+    cursor: grab;
+  }
+}
+
 /* ─── 바디 ───────────────────────────────────── */
 .body {
   padding: 24px;

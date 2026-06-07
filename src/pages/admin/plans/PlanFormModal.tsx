@@ -10,14 +10,58 @@ interface PlanFormModalProps {
   onSave: (data: PlanInput) => void
 }
 
-const defaultForm = {
+interface FormState {
+  name: string
+  description: string
+  sort_order: string
+  price: string
+  annual_price: string
+  max_staff: string
+  max_photo_per_session: string
+  is_active: boolean
+}
+
+const defaultForm: FormState = {
   name: '',
-  sort_order: 1,
-  price: 0,
-  annual_price: 0,
-  max_staff: 2 as number | null,
-  photo_limit: null as number | null,
+  description: '',
+  sort_order: '1',
+  price: '0',
+  annual_price: '0',
+  max_staff: '2',
+  max_photo_per_session: '',
   is_active: true,
+}
+
+function toFormState(plan: Plan): FormState {
+  return {
+    name: plan.name,
+    description: plan.description ?? '',
+    sort_order: String(plan.sort_order),
+    price: String(plan.price),
+    annual_price: String(plan.annual_price),
+    max_staff: plan.max_staff === null ? '' : String(plan.max_staff),
+    max_photo_per_session:
+      plan.max_photo_per_session === null
+        ? ''
+        : String(plan.max_photo_per_session),
+    is_active: plan.is_active,
+  }
+}
+
+function toInput(form: FormState): PlanInput {
+  return {
+    name: form.name,
+    description: form.description.trim() === '' ? null : form.description.trim(),
+    sort_order: parseInt(form.sort_order, 10) || 0,
+    price: parseInt(form.price, 10) || 0,
+    annual_price: parseInt(form.annual_price, 10) || 0,
+    max_staff: form.max_staff === '' ? null : parseInt(form.max_staff, 10),
+    max_photo_per_session:
+      form.max_photo_per_session === ''
+        ? null
+        : parseInt(form.max_photo_per_session, 10),
+    is_active: form.is_active,
+  }
 }
 
 export default function PlanFormModal({
@@ -26,26 +70,17 @@ export default function PlanFormModal({
   plan,
   onSave,
 }: PlanFormModalProps) {
-  const [form, setForm] = useState(defaultForm)
+  const [form, setForm] = useState<FormState>(defaultForm)
 
   useEffect(() => {
-    if (plan) {
-      setForm({
-        name: plan.name,
-        sort_order: plan.sort_order,
-        price: plan.price,
-        annual_price: plan.annual_price,
-        max_staff: plan.max_staff,
-        photo_limit: plan.photo_limit,
-        is_active: plan.is_active,
-      })
-    } else {
-      setForm(defaultForm)
-    }
+    setForm(plan ? toFormState(plan) : defaultForm)
   }, [plan, isOpen])
 
+  const set = (key: keyof FormState, value: string | boolean) =>
+    setForm((prev) => ({ ...prev, [key]: value }))
+
   const handleSubmit = () => {
-    onSave(form)
+    onSave(toInput(form))
   }
 
   return (
@@ -73,7 +108,18 @@ export default function PlanFormModal({
             type="text"
             placeholder="예: Basic"
             value={form.name}
-            onChange={(e) => setForm({ ...form, name: e.target.value })}
+            onChange={(e) => set('name', e.target.value)}
+          />
+        </div>
+
+        <div className={styles.field}>
+          <label className={styles.label}>설명</label>
+          <textarea
+            className={styles.textarea}
+            placeholder="플랜 소개 문구를 입력하세요"
+            rows={3}
+            value={form.description}
+            onChange={(e) => set('description', e.target.value)}
           />
         </div>
 
@@ -85,9 +131,7 @@ export default function PlanFormModal({
               type="number"
               placeholder="29000"
               value={form.price}
-              onChange={(e) =>
-                setForm({ ...form, price: Number(e.target.value) })
-              }
+              onChange={(e) => set('price', e.target.value)}
             />
           </div>
           <div className={styles.field}>
@@ -97,9 +141,7 @@ export default function PlanFormModal({
               type="number"
               placeholder="290000"
               value={form.annual_price}
-              onChange={(e) =>
-                setForm({ ...form, annual_price: Number(e.target.value) })
-              }
+              onChange={(e) => set('annual_price', e.target.value)}
             />
           </div>
         </div>
@@ -111,14 +153,8 @@ export default function PlanFormModal({
               className={styles.input}
               type="number"
               placeholder="무제한이면 비워두세요"
-              value={form.max_staff ?? ''}
-              onChange={(e) =>
-                setForm({
-                  ...form,
-                  max_staff:
-                    e.target.value === '' ? null : Number(e.target.value),
-                })
-              }
+              value={form.max_staff}
+              onChange={(e) => set('max_staff', e.target.value)}
             />
             <span className={styles.hint}>비우면 무제한</span>
           </div>
@@ -128,14 +164,8 @@ export default function PlanFormModal({
               className={styles.input}
               type="number"
               placeholder="불가이면 비워두세요"
-              value={form.photo_limit ?? ''}
-              onChange={(e) =>
-                setForm({
-                  ...form,
-                  photo_limit:
-                    e.target.value === '' ? null : Number(e.target.value),
-                })
-              }
+              value={form.max_photo_per_session}
+              onChange={(e) => set('max_photo_per_session', e.target.value)}
             />
             <span className={styles.hint}>비우면 불가 / 시술 전·후 각 N장</span>
           </div>
@@ -148,9 +178,7 @@ export default function PlanFormModal({
             type="number"
             placeholder="1"
             value={form.sort_order}
-            onChange={(e) =>
-              setForm({ ...form, sort_order: Number(e.target.value) })
-            }
+            onChange={(e) => set('sort_order', e.target.value)}
           />
         </div>
 
@@ -158,7 +186,7 @@ export default function PlanFormModal({
           <span className={styles.label}>활성화</span>
           <button
             className={`${styles.toggle} ${form.is_active ? styles.toggleOn : ''}`}
-            onClick={() => setForm({ ...form, is_active: !form.is_active })}
+            onClick={() => set('is_active', !form.is_active)}
           />
         </div>
       </div>

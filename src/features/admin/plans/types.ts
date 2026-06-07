@@ -1,14 +1,15 @@
 export interface Plan {
-  plan_id: string
+  id: string
   name: string
+  description: string | null
   sort_order: number
   price: number
   annual_price: number
   max_staff: number | null
-  photo_limit: number | null
+  max_photo_per_session: number | null
   is_active: boolean
   created_at: string
   updated_at: string
 }
 
-export type PlanInput = Omit<Plan, 'plan_id' | 'created_at' | 'updated_at'>
+export type PlanInput = Omit<Plan, 'id' | 'created_at' | 'updated_at'>

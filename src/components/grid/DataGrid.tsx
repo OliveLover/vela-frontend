@@ -47,6 +47,7 @@ export default function DataGrid<T>({
         columnDefs={columnDefs}
         theme={agTheme}
         domLayout="autoHeight"
+        defaultColDef={{ cellStyle: { display: 'flex', alignItems: 'center' } }}
         onGridReady={(e) => e.api.sizeColumnsToFit()}
         onGridSizeChanged={(e) => e.api.sizeColumnsToFit()}
         rowSelection={
