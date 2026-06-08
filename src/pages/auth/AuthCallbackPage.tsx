@@ -77,7 +77,7 @@ export default function AuthCallbackPage() {
         const raw = result.data
         const user = (raw?.data ?? raw) as SocialUser | undefined
         if (!user || typeof user.is_new !== 'boolean') {
-          throw new Error('로그인 응답을 처리할 수 없습니다.')
+          throw new Error(`서버 응답 오류: ${JSON.stringify(raw)}`)
         }
 
         if (user.is_new) {
@@ -105,7 +105,7 @@ export default function AuthCallbackPage() {
         setError(
           err instanceof Error
             ? err.message
-            : '로그인 처리 중 오류가 발생했습니다.'
+            : JSON.stringify(err) ?? '로그인 처리 중 오류가 발생했습니다.'
         )
       }
     }
