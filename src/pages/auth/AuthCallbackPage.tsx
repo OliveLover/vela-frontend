@@ -74,7 +74,11 @@ export default function AuthCallbackPage() {
         const result = await apiClient.post('/auth/social', {
           refresh_token: data.refresh_token,
         })
-        const user = result.data.data as SocialUser
+        const raw = result.data
+        const user = (raw?.data ?? raw) as SocialUser | undefined
+        if (!user || typeof user.is_new !== 'boolean') {
+          throw new Error('로그인 응답을 처리할 수 없습니다.')
+        }
 
         if (user.is_new) {
           navigate('/signup/social', {
