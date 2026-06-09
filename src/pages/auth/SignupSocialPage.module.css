@@ -67,7 +67,7 @@
   margin-top: 8px;
   border: none; /* 밑줄 제거 */
   background: transparent;
-  font-size: var(--font-lg);
+  font-size: 16px;
   color: #ffffff;
   font-family: inherit;
   width: 100%;
