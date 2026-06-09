@@ -16,6 +16,7 @@ interface SocialUser {
   role: Role
   provider: string
   is_new: boolean
+  needs_onboarding: boolean
 }
 
 export default function AuthCallbackPage() {
@@ -80,7 +81,7 @@ export default function AuthCallbackPage() {
           throw new Error(`서버 응답 오류: ${JSON.stringify(raw)}`)
         }
 
-        if (user.is_new) {
+        if (user.is_new || user.needs_onboarding) {
           navigate('/signup/social', {
             replace: true,
             state: { email: user.email, name: user.name },
