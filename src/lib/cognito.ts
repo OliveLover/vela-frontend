@@ -14,7 +14,7 @@ export function clearSession(): void {
 
 // --- 3. 소셜 로그인 시작 (Hosted UI 리다이렉트) ---
 export function signInWithProvider(
-  provider: 'Google' | 'Naver' | 'Kakao'
+  provider: 'Google' | 'Naver'
 ) {
   const state = Math.random().toString(36).substring(7)
   sessionStorage.setItem('oauth_state', state)

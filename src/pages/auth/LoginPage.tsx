@@ -1,6 +1,5 @@
 import { useState } from 'react'
 import { FcGoogle } from 'react-icons/fc'
-import { RiKakaoTalkFill } from 'react-icons/ri'
 import { SiNaver } from 'react-icons/si'
 import { useNavigate } from 'react-router-dom'
 import waveBg from '../../assets/login_bg_wave_gradation.png'
@@ -124,12 +123,6 @@ function LoginPage() {
               <SiNaver size={20} color="white" />
             </button>
 
-            <button
-              className={`${styles.socialBtn} ${styles.kakaoBtn}`}
-              onClick={() => signInWithProvider('Kakao')}
-            >
-              <RiKakaoTalkFill size={37} color="#191919" />
-            </button>
           </div>
           <div className={styles.links}>
             <span>비밀번호를 잊으셨나요?</span>
