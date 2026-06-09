@@ -1,5 +1,4 @@
 import { useState } from 'react'
-import { FaApple } from 'react-icons/fa'
 import { FcGoogle } from 'react-icons/fc'
 import { RiKakaoTalkFill } from 'react-icons/ri'
 import { SiNaver } from 'react-icons/si'
@@ -116,13 +115,6 @@ function LoginPage() {
               onClick={() => signInWithProvider('Google')}
             >
               <FcGoogle size={28} />
-            </button>
-
-            <button
-              className={styles.socialBtn}
-              onClick={() => signInWithProvider('Apple')}
-            >
-              <FaApple size={28} color="var(--color-gray-900)" />
             </button>
 
             <button
