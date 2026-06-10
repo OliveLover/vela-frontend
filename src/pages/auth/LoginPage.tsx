@@ -1,6 +1,5 @@
 import { useState } from 'react'
 import { FcGoogle } from 'react-icons/fc'
-import { SiNaver } from 'react-icons/si'
 import { useNavigate } from 'react-router-dom'
 import waveBg from '../../assets/login_bg_wave_gradation.png'
 import winterBg from '../../assets/login_bg_winter.jpg'
@@ -114,13 +113,6 @@ function LoginPage() {
               onClick={() => signInWithProvider('Google')}
             >
               <FcGoogle size={28} />
-            </button>
-
-            <button
-              className={`${styles.socialBtn} ${styles.naverBtn}`}
-              onClick={() => signInWithProvider('Naver')}
-            >
-              <SiNaver size={20} color="white" />
             </button>
 
           </div>
