@@ -119,7 +119,16 @@ function LoginPage() {
           <div className={styles.links}>
             <span>비밀번호를 잊으셨나요?</span>
             <span>
-              계정이 없으신가요? <a href="#">가입하기</a>
+              계정이 없으신가요?{' '}
+              <a
+                href="#"
+                onClick={(e) => {
+                  e.preventDefault()
+                  navigate('/signup')
+                }}
+              >
+                가입하기
+              </a>
             </span>
           </div>
         </div>

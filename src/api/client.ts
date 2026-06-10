@@ -58,12 +58,13 @@ export interface ApiError {
 
 function normalizeError(error: AxiosError): ApiError {
   const data = error.response?.data as
-    | { message?: string; code?: string }
+    | { message?: string; code?: string; error?: { message?: string; code?: string } }
     | undefined
+  const nested = data?.error
   return {
     status: error.response?.status ?? 0,
-    message: data?.message ?? error.message ?? '알 수 없는 오류',
-    code: data?.code,
+    message: nested?.message ?? data?.message ?? error.message ?? '알 수 없는 오류',
+    code: nested?.code ?? data?.code,
   }
 }
 
