@@ -26,20 +26,40 @@
   font-family: 'SFMono-Regular', Consolas, monospace;
 }
 
+.btnRow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 8px;
+}
+
+/* btnRow 안에서 next의 자체 margin/align 무효화 */
+.btnRow .next {
+  margin-top: 0;
+  align-self: center;
+}
+
 .backBtn {
-  background: none;
-  border: none;
-  color: rgba(255, 255, 255, 0.35);
-  font-size: var(--font-sm);
+  padding: 8px 16px;
+  border: 1px solid rgba(199, 210, 254, 0.3);
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: rgba(199, 210, 254, 0.55);
+  font-size: var(--font-base);
+  font-weight: 500;
   font-family: inherit;
+  line-height: 1.5;
   cursor: pointer;
-  padding: 0;
-  margin-bottom: 4px;
-  align-self: flex-start;
-  transition: color 0.15s;
+  transition: border-color 0.15s, color 0.15s;
+}
+
+/* next와 line-height 통일 */
+.next {
+  line-height: 1.5;
 }
 .backBtn:hover {
-  color: rgba(255, 255, 255, 0.65);
+  border-color: rgba(199, 210, 254, 0.65);
+  color: rgba(199, 210, 254, 0.9);
 }
 
 .welcome {
@@ -166,6 +186,76 @@
 }
 .inputRow .input {
   margin-top: 0;
+}
+
+/* 폼 단계: 필드 래퍼 + 레이블 */
+.field {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+
+.field .inputRow {
+  margin-top: 2px;
+}
+
+.label {
+  font-size: var(--font-sm);
+  color: rgba(199, 210, 254, 0.5);
+  font-family: inherit;
+}
+
+/* 폼 단계: 버튼 영역 (세로 스택) */
+.formActions {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+  margin-top: 4px;
+  width: 100%;
+}
+
+.formActions .next {
+  align-self: stretch;
+  margin-top: 0;
+  text-align: center;
+}
+
+/* 이메일 중복 확인 버튼 */
+.checkBtn {
+  flex-shrink: 0;
+  padding: 4px 10px;
+  border: 1px solid rgba(199, 210, 254, 0.3);
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: rgba(199, 210, 254, 0.55);
+  font-size: var(--font-sm);
+  font-family: inherit;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: border-color 0.15s, color 0.15s;
+}
+.checkBtn:hover:not(:disabled) {
+  border-color: rgba(199, 210, 254, 0.65);
+  color: rgba(199, 210, 254, 0.9);
+}
+.checkBtn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+/* 비밀번호 일치/불일치 피드백 */
+.matchOk {
+  font-size: var(--font-sm);
+  color: #6ee7b7;
+  margin: 4px 0 0;
+}
+
+.matchErr {
+  font-size: var(--font-sm);
+  color: var(--color-danger);
+  margin: 4px 0 0;
 }
 
 @media (max-height: 700px) {

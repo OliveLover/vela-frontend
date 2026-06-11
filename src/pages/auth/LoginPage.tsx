@@ -1,16 +1,27 @@
+import { AuthenticationDetails, CognitoUser } from 'amazon-cognito-identity-js'
 import { useState } from 'react'
 import { FcGoogle } from 'react-icons/fc'
 import { useNavigate } from 'react-router-dom'
+import apiClient from '../../api/client.ts'
 import waveBg from '../../assets/login_bg_wave_gradation.png'
 import winterBg from '../../assets/login_bg_winter.jpg'
-import { useAuth } from '../../hooks/useAuth.ts'
-import { signInWithProvider } from '../../lib/cognito.ts'
+import { setTokens } from '../../lib/auth.ts'
+import userPool, { signInWithProvider } from '../../lib/cognito.ts'
 import { useAuthStore } from '../../store/authStore.ts'
+import type { Role } from '../../types/auth.ts'
 import styles from './LoginPage.module.css'
+
+interface UserResponse {
+  id: string
+  email: string
+  name: string
+  role: string
+  needs_onboarding: boolean
+}
 
 function LoginPage() {
   const navigate = useNavigate()
-  const { signIn } = useAuth()
+  const { setAuth } = useAuthStore()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState('')
@@ -28,16 +39,61 @@ function LoginPage() {
     try {
       setLoading(true)
       setError('')
-      await signIn(email, password)
-      const { user } = useAuthStore.getState()
-      if (user?.role === 'SUPER_ADMIN') navigate('/admin/dashboard')
-      else if (user?.role === 'OWNER') navigate('/owner/dashboard')
+
+      // 1. Cognito 인증
+      const { idToken, refreshToken } = await new Promise<{
+        idToken: string
+        refreshToken: string
+      }>((resolve, reject) => {
+        const cognitoUser = new CognitoUser({ Username: email, Pool: userPool })
+        const authDetails = new AuthenticationDetails({
+          Username: email,
+          Password: password,
+        })
+        cognitoUser.authenticateUser(authDetails, {
+          onSuccess: (result) =>
+            resolve({
+              idToken: result.getIdToken().getJwtToken(),
+              refreshToken: result.getRefreshToken().getToken(),
+            }),
+          onFailure: reject,
+          newPasswordRequired: () => reject(new Error('NEW_PASSWORD_REQUIRED')),
+        })
+      })
+
+      // 2. 토큰 저장 + DB 동기화 (없으면 생성, 있으면 조회)
+      setTokens(idToken)
+      const result = await apiClient.post('/auth/register', {
+        refresh_token: refreshToken,
+      })
+      const user = result.data.data as UserResponse
+
+      // 3. 프로필 미완성 → 추가 정보 입력 화면
+      if (user.needs_onboarding) {
+        navigate('/signup/profile', {
+          replace: true,
+          state: { email: user.email, name: user.name ?? '' },
+        })
+        return
+      }
+
+      // 4. 완전한 유저 → 대시보드
+      setAuth({
+        userId: user.id,
+        email: user.email,
+        name: user.name,
+        role: user.role as Role,
+      })
+
+      if (user.role === 'SUPER_ADMIN') navigate('/admin/dashboard')
+      else if (user.role === 'OWNER') navigate('/owner/dashboard')
       else navigate('/shop/dashboard')
     } catch (err: unknown) {
       if (err instanceof Error && err.message === 'NEW_PASSWORD_REQUIRED') {
         setError('임시 비밀번호입니다. 관리자에게 문의해주세요.')
       } else {
-        setError(err instanceof Error ? err.message : '로그인에 실패했습니다.')
+        const anyErr = err as { message?: string }
+        setError(anyErr.message ?? '로그인에 실패했습니다.')
       }
     } finally {
       setLoading(false)
@@ -114,7 +170,6 @@ function LoginPage() {
             >
               <FcGoogle size={28} />
             </button>
-
           </div>
           <div className={styles.links}>
             <span>비밀번호를 잊으셨나요?</span>

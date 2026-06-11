@@ -72,7 +72,7 @@ export default function AuthCallbackPage() {
         setTokens(data.id_token)
 
         // 백엔드가 idToken으로 유저 조회/생성, refreshToken은 백엔드가 HttpOnly 쿠키로 저장
-        const result = await apiClient.post('/auth/social', {
+        const result = await apiClient.post('/auth/register', {
           refresh_token: data.refresh_token,
         })
         const raw = result.data
@@ -82,7 +82,7 @@ export default function AuthCallbackPage() {
         }
 
         if (user.is_new || user.needs_onboarding) {
-          navigate('/signup/social', {
+          navigate('/signup/profile', {
             replace: true,
             state: { email: user.email, name: user.name },
           })
