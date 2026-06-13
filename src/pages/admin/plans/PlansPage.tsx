@@ -1,6 +1,6 @@
 import { useQueryClient } from '@tanstack/react-query'
 import type { ColDef } from 'ag-grid-community'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useLocation } from 'react-router-dom'
 import {
   MdAdd,
@@ -162,7 +162,7 @@ export default function PlansPage() {
   const [editingPlan, setEditingPlan] = useState<Plan | null>(null)
   const [deletingPlan, setDeletingPlan] = useState<Plan | null>(null)
 
-  const colDefs: ColDef<Plan>[] = [
+  const colDefs = useMemo<ColDef<Plan>[]>(() => [
     { field: 'sort_order', headerName: '순서', width: 80 },
     { field: 'name', headerName: '플랜명', width: 120 },
     {
@@ -222,7 +222,7 @@ export default function PlansPage() {
         </button>
       ),
     },
-  ]
+  ], [setEditingPlan, setFormModalOpen])
 
   const handleAdd = () => {
     setEditingPlan(null)
