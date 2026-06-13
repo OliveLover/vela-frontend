@@ -12,6 +12,12 @@ const ROLE_OPTIONS = [
   { label: roleLabel.STAFF, value: 'STAFF' },
 ] as const
 
+const STATUS_OPTIONS = [
+  { label: '전체', value: undefined },
+  { label: '활성', value: true },
+  { label: '비활성', value: false },
+] as const
+
 const PANEL_W = 480
 const FILTER_GAP = 12
 
@@ -20,7 +26,8 @@ interface UserFilterPanelProps {
   onClose: () => void
   search: string | undefined
   role: string | undefined
-  onFilterChange: (search: string | undefined, role: string | undefined) => void
+  isActive: boolean | undefined
+  onFilterChange: (search: string | undefined, role: string | undefined, isActive: boolean | undefined) => void
 }
 
 export default function UserFilterPanel({
@@ -28,6 +35,7 @@ export default function UserFilterPanel({
   onClose,
   search,
   role,
+  isActive,
   onFilterChange,
 }: UserFilterPanelProps) {
   const panelRef = useRef<HTMLDivElement>(null)
@@ -35,16 +43,26 @@ export default function UserFilterPanel({
   const inputRef = useRef<HTMLInputElement>(null)
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const leaveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const statusLeaveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const [inputValue, setInputValue] = useState(search ?? '')
   const [roleOpen, setRoleOpen] = useState(false)
+  const [statusOpen, setStatusOpen] = useState(false)
   const [pos, setPos] = useState<{ x: number; y: number } | null>(null)
 
-  const handleBubbleEnter = () => {
+  const handleRoleBubbleEnter = () => {
     if (leaveTimerRef.current) clearTimeout(leaveTimerRef.current)
     setRoleOpen(true)
   }
-  const handleBubbleLeave = () => {
+  const handleRoleBubbleLeave = () => {
     leaveTimerRef.current = setTimeout(() => setRoleOpen(false), 150)
+  }
+
+  const handleStatusBubbleEnter = () => {
+    if (statusLeaveTimerRef.current) clearTimeout(statusLeaveTimerRef.current)
+    setStatusOpen(true)
+  }
+  const handleStatusBubbleLeave = () => {
+    statusLeaveTimerRef.current = setTimeout(() => setStatusOpen(false), 150)
   }
 
   useEffect(() => {
@@ -122,7 +140,7 @@ export default function UserFilterPanel({
     setInputValue(value)
     if (debounceRef.current) clearTimeout(debounceRef.current)
     debounceRef.current = setTimeout(() => {
-      onFilterChange(value.trim() || undefined, role)
+      onFilterChange(value.trim() || undefined, role, isActive)
     }, 300)
   }
 
@@ -155,10 +173,11 @@ export default function UserFilterPanel({
         className={styles.filterBubbles}
         style={{ left: pos.x + panelWidth + FILTER_GAP, top: pos.y }}
       >
+        {/* 역할 버블 */}
         <div
           className={styles.bubbleWrap}
-          onMouseEnter={handleBubbleEnter}
-          onMouseLeave={handleBubbleLeave}
+          onMouseEnter={handleRoleBubbleEnter}
+          onMouseLeave={handleRoleBubbleLeave}
         >
           <button
             className={`${styles.bubble} ${role !== undefined ? styles.bubbleActive : ''}`}
@@ -173,9 +192,39 @@ export default function UserFilterPanel({
                   <button
                     key={String(opt.value)}
                     className={`${styles.dropdownItem} ${role === opt.value ? styles.dropdownItemActive : ''}`}
-                    onClick={() => { onFilterChange(search, opt.value); setRoleOpen(false) }}
+                    onClick={() => { onFilterChange(search, opt.value, isActive); setRoleOpen(false) }}
                   >
                     {role === opt.value && <MdCheck size={14} />}
+                    {opt.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+
+        {/* 상태 버블 */}
+        <div
+          className={styles.bubbleWrap}
+          onMouseEnter={handleStatusBubbleEnter}
+          onMouseLeave={handleStatusBubbleLeave}
+        >
+          <button
+            className={`${styles.bubble} ${isActive !== undefined ? styles.bubbleActive : ''}`}
+          >
+            상태 : {STATUS_OPTIONS.find((o) => o.value === isActive)?.label ?? '전체'}
+          </button>
+
+          {statusOpen && (
+            <div className={styles.dropdown}>
+              <div className={styles.dropdownInner}>
+                {STATUS_OPTIONS.map((opt) => (
+                  <button
+                    key={String(opt.value)}
+                    className={`${styles.dropdownItem} ${isActive === opt.value ? styles.dropdownItemActive : ''}`}
+                    onClick={() => { onFilterChange(search, role, opt.value); setStatusOpen(false) }}
+                  >
+                    {isActive === opt.value && <MdCheck size={14} />}
                     {opt.label}
                   </button>
                 ))}

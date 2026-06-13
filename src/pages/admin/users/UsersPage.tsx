@@ -1,6 +1,6 @@
 import { useQueryClient } from '@tanstack/react-query'
 import type { ColDef } from 'ag-grid-community'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import {
   MdClose,
   MdKeyboardArrowDown,
@@ -52,6 +52,7 @@ export default function UsersPage() {
   const [page, setPage] = useState(0)
   const [search, setSearch] = useState<string | undefined>(undefined)
   const [role, setRole] = useState<string | undefined>(undefined)
+  const [isActive, setIsActive] = useState<boolean | undefined>(undefined)
   const [filterModalOpen, setFilterModalOpen] = useState(false)
   const [mobileSearchInput, setMobileSearchInput] = useState('')
   const [mobileExpanded, setMobileExpanded] = useState(false)
@@ -84,7 +85,7 @@ export default function UsersPage() {
   }
 
   const queryClient = useQueryClient()
-  const { data, isLoading, isFetching } = useUsers(page, PAGE_SIZE, search, role)
+  const { data, isLoading, isFetching } = useUsers(page, PAGE_SIZE, search, role, isActive)
   const items = data?.items ?? []
   const total = data?.total ?? 0
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE))
@@ -106,6 +107,7 @@ export default function UsersPage() {
       if (e.key === 'Backspace' && !filterModalOpen && !isTyping) {
         setSearch(undefined)
         setRole(undefined)
+        setIsActive(undefined)
         setPage(0)
       }
     }
@@ -116,25 +118,26 @@ export default function UsersPage() {
   useEffect(() => {
     if (page < totalPages - 1) {
       queryClient.prefetchQuery({
-        queryKey: qk.users.list(page + 1, PAGE_SIZE, search, role),
-        queryFn: () => getUsers(page + 1, PAGE_SIZE, search, role),
+        queryKey: qk.users.list(page + 1, PAGE_SIZE, search, role, isActive),
+        queryFn: () => getUsers(page + 1, PAGE_SIZE, search, role, isActive),
       })
     }
     if (page > 0) {
       queryClient.prefetchQuery({
-        queryKey: qk.users.list(page - 1, PAGE_SIZE, search, role),
-        queryFn: () => getUsers(page - 1, PAGE_SIZE, search, role),
+        queryKey: qk.users.list(page - 1, PAGE_SIZE, search, role, isActive),
+        queryFn: () => getUsers(page - 1, PAGE_SIZE, search, role, isActive),
       })
     }
-  }, [page, totalPages, search, role, queryClient])
+  }, [page, totalPages, search, role, isActive, queryClient])
 
-  const handleFilterApply = (newSearch: string | undefined, newRole: string | undefined) => {
+  const handleFilterApply = (newSearch: string | undefined, newRole: string | undefined, newIsActive: boolean | undefined) => {
     setSearch(newSearch)
     setRole(newRole)
+    setIsActive(newIsActive)
     setPage(0)
   }
 
-  const colDefs: ColDef<User>[] = [
+  const colDefs = useMemo<ColDef<User>[]>(() => [
     { field: 'name', headerName: '이름', width: 120 },
     { field: 'email', headerName: '이메일', flex: 2 },
     {
@@ -194,9 +197,9 @@ export default function UsersPage() {
         </button>
       ),
     },
-  ]
+  ], [setDetailUser, setModalOpen])
 
-  const hasFilter = search !== undefined || role !== undefined
+  const hasFilter = search !== undefined || role !== undefined || isActive !== undefined
 
   if (isLoading && !data) return (
     <div className={styles.pageLoader}>
@@ -226,6 +229,7 @@ export default function UsersPage() {
               onClick={() => {
                 setSearch(undefined)
                 setRole(undefined)
+                setIsActive(undefined)
                 setPage(0)
               }}
               title="필터 초기화"
@@ -256,6 +260,7 @@ export default function UsersPage() {
                 onClick={() => {
                   setSearch(undefined)
                   setRole(undefined)
+                  setIsActive(undefined)
                   setPage(0)
                   setMobileSearchInput('')
                 }}
@@ -265,7 +270,7 @@ export default function UsersPage() {
             )}
             <span className={styles.mobileFilterDivider} />
             <button
-              className={`${styles.mobileExpandToggle} ${role !== undefined ? styles.mobileExpandToggleActive : ''}`}
+              className={`${styles.mobileExpandToggle} ${role !== undefined || isActive !== undefined ? styles.mobileExpandToggleActive : ''}`}
               onClick={() => setMobileExpanded((v) => !v)}
             >
               <MdKeyboardArrowDown
@@ -286,10 +291,25 @@ export default function UsersPage() {
                     <button
                       key={String(opt.value)}
                       className={`${styles.mobileRoleChip} ${role === opt.value ? styles.mobileRoleChipActive : ''}`}
-                      onClick={() => {
-                        setRole(opt.value)
-                        setPage(0)
-                      }}
+                      onClick={() => { setRole(opt.value); setPage(0) }}
+                    >
+                      {opt.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <div className={styles.mobileExpandRow} style={{ marginTop: 10 }}>
+                <span className={styles.mobileExpandLabel}>상태</span>
+                <div className={styles.mobileRoleChips}>
+                  {([
+                    { label: '전체', value: undefined },
+                    { label: '활성', value: true },
+                    { label: '비활성', value: false },
+                  ] as const).map((opt) => (
+                    <button
+                      key={String(opt.value)}
+                      className={`${styles.mobileRoleChip} ${isActive === opt.value ? styles.mobileRoleChipActive : ''}`}
+                      onClick={() => { setIsActive(opt.value); setPage(0) }}
                     >
                       {opt.label}
                     </button>
@@ -393,6 +413,7 @@ export default function UsersPage() {
           onClose={() => setFilterModalOpen(false)}
           search={search}
           role={role}
+          isActive={isActive}
           onFilterChange={handleFilterApply}
         />
       )}

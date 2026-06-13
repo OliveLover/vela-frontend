@@ -29,7 +29,7 @@ export const qk = {
   subscriptions: { all: () => ['subscriptions'] as const },
   users: {
     all: () => ['users'] as const,
-    list: (page: number, size: number, search?: string, role?: string) =>
-      ['users', { page, size, search, role }] as const,
+    list: (page: number, size: number, search?: string, role?: string, isActive?: boolean) =>
+      ['users', { page, size, search, role, isActive }] as const,
   },
 } as const

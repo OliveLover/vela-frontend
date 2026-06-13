@@ -3,10 +3,10 @@ import { qk } from '../../../../api/queryKeys.ts'
 import type { Role } from '../../../../types/auth.ts'
 import { getUsers, updateUserRole, updateUserStatus } from './users.api.ts'
 
-export function useUsers(page: number, size: number, search?: string, role?: string) {
+export function useUsers(page: number, size: number, search?: string, role?: string, isActive?: boolean) {
   return useQuery({
-    queryKey: qk.users.list(page, size, search, role),
-    queryFn: () => getUsers(page, size, search, role),
+    queryKey: qk.users.list(page, size, search, role, isActive),
+    queryFn: () => getUsers(page, size, search, role, isActive),
     placeholderData: keepPreviousData,
   })
 }

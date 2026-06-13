@@ -10,7 +10,6 @@ import styles from './DataGrid.module.css'
 
 ModuleRegistry.registerModules([AllCommunityModule])
 
-// PC 폭(1280px 이상)인지 감지
 function useIsDesktop() {
   const [isDesktop, setIsDesktop] = useState(() => window.innerWidth >= 1280)
   useEffect(() => {
@@ -21,7 +20,6 @@ function useIsDesktop() {
   return isDesktop
 }
 
-// themeQuartz 기본값
 const ROW_HEIGHT = 42
 const HEADER_HEIGHT = 48
 
@@ -32,7 +30,7 @@ interface DataGridProps<T> {
   selectable?: boolean
   pagination?: boolean
   pageSize?: number
-  fixedRows?: number  // 서버사이드 페이지네이션 시 고정 높이용
+  fixedRows?: number
 }
 
 export default function DataGrid<T>({
@@ -47,7 +45,6 @@ export default function DataGrid<T>({
   const agTheme = useAgTheme()
   const isDesktop = useIsDesktop()
 
-  // 모바일에선 렌더 자체를 안 함 → 그리드 폭 0 경고 방지
   if (!isDesktop) return null
 
   const effectiveFixedRows = fixedRows ?? (pagination ? pageSize : undefined)
@@ -69,8 +66,6 @@ export default function DataGrid<T>({
         pagination={pagination}
         paginationPageSize={pageSize}
         paginationPageSizeSelector={[10, 20, 50, 100]}
-        onGridReady={(e) => e.api.sizeColumnsToFit()}
-        onGridSizeChanged={(e) => e.api.sizeColumnsToFit()}
         rowSelection={
           selectable
             ? { mode: 'multiRow', enableClickSelection: false }

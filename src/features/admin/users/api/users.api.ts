@@ -13,6 +13,7 @@ export async function getUsers(
   size = 20,
   search?: string,
   role?: string,
+  isActive?: boolean,
 ): Promise<PaginatedUsers> {
   const { data } = await apiClient.get<ApiResponse<PaginatedUsers>>('/admin/users', {
     params: {
@@ -20,6 +21,7 @@ export async function getUsers(
       size,
       ...(search ? { search } : {}),
       ...(role ? { role } : {}),
+      ...(isActive !== undefined ? { is_active: isActive } : {}),
     },
   })
   return data.data
