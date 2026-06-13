@@ -24,6 +24,7 @@ import {
 } from '../../../features/admin/plans/api/usePlans.ts'
 import type { Plan, PlanInput } from '../../../features/admin/plans/types.ts'
 import { useIsMobile } from '../../../hooks/useIsMobile.ts'
+import { toast } from '../../../store/toastStore.ts'
 import { useUIStore } from '../../../store/uiStore.ts'
 import PlanDeleteModal from './PlanDeleteModal.tsx'
 import PlanFilterPanel from './PlanFilterPanel.tsx'
@@ -226,19 +227,27 @@ export default function PlansPage() {
   }
 
   const handleFormSave = (data: PlanInput) => {
+    const callbacks = {
+      onSuccess: () => toast.success('저장됐어요'),
+      onError: () => toast.error('저장에 실패했어요'),
+    }
     if (editingPlan) {
-      updateMut.mutate({ id: editingPlan.id, patch: data })
+      updateMut.mutate({ id: editingPlan.id, patch: data }, callbacks)
     } else {
-      createMut.mutate(data)
+      createMut.mutate(data, callbacks)
     }
     setFormModalOpen(false)
   }
 
   const handleDeleteConfirm = () => {
+    const callbacks = {
+      onSuccess: () => toast.success('삭제됐어요'),
+      onError: () => toast.error('삭제에 실패했어요'),
+    }
     if (deletingPlan) {
-      deleteMut.mutate(deletingPlan.id)
+      deleteMut.mutate(deletingPlan.id, callbacks)
     } else {
-      selectedIds.forEach((id) => deleteMut.mutate(id))
+      selectedIds.forEach((id) => deleteMut.mutate(id, callbacks))
       setSelectedIds([])
     }
     setDeleteModalOpen(false)
