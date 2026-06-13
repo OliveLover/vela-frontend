@@ -1,6 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query'
 import type { ColDef } from 'ag-grid-community'
 import { useEffect, useRef, useState } from 'react'
+import { useLocation } from 'react-router-dom'
 import {
   MdAdd,
   MdClose,
@@ -25,6 +26,7 @@ import {
 import type { Plan, PlanInput } from '../../../features/admin/plans/types.ts'
 import type { ApiError } from '../../../api/client.ts'
 import { useIsMobile } from '../../../hooks/useIsMobile.ts'
+import { getPageState, savePageState } from '../../../store/pageStateStore.ts'
 import { toast } from '../../../store/toastStore.ts'
 import { useUIStore } from '../../../store/uiStore.ts'
 import PlanDeleteModal from './PlanDeleteModal.tsx'
@@ -47,14 +49,20 @@ function formatPhotoLimit(val: number | null) {
   return val === null ? '불가' : `각 ${val}장`
 }
 
+type PlansPageState = { page: number; name?: string; isActive?: boolean }
+
 export default function PlansPage() {
+  const location = useLocation()
+  const fromPin = (location.state as { fromPin?: boolean } | null)?.fromPin === true
+  const saved = fromPin ? getPageState<PlansPageState>(location.pathname) : undefined
+
   const isMobile = useIsMobile(1279)
   const isTrulyMobile = useIsMobile(767)
   const { sidebarOpen } = useUIStore()
   const mobileDebounceRef = useRef<ReturnType<typeof setTimeout> | null>(null)
-  const [page, setPage] = useState(0)
-  const [name, setName] = useState<string | undefined>(undefined)
-  const [isActive, setIsActive] = useState<boolean | undefined>(undefined)
+  const [page, setPage] = useState(saved?.page ?? 0)
+  const [name, setName] = useState<string | undefined>(saved?.name)
+  const [isActive, setIsActive] = useState<boolean | undefined>(saved?.isActive)
   const [filterModalOpen, setFilterModalOpen] = useState(false)
   const [mobileNameInput, setMobileNameInput] = useState('')
   const [mobileExpanded, setMobileExpanded] = useState(false)
@@ -131,6 +139,10 @@ export default function PlansPage() {
       })
     }
   }, [page, totalPages, name, isActive, queryClient])
+
+  useEffect(() => {
+    savePageState(location.pathname, { page, name, isActive })
+  }, [page, name, isActive, location.pathname])
 
   const handleFilterApply = (
     newName: string | undefined,

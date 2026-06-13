@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { useLocation } from 'react-router-dom'
 import { createPortal } from 'react-dom'
 import {
   MdAdd,
@@ -24,6 +25,7 @@ import type {
   BookingStatus,
 } from '../../../features/bookings/types.ts'
 import { useAuthStore } from '../../../store/authStore.ts'
+import { getPageState, savePageState } from '../../../store/pageStateStore.ts'
 import BookingFormModal from './BookingFormModal.tsx'
 import Spinner from '../../../components/ui/loader/Spinner.tsx'
 import styles from './BookingsPage.module.css'
@@ -145,7 +147,13 @@ function CalendarModal({
   )
 }
 
+type BookingsPageState = { pcView: PcView; selectedDate: string; weekBase: string; filterStaff: string; filterService: string }
+
 export default function BookingsPage() {
+  const location = useLocation()
+  const fromPin = (location.state as { fromPin?: boolean } | null)?.fromPin === true
+  const saved = fromPin ? getPageState<BookingsPageState>(location.pathname) : undefined
+
   const { user } = useAuthStore()
   const shopId = user?.shopId ?? 'shop-1' // mock 매장 (백엔드 전까지)
   const { data: bookings = [], isLoading } = useBookings(shopId)
@@ -157,9 +165,9 @@ export default function BookingsPage() {
   const [paymentModalOpen, setPaymentModalOpen] = useState(false)
   const [editingBooking, setEditingBooking] = useState<Booking | null>(null)
   const [calModalOpen, setCalModalOpen] = useState(false)
-  const [pcView, setPcView] = useState<PcView>('day')
-  const [selectedDate, setSelectedDate] = useState(todayStr())
-  const [weekBase, setWeekBase] = useState(todayStr())
+  const [pcView, setPcView] = useState<PcView>(saved?.pcView ?? 'day')
+  const [selectedDate, setSelectedDate] = useState(saved?.selectedDate ?? todayStr())
+  const [weekBase, setWeekBase] = useState(saved?.weekBase ?? todayStr())
   const [selectedStaff, setSelectedStaff] = useState(STAFF_LIST[1])
   const [mobileTab, setMobileTab] = useState<MobileTab>('today')
   const [mobileSelectedDate, setMobileSelectedDate] = useState<string | null>(
@@ -167,10 +175,14 @@ export default function BookingsPage() {
   )
   const [now, setNow] = useState(new Date())
   const [showFilter, setShowFilter] = useState(false)
-  const [filterStaff, setFilterStaff] = useState('전체')
-  const [filterService, setFilterService] = useState('전체')
+  const [filterStaff, setFilterStaff] = useState(saved?.filterStaff ?? '전체')
+  const [filterService, setFilterService] = useState(saved?.filterService ?? '전체')
 
   const today = todayStr()
+
+  useEffect(() => {
+    savePageState(location.pathname, { pcView, selectedDate, weekBase, filterStaff, filterService })
+  }, [pcView, selectedDate, weekBase, filterStaff, filterService, location.pathname])
 
   useEffect(() => {
     const timer = setInterval(() => setNow(new Date()), 1000)

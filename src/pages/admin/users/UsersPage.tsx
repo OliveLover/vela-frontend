@@ -1,6 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query'
 import type { ColDef } from 'ag-grid-community'
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { useLocation } from 'react-router-dom'
 import {
   MdClose,
   MdKeyboardArrowDown,
@@ -17,6 +18,7 @@ import { getUsers } from '../../../features/admin/users/api/users.api.ts'
 import { useUsers } from '../../../features/admin/users/api/useUsers.ts'
 import type { User } from '../../../features/admin/users/types.ts'
 import { useIsMobile } from '../../../hooks/useIsMobile.ts'
+import { getPageState, savePageState } from '../../../store/pageStateStore.ts'
 import { useUIStore } from '../../../store/uiStore.ts'
 import { roleLabel } from '../../../utils/roleLabel.ts'
 import UserFilterPanel from './UserFilterPanel.tsx'
@@ -43,16 +45,22 @@ function formatDate(date: string) {
   return new Date(date).toLocaleDateString('ko-KR')
 }
 
+type UsersPageState = { page: number; search?: string; role?: string; isActive?: boolean }
+
 export default function UsersPage() {
+  const location = useLocation()
+  const fromPin = (location.state as { fromPin?: boolean } | null)?.fromPin === true
+  const saved = fromPin ? getPageState<UsersPageState>(location.pathname) : undefined
+
   const isMobile = useIsMobile(1279)
   const isTrulyMobile = useIsMobile(767)
   const { sidebarOpen } = useUIStore()
   const mobileDebounceRef = useRef<ReturnType<typeof setTimeout> | null>(null)
 
-  const [page, setPage] = useState(0)
-  const [search, setSearch] = useState<string | undefined>(undefined)
-  const [role, setRole] = useState<string | undefined>(undefined)
-  const [isActive, setIsActive] = useState<boolean | undefined>(undefined)
+  const [page, setPage] = useState(saved?.page ?? 0)
+  const [search, setSearch] = useState<string | undefined>(saved?.search)
+  const [role, setRole] = useState<string | undefined>(saved?.role)
+  const [isActive, setIsActive] = useState<boolean | undefined>(saved?.isActive)
   const [filterModalOpen, setFilterModalOpen] = useState(false)
   const [mobileSearchInput, setMobileSearchInput] = useState('')
   const [mobileExpanded, setMobileExpanded] = useState(false)
@@ -60,6 +68,10 @@ export default function UsersPage() {
 
   const [detailUser, setDetailUser] = useState<User | null>(null)
   const [modalOpen, setModalOpen] = useState(false)
+
+  useEffect(() => {
+    savePageState(location.pathname, { page, search, role, isActive })
+  }, [page, search, role, isActive, location.pathname])
 
   useEffect(() => {
     if (!mobileExpanded) return

@@ -1,5 +1,6 @@
 import { type ColDef } from 'ag-grid-community'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import { useLocation } from 'react-router-dom'
 import {
   MdFilterList,
   MdKeyboardArrowDown,
@@ -13,6 +14,7 @@ import DataGrid from '../../../components/grid/DataGrid.tsx'
 import { useRevenues } from '../../../features/revenues/api/useRevenues.ts'
 import type { Revenue } from '../../../features/revenues/types.ts'
 import { useAuthStore } from '../../../store/authStore.ts'
+import { getPageState, savePageState } from '../../../store/pageStateStore.ts'
 import Spinner from '../../../components/ui/loader/Spinner.tsx'
 import styles from './RevenuesPage.module.css'
 
@@ -51,19 +53,29 @@ function getThisMonthRange() {
 
 type PcView = 'table' | 'group'
 
+type RevenuesPageState = { dateFrom: string; dateTo: string; staffFilter: string; serviceFilter: string; paymentFilter: string; pcView: PcView }
+
 export default function RevenuesPage() {
+  const location = useLocation()
+  const fromPin = (location.state as { fromPin?: boolean } | null)?.fromPin === true
+  const saved = fromPin ? getPageState<RevenuesPageState>(location.pathname) : undefined
+
   const { user } = useAuthStore()
   const shopId = user?.shopId ?? 'shop-1'
   const { start, end } = getThisMonthRange()
-  const [dateFrom, setDateFrom] = useState(start)
-  const [dateTo, setDateTo] = useState(end)
-  const [staffFilter, setStaffFilter] = useState('전체')
-  const [serviceFilter, setServiceFilter] = useState('전체')
-  const [paymentFilter, setPaymentFilter] = useState('전체')
+  const [dateFrom, setDateFrom] = useState(saved?.dateFrom ?? start)
+  const [dateTo, setDateTo] = useState(saved?.dateTo ?? end)
+  const [staffFilter, setStaffFilter] = useState(saved?.staffFilter ?? '전체')
+  const [serviceFilter, setServiceFilter] = useState(saved?.serviceFilter ?? '전체')
+  const [paymentFilter, setPaymentFilter] = useState(saved?.paymentFilter ?? '전체')
   const [showFilter, setShowFilter] = useState(false)
-  const [pcView, setPcView] = useState<PcView>('table')
+  const [pcView, setPcView] = useState<PcView>(saved?.pcView ?? 'table')
   const [expandedDates, setExpandedDates] = useState<Set<string>>(new Set())
   const [allExpanded, setAllExpanded] = useState(false)
+
+  useEffect(() => {
+    savePageState(location.pathname, { dateFrom, dateTo, staffFilter, serviceFilter, paymentFilter, pcView })
+  }, [dateFrom, dateTo, staffFilter, serviceFilter, paymentFilter, pcView, location.pathname])
 
   const { data: revenues = [], isLoading } = useRevenues(
     shopId,

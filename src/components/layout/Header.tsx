@@ -46,7 +46,7 @@ function Header() {
           <button
             key={tab.path}
             className={`${styles.tab} ${tab.path === currentPath ? styles.tabActive : styles.tabInactive}`}
-            onClick={() => navigate(tab.path)}
+            onClick={() => navigate(tab.path, { state: { fromPin: true } })}
           >
             {tab.label}
           </button>
