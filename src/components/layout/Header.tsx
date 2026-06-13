@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react'
 import { IoNotificationsOutline } from 'react-icons/io5'
 import { RiPushpin2Fill, RiPushpinLine } from 'react-icons/ri'
 import { useLocation, useNavigate } from 'react-router-dom'
@@ -17,6 +18,37 @@ function Header() {
 
   const currentPath = location.pathname
   const isPinned = pinnedTabs.some((t) => t.path === currentPath)
+  const pendingPin = useRef(false)
+  const pinTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
+
+  useEffect(() => {
+    const handler = (e: KeyboardEvent) => {
+      const tag = (e.target as HTMLElement).tagName
+      const isTyping =
+        tag === 'INPUT' || tag === 'TEXTAREA' || (e.target as HTMLElement).isContentEditable
+
+      if (isTyping) return
+
+      if (e.code === 'KeyT' && !e.ctrlKey && !e.metaKey && !e.altKey) {
+        pendingPin.current = true
+        if (pinTimer.current) clearTimeout(pinTimer.current)
+        pinTimer.current = setTimeout(() => { pendingPin.current = false }, 700)
+        return
+      }
+
+      if (!pendingPin.current) return
+      pendingPin.current = false
+      if (pinTimer.current) clearTimeout(pinTimer.current)
+
+      const idx = ['Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5'].indexOf(e.code)
+      if (idx === -1 || idx >= pinnedTabs.length) return
+      e.preventDefault()
+      navigate(pinnedTabs[idx].path, { state: { fromPin: true } })
+    }
+
+    window.addEventListener('keydown', handler)
+    return () => window.removeEventListener('keydown', handler)
+  }, [pinnedTabs, navigate])
 
   const handlePinToggle = () => {
     if (isPinned) {
