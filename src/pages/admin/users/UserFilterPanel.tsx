@@ -143,7 +143,7 @@ export default function UserFilterPanel({
           <input
             ref={inputRef}
             className={styles.input}
-            placeholder="이름 또는 이메일로 검색..."
+            placeholder="이름, 이메일, 전화번호로 검색..."
             value={inputValue}
             onChange={(e) => handleSearchChange(e.target.value)}
           />

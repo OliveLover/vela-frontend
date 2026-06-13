@@ -246,7 +246,7 @@ export default function UsersPage() {
             <MdSearch size={18} className={styles.mobileFilterIcon} />
             <input
               className={styles.mobileFilterInput}
-              placeholder="이름 또는 이메일로 검색..."
+              placeholder="이름, 이메일, 전화번호로 검색..."
               value={mobileSearchInput}
               onChange={(e) => handleMobileSearchChange(e.target.value)}
             />
