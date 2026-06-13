@@ -23,6 +23,7 @@ import {
   useUpdatePlan,
 } from '../../../features/admin/plans/api/usePlans.ts'
 import type { Plan, PlanInput } from '../../../features/admin/plans/types.ts'
+import type { ApiError } from '../../../api/client.ts'
 import { useIsMobile } from '../../../hooks/useIsMobile.ts'
 import { toast } from '../../../store/toastStore.ts'
 import { useUIStore } from '../../../store/uiStore.ts'
@@ -242,7 +243,7 @@ export default function PlansPage() {
   const handleDeleteConfirm = () => {
     const callbacks = {
       onSuccess: () => toast.success('삭제됐어요'),
-      onError: () => toast.error('삭제에 실패했어요'),
+      onError: (err: unknown) => toast.error((err as ApiError).message ?? '삭제에 실패했어요'),
     }
     if (deletingPlan) {
       deleteMut.mutate(deletingPlan.id, callbacks)
