@@ -278,7 +278,7 @@
     font-size: var(--font-base);
   }
   .input {
-    font-size: var(--font-base);
+    font-size: 16px; /* iOS 자동 확대 방지 — 16px 미만이면 Safari가 확대함 */
   }
   .bg {
     opacity: 0.7;
