@@ -11,6 +11,7 @@ import {
 import type { Shop } from '../../../features/admin/shops/types.ts'
 import ShopDeleteModal from './ShopDeleteModal.tsx'
 import ShopDetailModal from './ShopDetailModal.tsx'
+import Spinner from '../../../components/ui/loader/Spinner.tsx'
 import styles from './ShopsPage.module.css'
 
 function formatDate(date: string) {
@@ -99,7 +100,9 @@ export default function ShopsPage() {
 
   const deleteCount = deletingShop ? 1 : selectedIds.length
 
-  if (isLoading) return <div className={styles.page}>불러오는 중...</div>
+  if (isLoading) return <div className={styles.pageLoader}>
+      <Spinner />
+    </div>
 
   return (
     <div className={styles.page}>

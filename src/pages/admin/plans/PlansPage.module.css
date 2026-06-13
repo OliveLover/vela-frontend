@@ -4,6 +4,13 @@
   gap: 20px;
 }
 
+.pageLoader {
+  min-height: calc(100vh - 160px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
 /* ─── 페이지 헤더 ─────────────────────────────── */
 .pageHeader {
   display: flex;

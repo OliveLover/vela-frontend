@@ -13,6 +13,7 @@ import DataGrid from '../../../components/grid/DataGrid.tsx'
 import { useRevenues } from '../../../features/revenues/api/useRevenues.ts'
 import type { Revenue } from '../../../features/revenues/types.ts'
 import { useAuthStore } from '../../../store/authStore.ts'
+import Spinner from '../../../components/ui/loader/Spinner.tsx'
 import styles from './RevenuesPage.module.css'
 
 const paymentMethodLabel: Record<Revenue['payment_method'], string> = {
@@ -237,7 +238,9 @@ export default function RevenuesPage() {
   )
 
   if (isLoading) {
-    return <div className={styles.page}>불러오는 중...</div>
+    return <div className={styles.pageLoader}>
+      <Spinner />
+    </div>
   }
 
   return (

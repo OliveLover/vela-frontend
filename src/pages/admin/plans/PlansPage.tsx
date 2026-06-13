@@ -1,11 +1,19 @@
+import { useQueryClient } from '@tanstack/react-query'
 import type { ColDef } from 'ag-grid-community'
 import { useEffect, useRef, useState } from 'react'
-import { MdAdd, MdClose, MdDelete, MdKeyboardArrowDown, MdSearch, MdTune } from 'react-icons/md'
-import { useQueryClient } from '@tanstack/react-query'
+import {
+  MdAdd,
+  MdClose,
+  MdDelete,
+  MdKeyboardArrowDown,
+  MdSearch,
+  MdTune,
+} from 'react-icons/md'
 import { qk } from '../../../api/queryKeys.ts'
-import PulseDot from '../../../components/ui/dot/PulseDot.tsx'
 import DataGrid from '../../../components/grid/DataGrid.tsx'
 import StatusBadge from '../../../components/ui/badge/StatusBadge.tsx'
+import PulseDot from '../../../components/ui/dot/PulseDot.tsx'
+import Spinner from '../../../components/ui/loader/Spinner.tsx'
 import Pagination from '../../../components/ui/pagination/Pagination.tsx'
 import { getPlans } from '../../../features/admin/plans/api/plans.api.ts'
 import {
@@ -53,14 +61,17 @@ export default function PlansPage() {
   useEffect(() => {
     if (!mobileExpanded) return
     const handler = (e: MouseEvent) => {
-      if (!mobileFilterRef.current?.contains(e.target as Node)) setMobileExpanded(false)
+      if (!mobileFilterRef.current?.contains(e.target as Node))
+        setMobileExpanded(false)
     }
     document.addEventListener('mousedown', handler)
     return () => document.removeEventListener('mousedown', handler)
   }, [mobileExpanded])
 
   // 외부에서 name이 초기화될 때 모바일 인풋도 동기화
-  useEffect(() => { setMobileNameInput(name ?? '') }, [name])
+  useEffect(() => {
+    setMobileNameInput(name ?? '')
+  }, [name])
 
   const handleMobileNameChange = (value: string) => {
     setMobileNameInput(value)
@@ -81,7 +92,10 @@ export default function PlansPage() {
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {
       const tag = (e.target as HTMLElement).tagName
-      const isTyping = tag === 'INPUT' || tag === 'TEXTAREA' || (e.target as HTMLElement).isContentEditable
+      const isTyping =
+        tag === 'INPUT' ||
+        tag === 'TEXTAREA' ||
+        (e.target as HTMLElement).isContentEditable
 
       if ((e.ctrlKey || e.metaKey) && e.key === 'f') {
         e.preventDefault()
@@ -116,7 +130,10 @@ export default function PlansPage() {
     }
   }, [page, totalPages, name, isActive, queryClient])
 
-  const handleFilterApply = (newName: string | undefined, newIsActive: boolean | undefined) => {
+  const handleFilterApply = (
+    newName: string | undefined,
+    newIsActive: boolean | undefined
+  ) => {
     setName(newName)
     setIsActive(newIsActive)
     setPage(0)
@@ -230,7 +247,11 @@ export default function PlansPage() {
   const deleteCount = deletingPlan ? 1 : selectedIds.length
   const hasFilter = name !== undefined || isActive !== undefined
 
-  if (isLoading) return <div className={styles.page}>불러오는 중...</div>
+  if (isLoading) return (
+    <div className={styles.pageLoader}>
+      <Spinner />
+    </div>
+  )
   return (
     <div className={styles.page}>
       <div className={styles.pageHeader}>
@@ -245,7 +266,11 @@ export default function PlansPage() {
               {selectedIds.length}개 삭제
             </button>
           )}
-          <button className={styles.addBtn} onClick={handleAdd} title="플랜 추가">
+          <button
+            className={styles.addBtn}
+            onClick={handleAdd}
+            title="플랜 추가"
+          >
             <MdAdd size={20} />
           </button>
           <button
@@ -259,7 +284,11 @@ export default function PlansPage() {
           {hasFilter && (
             <button
               className={styles.filterResetBtn}
-              onClick={() => { setName(undefined); setIsActive(undefined); setPage(0) }}
+              onClick={() => {
+                setName(undefined)
+                setIsActive(undefined)
+                setPage(0)
+              }}
               title="필터 초기화"
             >
               <MdClose size={14} />
@@ -273,7 +302,9 @@ export default function PlansPage() {
       {isMobile && (
         <div ref={mobileFilterRef} className={styles.mobileFilter}>
           {/* 검색 인풋 + 오른쪽 끝 토글 버튼 */}
-          <div className={`${styles.mobileFilterPanel} ${mobileExpanded ? styles.mobileFilterPanelOpen : ''} ${hasFilter ? styles.mobileFilterPanelActive : ''}`}>
+          <div
+            className={`${styles.mobileFilterPanel} ${mobileExpanded ? styles.mobileFilterPanelOpen : ''} ${hasFilter ? styles.mobileFilterPanelActive : ''}`}
+          >
             <MdSearch size={18} className={styles.mobileFilterIcon} />
             <input
               className={styles.mobileFilterInput}
@@ -284,7 +315,12 @@ export default function PlansPage() {
             {hasFilter && (
               <button
                 className={styles.mobileResetBtn}
-                onClick={() => { setName(undefined); setIsActive(undefined); setPage(0); setMobileNameInput('') }}
+                onClick={() => {
+                  setName(undefined)
+                  setIsActive(undefined)
+                  setPage(0)
+                  setMobileNameInput('')
+                }}
               >
                 <MdClose size={14} />
               </button>
@@ -302,20 +338,27 @@ export default function PlansPage() {
           </div>
 
           {/* 추가 조건 영역 - 항상 렌더, CSS로 스르륵 열고 닫힘 */}
-          <div className={`${styles.mobileExpandSection} ${mobileExpanded ? styles.mobileExpandSectionOpen : ''}`}>
+          <div
+            className={`${styles.mobileExpandSection} ${mobileExpanded ? styles.mobileExpandSectionOpen : ''}`}
+          >
             <div className={styles.mobileExpandInner}>
               <div className={styles.mobileExpandRow}>
                 <span className={styles.mobileExpandLabel}>상태</span>
                 <div className={styles.mobileStatusChips}>
-                  {([
-                    { label: '전체', value: undefined },
-                    { label: '활성', value: true },
-                    { label: '비활성', value: false },
-                  ] as const).map((opt) => (
+                  {(
+                    [
+                      { label: '전체', value: undefined },
+                      { label: '활성', value: true },
+                      { label: '비활성', value: false },
+                    ] as const
+                  ).map((opt) => (
                     <button
                       key={String(opt.value)}
                       className={`${styles.mobileStatusChip} ${isActive === opt.value ? styles.mobileStatusChipActive : ''}`}
-                      onClick={() => { setIsActive(opt.value); setPage(0) }}
+                      onClick={() => {
+                        setIsActive(opt.value)
+                        setPage(0)
+                      }}
                     >
                       {opt.label}
                     </button>
@@ -338,13 +381,26 @@ export default function PlansPage() {
 
       {/* 데스크탑: 인라인 페이지네이션 */}
       <div className={styles.desktopPagination}>
-        <Pagination page={page} totalPages={totalPages} total={total} onChange={setPage} />
+        <Pagination
+          page={page}
+          totalPages={totalPages}
+          total={total}
+          onChange={setPage}
+        />
       </div>
 
       {/* 모바일: 하단 고정 바에 페이지네이션 */}
       {isMobile && (
-        <div className={styles.mobilePaginationBar} style={isTrulyMobile ? {} : { left: sidebarOpen ? '270px' : '64px' }}>
-          <Pagination page={page} totalPages={totalPages} total={total} onChange={setPage} />
+        <div
+          className={styles.mobilePaginationBar}
+          style={isTrulyMobile ? {} : { left: sidebarOpen ? '270px' : '64px' }}
+        >
+          <Pagination
+            page={page}
+            totalPages={totalPages}
+            total={total}
+            onChange={setPage}
+          />
         </div>
       )}
 

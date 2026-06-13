@@ -16,6 +16,7 @@ import {
 } from '../../../features/admin/users/types.ts'
 import UserDeleteModal from './UserDeleteModal.tsx'
 import UserFormModal from './UserFormModal.tsx'
+import Spinner from '../../../components/ui/loader/Spinner.tsx'
 import styles from './UsersPage.module.css'
 
 function formatDate(date: string) {
@@ -126,7 +127,9 @@ export default function UsersPage() {
 
   const deleteCount = deletingUser ? 1 : selectedIds.length
 
-  if (isLoading) return <div className={styles.page}>불러오는 중...</div>
+  if (isLoading) return <div className={styles.pageLoader}>
+      <Spinner />
+    </div>
 
   return (
     <div className={styles.page}>

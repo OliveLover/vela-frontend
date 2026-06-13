@@ -19,6 +19,7 @@ import { useAuthStore } from '../../../store/authStore.ts'
 import { formatDate } from '../../../utils/format.ts'
 import StaffDetailModal from './StaffDetailModal.tsx'
 import StaffInviteModal from './StaffInviteModal.tsx'
+import Spinner from '../../../components/ui/loader/Spinner.tsx'
 import styles from './StaffPage.module.css'
 
 export interface PendingInvite {
@@ -240,7 +241,9 @@ export default function StaffPage() {
     ))
 
   if (isLoading) {
-    return <div className={styles.page}>불러오는 중...</div>
+    return <div className={styles.pageLoader}>
+      <Spinner />
+    </div>
   }
 
   return (

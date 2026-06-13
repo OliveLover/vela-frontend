@@ -16,6 +16,7 @@ import type {
 import { useAuthStore } from '../../../store/authStore.ts'
 import CustomerDeleteModal from './CustomerDeleteModal.tsx'
 import CustomerFormModal from './CustomerFormModal.tsx'
+import Spinner from '../../../components/ui/loader/Spinner.tsx'
 import styles from './CustomersPage.module.css'
 
 function formatDate(date?: string) {
@@ -153,7 +154,9 @@ export default function CustomersPage() {
   }
 
   if (isLoading) {
-    return <div className={styles.page}>불러오는 중...</div>
+    return <div className={styles.pageLoader}>
+      <Spinner />
+    </div>
   }
 
   return (

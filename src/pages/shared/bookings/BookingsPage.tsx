@@ -25,6 +25,7 @@ import type {
 } from '../../../features/bookings/types.ts'
 import { useAuthStore } from '../../../store/authStore.ts'
 import BookingFormModal from './BookingFormModal.tsx'
+import Spinner from '../../../components/ui/loader/Spinner.tsx'
 import styles from './BookingsPage.module.css'
 import PaymentModal from './PaymentModal.tsx'
 
@@ -302,7 +303,9 @@ export default function BookingsPage() {
   )
 
   if (isLoading) {
-    return <div className={styles.page}>불러오는 중...</div>
+    return <div className={styles.pageLoader}>
+      <Spinner />
+    </div>
   }
 
   return (

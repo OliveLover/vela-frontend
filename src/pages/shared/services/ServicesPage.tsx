@@ -14,6 +14,7 @@ import { useAuthStore } from '../../../store/authStore.ts'
 import { formatDuration, formatPrice } from '../../../utils/format.ts'
 import ServiceDeleteModal from './ServiceDeleteModal.tsx'
 import ServiceFormModal from './ServiceFormModal.tsx'
+import Spinner from '../../../components/ui/loader/Spinner.tsx'
 import styles from './ServicesPage.module.css'
 
 export default function ServicesPage() {
@@ -107,7 +108,9 @@ export default function ServicesPage() {
   }
 
   if (isLoading) {
-    return <div className={styles.page}>불러오는 중...</div>
+    return <div className={styles.pageLoader}>
+      <Spinner />
+    </div>
   }
 
   return (

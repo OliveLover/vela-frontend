@@ -9,6 +9,7 @@ import type {
   SubscriptionStatus,
 } from '../../../features/admin/subscriptions/types.ts'
 import SubscriptionDetailModal from './SubscriptionDetailModal.tsx'
+import Spinner from '../../../components/ui/loader/Spinner.tsx'
 import styles from './SubscriptionsPage.module.css'
 
 const statusLabel: Record<SubscriptionStatus, string> = {
@@ -87,7 +88,9 @@ export default function SubscriptionsPage() {
     },
   ]
 
-  if (isLoading) return <div className={styles.page}>불러오는 중...</div>
+  if (isLoading) return <div className={styles.pageLoader}>
+      <Spinner />
+    </div>
 
   return (
     <div className={styles.page}>
