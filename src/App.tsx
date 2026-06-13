@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { RouterProvider } from 'react-router-dom'
-import { setTokens } from './lib/auth.ts'
+import { getIdToken, isTokenExpired, refreshTokens, setTokens } from './lib/auth.ts'
 import userPool from './lib/cognito.ts'
 import { router } from './router'
 import { useAuthStore } from './store/authStore.ts'
@@ -19,8 +19,24 @@ function App() {
   useEffect(() => {
     const cognitoUser = userPool.getCurrentUser()
     if (!cognitoUser) {
-      clearAuth()
-      setReady(true)
+      // 소셜 로그인 유저: SDK 세션 없이 idToken만 있음
+      const idToken = getIdToken()
+      if (!idToken) {
+        clearAuth()
+        setReady(true)
+        return
+      }
+      if (!isTokenExpired(idToken)) {
+        setReady(true)
+        return
+      }
+      // idToken 만료 → refresh 시도
+      refreshTokens()
+        .then(() => setReady(true))
+        .catch(() => {
+          clearAuth()
+          setReady(true)
+        })
       return
     }
     cognitoUser.getSession((err: Error | null, session: any) => {

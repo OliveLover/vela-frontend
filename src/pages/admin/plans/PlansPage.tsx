@@ -279,7 +279,7 @@ export default function PlansPage() {
       <div className={styles.pageHeader}>
         <div>
           <h1 className={styles.title}>플랜 관리</h1>
-          <p className={styles.subtitle}>구독 플랜을 생성하고 관리합니다</p>
+          <p className={styles.subtitle}>총 {total}개의 플랜이 등록되어 있습니다</p>
         </div>
         <div className={styles.actions}>
           {selectedIds.length > 0 && (

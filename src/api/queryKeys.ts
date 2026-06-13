@@ -25,7 +25,11 @@ export const qk = {
     list: (page: number, size: number, name?: string, isActive?: boolean) =>
       ['plans', { page, size, name, isActive }] as const,
   },
-  shops: { all: () => ['shops'] as const },
+  shops: {
+    all: () => ['shops'] as const,
+    list: (page: number, size: number, name?: string, isActive?: boolean) =>
+      ['shops', { page, size, name, isActive }] as const,
+  },
   subscriptions: { all: () => ['subscriptions'] as const },
   users: {
     all: () => ['users'] as const,

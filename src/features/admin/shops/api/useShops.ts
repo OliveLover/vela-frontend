@@ -1,12 +1,19 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { qk } from '../../../../api/queryKeys.ts'
 import type { Shop } from '../types.ts'
 import { deleteShop, getShops, updateShop } from './shops.api.ts'
 
-export function useShops() {
+export function useShops(page = 0, size = 16, name?: string, isActive?: boolean) {
   return useQuery({
-    queryKey: qk.shops.all(),
-    queryFn: getShops,
+    queryKey: qk.shops.list(page, size, name, isActive),
+    queryFn: () =>
+      getShops({
+        page,
+        size,
+        name,
+        is_active: isActive === undefined ? undefined : String(isActive),
+      }),
+    placeholderData: keepPreviousData,
   })
 }
 
