@@ -84,7 +84,7 @@ export default function UsersPage() {
   }
 
   const queryClient = useQueryClient()
-  const { data, isLoading } = useUsers(page, PAGE_SIZE, search, role)
+  const { data, isLoading, isFetching } = useUsers(page, PAGE_SIZE, search, role)
   const items = data?.items ?? []
   const total = data?.total ?? 0
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE))
@@ -198,7 +198,7 @@ export default function UsersPage() {
 
   const hasFilter = search !== undefined || role !== undefined
 
-  if (isLoading) return (
+  if (isLoading && !data) return (
     <div className={styles.pageLoader}>
       <Spinner />
     </div>
@@ -302,11 +302,13 @@ export default function UsersPage() {
       )}
 
       {/* PC: AG Grid */}
-      <DataGrid
-        rowData={items}
-        columnDefs={colDefs}
-        fixedRows={PAGE_SIZE}
-      />
+      <div className={isFetching ? styles.contentFading : undefined}>
+        <DataGrid
+          rowData={items}
+          columnDefs={colDefs}
+          fixedRows={PAGE_SIZE}
+        />
+      </div>
 
       {/* 데스크탑: 인라인 페이지네이션 */}
       <div className={styles.desktopPagination}>
@@ -334,7 +336,7 @@ export default function UsersPage() {
       )}
 
       {/* 모바일: 카드 */}
-      <div className={styles.cardList}>
+      <div className={`${styles.cardList}${isFetching ? ` ${styles.contentFading}` : ''}`}>
         {items.map((user) => (
           <div key={user.id} className={styles.card}>
             <div className={styles.cardHeader}>

@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { qk } from '../../../../api/queryKeys.ts'
 import type { Role } from '../../../../types/auth.ts'
 import { getUsers, updateUserRole, updateUserStatus } from './users.api.ts'
@@ -7,6 +7,7 @@ export function useUsers(page: number, size: number, search?: string, role?: str
   return useQuery({
     queryKey: qk.users.list(page, size, search, role),
     queryFn: () => getUsers(page, size, search, role),
+    placeholderData: keepPreviousData,
   })
 }
 

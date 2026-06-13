@@ -109,6 +109,13 @@
   color: var(--color-text-primary);
 }
 
+/* ─── 백그라운드 페칭 중 fade ─────────────────── */
+.contentFading {
+  opacity: 0.45;
+  transition: opacity 0.15s ease;
+  pointer-events: none;
+}
+
 /* ─── 데스크탑 페이지네이션 ───────────────────── */
 .desktopPagination {
   display: flex;
