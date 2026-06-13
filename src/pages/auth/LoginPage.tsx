@@ -1,5 +1,6 @@
 import { AuthenticationDetails, CognitoUser } from 'amazon-cognito-identity-js'
 import { useState } from 'react'
+import Spinner from '../../components/ui/loader/Spinner.tsx'
 import { FcGoogle } from 'react-icons/fc'
 import { useNavigate } from 'react-router-dom'
 import apiClient from '../../api/client.ts'
@@ -161,7 +162,7 @@ function LoginPage() {
             onClick={handleLogin}
             disabled={loading}
           >
-            {loading ? '로그인 중...' : '로그인'}
+            {loading ? <Spinner size={18} /> : '로그인'}
           </button>
           <div className={styles.social}>
             <button

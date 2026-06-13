@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import Spinner from '../../components/ui/loader/Spinner.tsx'
 import { useNavigate } from 'react-router-dom'
 import apiClient from '../../api/client.ts'
 import { setTokens } from '../../lib/auth.ts'
@@ -126,8 +127,8 @@ export default function AuthCallbackPage() {
   }
 
   return (
-    <div style={{ padding: 40, textAlign: 'center' }}>
-      <p>로그인 처리 중...</p>
+    <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '100vh' }}>
+      <Spinner />
     </div>
   )
 }
