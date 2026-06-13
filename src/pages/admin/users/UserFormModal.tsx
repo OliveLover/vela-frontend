@@ -1,85 +1,70 @@
 import { useEffect, useState } from 'react'
 import Modal from '../../../components/ui/modal/Modal.tsx'
-import type { User, UserInput } from '../../../features/admin/users/types.ts'
+import type { User } from '../../../features/admin/users/types.ts'
+import { useUpdateUserRole, useUpdateUserStatus } from '../../../features/admin/users/api/useUsers.ts'
 import { toast } from '../../../store/toastStore.ts'
+import type { Role } from '../../../types/auth.ts'
+import { roleLabel } from '../../../utils/roleLabel.ts'
 import styles from './UserFormModal.module.css'
 
 interface UserFormModalProps {
   isOpen: boolean
   onClose: () => void
   user: User | null
-  onSave: (data: UserInput) => void
 }
 
-const defaultForm = {
-  name: '',
-  email: '',
-  phone: '',
-  role: 'OWNER' as User['role'],
-  login_type: 'EMAIL' as User['login_type'],
-  shop_name: '',
-  is_active: true,
+const providerLabel: Record<string, string> = {
+  EMAIL: '이메일',
+  GOOGLE: 'Google',
+  KAKAO: 'Kakao',
 }
 
-export default function UserFormModal({
-  isOpen,
-  onClose,
-  user,
-  onSave,
-}: UserFormModalProps) {
-  const [form, setForm] = useState(defaultForm)
+export default function UserFormModal({ isOpen, onClose, user }: UserFormModalProps) {
+  const [role, setRole] = useState<Role>('OWNER')
+  const [isActive, setIsActive] = useState(true)
+  const updateRole = useUpdateUserRole()
+  const updateStatus = useUpdateUserStatus()
 
   useEffect(() => {
     if (user) {
-      setForm({
-        name: user.name,
-        email: user.email,
-        phone: user.phone,
-        role: user.role,
-        login_type: user.login_type,
-        shop_name: user.shop_name ?? '',
-        is_active: user.is_active,
-      })
-    } else {
-      setForm(defaultForm)
+      setRole(user.role)
+      setIsActive(user.is_active)
     }
   }, [user, isOpen])
 
-  const handleSubmit = () => {
-    onSave(form)
-  }
-
-  const handleResetPassword = () => {
-    // TODO: API 연동 시 POST /admin/users/:user_id/reset-password
-    if (
-      confirm(
-        `${form.name}의 비밀번호를 초기화하시겠습니까?\n이메일로 임시 비밀번호가 발송됩니다.`
-      )
-    ) {
-      toast.success('비밀번호 초기화 이메일이 발송됐어요')
+  const handleSave = async () => {
+    if (!user) return
+    try {
+      const promises: Promise<unknown>[] = []
+      if (role !== user.role) {
+        promises.push(updateRole.mutateAsync({ id: user.id, role }))
+      }
+      if (isActive !== user.is_active) {
+        promises.push(updateStatus.mutateAsync({ id: user.id, isActive }))
+      }
+      await Promise.all(promises)
+      toast.success('저장됐어요')
+      onClose()
+    } catch {
+      toast.error('저장에 실패했어요')
     }
   }
+
+  const isPending = updateRole.isPending || updateStatus.isPending
 
   return (
     <Modal
       isOpen={isOpen}
       onClose={onClose}
-      title={user ? '사용자 수정' : '사용자 추가'}
+      title="사용자 상세"
       size="md"
       footer={
         <>
-          {/* 수정 + 이메일 로그인일 때만 비밀번호 초기화 */}
-          {user && user.login_type === 'EMAIL' && (
-            <button className={styles.resetBtn} onClick={handleResetPassword}>
-              비밀번호 초기화
-            </button>
-          )}
-          <div style={{ flex: 1 }} />
           <button className={styles.cancelBtn} onClick={onClose}>
             취소
           </button>
-          <button className={styles.saveBtn} onClick={handleSubmit}>
-            저장
+          <button className={styles.saveBtn} onClick={handleSave} disabled={isPending}>
+            {isPending ? '저장 중...' : '저장'}
           </button>
         </>
       }
@@ -88,39 +73,17 @@ export default function UserFormModal({
         <div className={styles.row2}>
           <div className={styles.field}>
             <label className={styles.label}>이름</label>
-            <input
-              className={styles.input}
-              type="text"
-              placeholder="홍길동"
-              value={form.name}
-              onChange={(e) => setForm({ ...form, name: e.target.value })}
-            />
+            <input className={styles.input} type="text" value={user?.name ?? ''} disabled />
           </div>
           <div className={styles.field}>
             <label className={styles.label}>전화번호</label>
-            <input
-              className={styles.input}
-              type="tel"
-              placeholder="010-0000-0000"
-              value={form.phone}
-              onChange={(e) => setForm({ ...form, phone: e.target.value })}
-            />
+            <input className={styles.input} type="text" value={user?.phone ?? '-'} disabled />
           </div>
         </div>
 
         <div className={styles.field}>
           <label className={styles.label}>이메일</label>
-          <input
-            className={styles.input}
-            type="email"
-            placeholder="example@email.com"
-            value={form.email}
-            onChange={(e) => setForm({ ...form, email: e.target.value })}
-            disabled={!!user}
-          />
-          {user && (
-            <span className={styles.hint}>이메일은 변경할 수 없습니다</span>
-          )}
+          <input className={styles.input} type="email" value={user?.email ?? ''} disabled />
         </div>
 
         <div className={styles.row2}>
@@ -128,14 +91,13 @@ export default function UserFormModal({
             <label className={styles.label}>역할</label>
             <select
               className={styles.input}
-              value={form.role}
-              onChange={(e) =>
-                setForm({ ...form, role: e.target.value as User['role'] })
-              }
+              value={role}
+              onChange={(e) => setRole(e.target.value as Role)}
             >
-              <option value="OWNER">관리자</option>
-              <option value="MANAGER">매니저</option>
-              <option value="STAFF">스태프</option>
+              <option value="SUPER_ADMIN">{roleLabel.SUPER_ADMIN}</option>
+              <option value="OWNER">{roleLabel.OWNER}</option>
+              <option value="MANAGER">{roleLabel.MANAGER}</option>
+              <option value="STAFF">{roleLabel.STAFF}</option>
             </select>
           </div>
 
@@ -144,32 +106,24 @@ export default function UserFormModal({
             <input
               className={styles.input}
               type="text"
-              value={user ? form.login_type : 'EMAIL'}
+              value={providerLabel[user?.provider ?? ''] ?? user?.provider ?? ''}
               disabled
             />
           </div>
         </div>
 
-        {/* 수정 시 브랜드/샵 읽기 전용 */}
-        {user && (
-          <div className={styles.row2}>
-            <div className={styles.field}>
-              <label className={styles.label}>샵</label>
-              <input
-                className={styles.input}
-                type="text"
-                value={form.shop_name || '-'}
-                disabled
-              />
-            </div>
+        {user?.shop_name && (
+          <div className={styles.field}>
+            <label className={styles.label}>샵</label>
+            <input className={styles.input} type="text" value={user.shop_name} disabled />
           </div>
         )}
 
         <div className={styles.toggleRow}>
           <span className={styles.label}>활성화</span>
           <button
-            className={`${styles.toggle} ${form.is_active ? styles.toggleOn : ''}`}
-            onClick={() => setForm({ ...form, is_active: !form.is_active })}
+            className={`${styles.toggle} ${isActive ? styles.toggleOn : ''}`}
+            onClick={() => setIsActive(!isActive)}
           />
         </div>
       </div>

@@ -1,36 +1,28 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { qk } from '../../../../api/queryKeys.ts'
-import type { User, UserInput } from '../types.ts'
-import { createUser, deleteUser, getUsers, updateUser } from './users.api.ts'
+import type { Role } from '../../../../types/auth.ts'
+import { getUsers, updateUserRole, updateUserStatus } from './users.api.ts'
 
-export function useUsers() {
+export function useUsers(page: number, size: number, search?: string, role?: string) {
   return useQuery({
-    queryKey: qk.users.all(),
-    queryFn: getUsers,
+    queryKey: qk.users.list(page, size, search, role),
+    queryFn: () => getUsers(page, size, search, role),
   })
 }
 
-export function useCreateUser() {
+export function useUpdateUserRole() {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: (input: UserInput) => createUser(input),
+    mutationFn: ({ id, role }: { id: string; role: Role }) => updateUserRole(id, role),
     onSuccess: () => qc.invalidateQueries({ queryKey: qk.users.all() }),
   })
 }
 
-export function useUpdateUser() {
+export function useUpdateUserStatus() {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: ({ id, patch }: { id: string; patch: Partial<User> }) =>
-      updateUser(id, patch),
-    onSuccess: () => qc.invalidateQueries({ queryKey: qk.users.all() }),
-  })
-}
-
-export function useDeleteUser() {
-  const qc = useQueryClient()
-  return useMutation({
-    mutationFn: (id: string) => deleteUser(id),
+    mutationFn: ({ id, isActive }: { id: string; isActive: boolean }) =>
+      updateUserStatus(id, isActive),
     onSuccess: () => qc.invalidateQueries({ queryKey: qk.users.all() }),
   })
 }
