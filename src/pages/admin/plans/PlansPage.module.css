@@ -491,7 +491,7 @@
   }
   .fab {
     display: flex;
-    bottom: 72px; /* 바 위로 올림 */
+    bottom: 72px;
   }
   .desktopPagination {
     display: none;

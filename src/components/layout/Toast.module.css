@@ -10,6 +10,14 @@
   pointer-events: none;
 }
 
+@media (max-width: 1279px) {
+  .container {
+    bottom: 80px;
+    right: 16px;
+    left: 16px;
+  }
+}
+
 /* ─── 토스트 공통 ────────────────────────────── */
 .toast {
   display: flex;
