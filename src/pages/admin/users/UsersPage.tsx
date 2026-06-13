@@ -1,14 +1,29 @@
+import { useQueryClient } from '@tanstack/react-query'
 import type { ColDef } from 'ag-grid-community'
-import { useState } from 'react'
-import { MdSearch } from 'react-icons/md'
+import { useEffect, useRef, useState } from 'react'
+import {
+  MdClose,
+  MdKeyboardArrowDown,
+  MdSearch,
+  MdTune,
+} from 'react-icons/md'
+import { qk } from '../../../api/queryKeys.ts'
 import DataGrid from '../../../components/grid/DataGrid.tsx'
 import StatusBadge from '../../../components/ui/badge/StatusBadge.tsx'
+import PulseDot from '../../../components/ui/dot/PulseDot.tsx'
 import Spinner from '../../../components/ui/loader/Spinner.tsx'
+import Pagination from '../../../components/ui/pagination/Pagination.tsx'
+import { getUsers } from '../../../features/admin/users/api/users.api.ts'
 import { useUsers } from '../../../features/admin/users/api/useUsers.ts'
 import type { User } from '../../../features/admin/users/types.ts'
+import { useIsMobile } from '../../../hooks/useIsMobile.ts'
+import { useUIStore } from '../../../store/uiStore.ts'
 import { roleLabel } from '../../../utils/roleLabel.ts'
+import UserFilterPanel from './UserFilterPanel.tsx'
 import UserFormModal from './UserFormModal.tsx'
 import styles from './UsersPage.module.css'
+
+const PAGE_SIZE = 16
 
 const providerLabel: Record<string, string> = {
   EMAIL: '이메일',
@@ -16,35 +31,118 @@ const providerLabel: Record<string, string> = {
   KAKAO: 'Kakao',
 }
 
+const ROLE_OPTIONS = [
+  { label: '전체', value: undefined },
+  { label: roleLabel.SUPER_ADMIN, value: 'SUPER_ADMIN' },
+  { label: roleLabel.OWNER, value: 'OWNER' },
+  { label: roleLabel.MANAGER, value: 'MANAGER' },
+  { label: roleLabel.STAFF, value: 'STAFF' },
+] as const
+
 function formatDate(date: string) {
   return new Date(date).toLocaleDateString('ko-KR')
 }
 
-const ROLE_OPTIONS = [
-  { value: '', label: '전체 역할' },
-  { value: 'SUPER_ADMIN', label: '운영자' },
-  { value: 'OWNER', label: '관리자' },
-  { value: 'MANAGER', label: '매니저' },
-  { value: 'STAFF', label: '스태프' },
-]
-
 export default function UsersPage() {
+  const isMobile = useIsMobile(1279)
+  const isTrulyMobile = useIsMobile(767)
+  const { sidebarOpen } = useUIStore()
+  const mobileDebounceRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+
   const [page, setPage] = useState(0)
-  const size = 20
-  const [search, setSearch] = useState('')
-  const [searchInput, setSearchInput] = useState('')
-  const [roleFilter, setRoleFilter] = useState('')
+  const [search, setSearch] = useState<string | undefined>(undefined)
+  const [role, setRole] = useState<string | undefined>(undefined)
+  const [filterModalOpen, setFilterModalOpen] = useState(false)
+  const [mobileSearchInput, setMobileSearchInput] = useState('')
+  const [mobileExpanded, setMobileExpanded] = useState(false)
+  const mobileFilterRef = useRef<HTMLDivElement>(null)
+
   const [detailUser, setDetailUser] = useState<User | null>(null)
   const [modalOpen, setModalOpen] = useState(false)
 
-  const { data, isLoading } = useUsers(page, size, search || undefined, roleFilter || undefined)
-  const users = data?.items ?? []
+  useEffect(() => {
+    if (!mobileExpanded) return
+    const handler = (e: MouseEvent) => {
+      if (!mobileFilterRef.current?.contains(e.target as Node))
+        setMobileExpanded(false)
+    }
+    document.addEventListener('mousedown', handler)
+    return () => document.removeEventListener('mousedown', handler)
+  }, [mobileExpanded])
+
+  useEffect(() => {
+    setMobileSearchInput(search ?? '')
+  }, [search])
+
+  const handleMobileSearchChange = (value: string) => {
+    setMobileSearchInput(value)
+    if (mobileDebounceRef.current) clearTimeout(mobileDebounceRef.current)
+    mobileDebounceRef.current = setTimeout(() => {
+      setSearch(value.trim() || undefined)
+      setPage(0)
+    }, 300)
+  }
+
+  const queryClient = useQueryClient()
+  const { data, isLoading } = useUsers(page, PAGE_SIZE, search, role)
+  const items = data?.items ?? []
   const total = data?.total ?? 0
+  const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE))
+
+  useEffect(() => {
+    const handler = (e: KeyboardEvent) => {
+      const tag = (e.target as HTMLElement).tagName
+      const isTyping =
+        tag === 'INPUT' ||
+        tag === 'TEXTAREA' ||
+        (e.target as HTMLElement).isContentEditable
+
+      if ((e.ctrlKey || e.metaKey) && e.key === 'f') {
+        e.preventDefault()
+        if (!isMobile) setFilterModalOpen(true)
+        return
+      }
+
+      if (e.key === 'Backspace' && !filterModalOpen && !isTyping) {
+        setSearch(undefined)
+        setRole(undefined)
+        setPage(0)
+      }
+    }
+    window.addEventListener('keydown', handler)
+    return () => window.removeEventListener('keydown', handler)
+  }, [filterModalOpen, isMobile])
+
+  useEffect(() => {
+    if (page < totalPages - 1) {
+      queryClient.prefetchQuery({
+        queryKey: qk.users.list(page + 1, PAGE_SIZE, search, role),
+        queryFn: () => getUsers(page + 1, PAGE_SIZE, search, role),
+      })
+    }
+    if (page > 0) {
+      queryClient.prefetchQuery({
+        queryKey: qk.users.list(page - 1, PAGE_SIZE, search, role),
+        queryFn: () => getUsers(page - 1, PAGE_SIZE, search, role),
+      })
+    }
+  }, [page, totalPages, search, role, queryClient])
+
+  const handleFilterApply = (newSearch: string | undefined, newRole: string | undefined) => {
+    setSearch(newSearch)
+    setRole(newRole)
+    setPage(0)
+  }
 
   const colDefs: ColDef<User>[] = [
-    { field: 'name', headerName: '이름', flex: 1 },
+    { field: 'name', headerName: '이름', width: 120 },
     { field: 'email', headerName: '이메일', flex: 2 },
-    { field: 'phone', headerName: '전화번호', flex: 1 },
+    {
+      field: 'phone',
+      headerName: '전화번호',
+      flex: 1,
+      valueFormatter: (p) => p.value || '-',
+    },
     {
       field: 'role',
       headerName: '역할',
@@ -98,17 +196,13 @@ export default function UsersPage() {
     },
   ]
 
-  const handleSearch = () => {
-    setSearch(searchInput)
-    setPage(0)
-  }
+  const hasFilter = search !== undefined || role !== undefined
 
-  const handleRoleChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
-    setRoleFilter(e.target.value)
-    setPage(0)
-  }
-
-  if (isLoading) return <div className={styles.pageLoader}><Spinner /></div>
+  if (isLoading) return (
+    <div className={styles.pageLoader}>
+      <Spinner />
+    </div>
+  )
 
   return (
     <div className={styles.page}>
@@ -117,43 +211,135 @@ export default function UsersPage() {
           <h1 className={styles.title}>사용자 관리</h1>
           <p className={styles.subtitle}>총 {total}명의 사용자가 등록되어 있습니다</p>
         </div>
+        <div className={styles.actions}>
+          <button
+            className={`${styles.filterBtn} ${hasFilter ? styles.filterBtnActive : ''}`}
+            onClick={() => setFilterModalOpen(true)}
+            title="필터 (Ctrl+F / ⌘F)"
+          >
+            <MdTune size={18} />
+            {hasFilter && <PulseDot variant="adaptive" />}
+          </button>
+          {hasFilter && (
+            <button
+              className={styles.filterResetBtn}
+              onClick={() => {
+                setSearch(undefined)
+                setRole(undefined)
+                setPage(0)
+              }}
+              title="필터 초기화"
+            >
+              <MdClose size={14} />
+              초기화
+            </button>
+          )}
+        </div>
       </div>
 
-      <div className={styles.filterRow}>
-        <div className={styles.searchBox}>
-          <input
-            className={styles.searchInput}
-            type="text"
-            placeholder="이름 또는 이메일 검색"
-            value={searchInput}
-            onChange={(e) => setSearchInput(e.target.value)}
-            onKeyDown={(e) => e.key === 'Enter' && handleSearch()}
-          />
-          <button className={styles.searchBtn} onClick={handleSearch}>
-            <MdSearch size={18} />
-          </button>
+      {/* 모바일: 인라인 필터 */}
+      {isMobile && (
+        <div ref={mobileFilterRef} className={styles.mobileFilter}>
+          <div
+            className={`${styles.mobileFilterPanel} ${mobileExpanded ? styles.mobileFilterPanelOpen : ''} ${hasFilter ? styles.mobileFilterPanelActive : ''}`}
+          >
+            <MdSearch size={18} className={styles.mobileFilterIcon} />
+            <input
+              className={styles.mobileFilterInput}
+              placeholder="이름 또는 이메일로 검색..."
+              value={mobileSearchInput}
+              onChange={(e) => handleMobileSearchChange(e.target.value)}
+            />
+            {hasFilter && (
+              <button
+                className={styles.mobileResetBtn}
+                onClick={() => {
+                  setSearch(undefined)
+                  setRole(undefined)
+                  setPage(0)
+                  setMobileSearchInput('')
+                }}
+              >
+                <MdClose size={14} />
+              </button>
+            )}
+            <span className={styles.mobileFilterDivider} />
+            <button
+              className={`${styles.mobileExpandToggle} ${role !== undefined ? styles.mobileExpandToggleActive : ''}`}
+              onClick={() => setMobileExpanded((v) => !v)}
+            >
+              <MdKeyboardArrowDown
+                size={20}
+                className={`${styles.mobileExpandIcon} ${mobileExpanded ? styles.mobileExpandIconOpen : ''}`}
+              />
+            </button>
+          </div>
+
+          <div
+            className={`${styles.mobileExpandSection} ${mobileExpanded ? styles.mobileExpandSectionOpen : ''}`}
+          >
+            <div className={styles.mobileExpandInner}>
+              <div className={styles.mobileExpandRow}>
+                <span className={styles.mobileExpandLabel}>역할</span>
+                <div className={styles.mobileRoleChips}>
+                  {ROLE_OPTIONS.map((opt) => (
+                    <button
+                      key={String(opt.value)}
+                      className={`${styles.mobileRoleChip} ${role === opt.value ? styles.mobileRoleChipActive : ''}`}
+                      onClick={() => {
+                        setRole(opt.value)
+                        setPage(0)
+                      }}
+                    >
+                      {opt.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+          </div>
         </div>
-        <select className={styles.roleSelect} value={roleFilter} onChange={handleRoleChange}>
-          {ROLE_OPTIONS.map((o) => (
-            <option key={o.value} value={o.value}>{o.label}</option>
-          ))}
-        </select>
-      </div>
+      )}
 
       {/* PC: AG Grid */}
       <DataGrid
-        rowData={users}
+        rowData={items}
         columnDefs={colDefs}
-        pagination
+        fixedRows={PAGE_SIZE}
       />
+
+      {/* 데스크탑: 인라인 페이지네이션 */}
+      <div className={styles.desktopPagination}>
+        <Pagination
+          page={page}
+          totalPages={totalPages}
+          total={total}
+          onChange={setPage}
+        />
+      </div>
+
+      {/* 모바일: 하단 고정 페이지네이션 바 */}
+      {isMobile && (
+        <div
+          className={styles.mobilePaginationBar}
+          style={isTrulyMobile ? {} : { left: sidebarOpen ? '270px' : '64px' }}
+        >
+          <Pagination
+            page={page}
+            totalPages={totalPages}
+            total={total}
+            onChange={setPage}
+          />
+        </div>
+      )}
 
       {/* 모바일: 카드 */}
       <div className={styles.cardList}>
-        {users.map((user) => (
+        {items.map((user) => (
           <div key={user.id} className={styles.card}>
             <div className={styles.cardHeader}>
               <div className={styles.cardLeft}>
-                <span className={styles.cardName}>{user.name}</span>
+                <span className={styles.cardName}>{user.name || user.email}</span>
                 <StatusBadge
                   label={user.is_active ? '활성' : '비활성'}
                   variant={user.is_active ? 'success' : 'neutral'}
@@ -198,6 +384,16 @@ export default function UsersPage() {
           </div>
         ))}
       </div>
+
+      {!isMobile && (
+        <UserFilterPanel
+          isOpen={filterModalOpen}
+          onClose={() => setFilterModalOpen(false)}
+          search={search}
+          role={role}
+          onFilterChange={handleFilterApply}
+        />
+      )}
 
       <UserFormModal
         isOpen={modalOpen}
