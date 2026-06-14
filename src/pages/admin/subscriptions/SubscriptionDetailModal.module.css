@@ -75,6 +75,78 @@
   cursor: not-allowed;
 }
 
+/* ─── 구독 이력 ──────────────────────────────── */
+.historyList {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.historyLoader {
+  display: flex;
+  justify-content: center;
+  padding: 32px 0;
+}
+
+.historyItem {
+  padding: 14px 16px;
+  background: var(--color-bg-secondary);
+  border-radius: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.historyMeta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.historyDate {
+  font-size: 12px;
+  color: var(--color-text-secondary);
+}
+
+.historyReason {
+  font-size: 12px;
+  color: var(--color-text-secondary);
+  font-style: italic;
+}
+
+.historyChanges {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.historyChange {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+}
+
+.historyChangeLabel {
+  color: var(--color-text-secondary);
+  min-width: 32px;
+}
+
+.historyFrom {
+  color: var(--color-text-secondary);
+  text-decoration: line-through;
+}
+
+.historyArrow {
+  color: var(--color-text-secondary);
+}
+
+.historyTo {
+  color: var(--color-primary);
+  font-weight: 500;
+}
+
 /* ─── 결제 내역 ──────────────────────────────── */
 .paymentList {
   display: flex;

@@ -1,68 +1,97 @@
 import { useEffect, useState } from 'react'
 import Modal from '../../../components/ui/modal/Modal.tsx'
-import type { Subscription } from '../../../features/admin/subscriptions/types.ts'
+import Spinner from '../../../components/ui/loader/Spinner.tsx'
+import { usePlans } from '../../../features/admin/plans/api/usePlans.ts'
+import {
+  useSubscriptionHistories,
+  useUpdateSubscription,
+} from '../../../features/admin/subscriptions/api/useSubscriptions.ts'
+import type { Subscription, SubscriptionStatus } from '../../../features/admin/subscriptions/types.ts'
 import { toast } from '../../../store/toastStore.ts'
 import styles from './SubscriptionDetailModal.module.css'
 
-interface SubscriptionDetailModalProps {
+interface Props {
   isOpen: boolean
   onClose: () => void
   subscription: Subscription | null
+  onSaved: () => void
 }
 
-type Tab = 'info' | 'payment' | 'credits'
+type Tab = 'info' | 'history' | 'credits'
 
-const planOptions = ['Free', 'Basic', 'Pro', 'Enterprise']
+const STATUS_OPTIONS: { label: string; value: SubscriptionStatus }[] = [
+  { label: '체험중', value: 'trialing' },
+  { label: '활성', value: 'active' },
+  { label: '일시정지', value: 'paused' },
+  { label: '해지', value: 'cancelled' },
+]
 
-const paymentStatusLabel: Record<string, string> = {
-  success: '성공',
-  failed: '실패',
-  refunded: '환불',
-}
-
-const paymentStatusClass: Record<string, string> = {
-  success: 'paySuccess',
-  failed: 'payFailed',
-  refunded: 'payRefunded',
-}
-
-function formatDate(date: string) {
+function formatDate(date?: string) {
+  if (!date) return '-'
   return new Date(date).toLocaleDateString('ko-KR')
 }
 
-function formatAmount(amount: number) {
-  return `₩${amount.toLocaleString()}`
+function toDateInput(date?: string) {
+  if (!date) return ''
+  return new Date(date).toISOString().slice(0, 10)
 }
 
-export default function SubscriptionDetailModal({
-  isOpen,
-  onClose,
-  subscription,
-}: SubscriptionDetailModalProps) {
+export default function SubscriptionDetailModal({ isOpen, onClose, subscription, onSaved }: Props) {
   const [activeTab, setActiveTab] = useState<Tab>('info')
   const [form, setForm] = useState({
-    plan_name: '',
-    status: '',
+    plan_id: '',
+    status: 'active' as SubscriptionStatus,
     current_period_start: '',
     current_period_end: '',
+    cancelled_at: '',
+    reason: '',
   })
+
+  const { data: plansData } = usePlans(0, 100, undefined, true)
+  const plans = plansData?.items ?? []
+
+  const { data: histories, isLoading: historiesLoading } = useSubscriptionHistories(
+    activeTab === 'history' && subscription ? subscription.subscription_id : null
+  )
+
+  const updateMut = useUpdateSubscription()
 
   useEffect(() => {
     if (subscription) {
       setForm({
-        plan_name: subscription.plan_name,
+        plan_id: subscription.plan_id,
         status: subscription.status,
-        current_period_start: subscription.current_period_start,
-        current_period_end: subscription.current_period_end,
+        current_period_start: toDateInput(subscription.current_period_start),
+        current_period_end: toDateInput(subscription.current_period_end),
+        cancelled_at: toDateInput(subscription.cancelled_at),
+        reason: '',
       })
     }
     setActiveTab('info')
   }, [subscription, isOpen])
 
   const handleSave = () => {
-    // TODO: API 연동
-    toast.success('구독 정보가 수정됐어요')
-    onClose()
+    if (!subscription) return
+    updateMut.mutate(
+      {
+        id: subscription.subscription_id,
+        patch: {
+          plan_id: form.plan_id,
+          status: form.status,
+          current_period_start: form.current_period_start || undefined,
+          current_period_end: form.current_period_end || undefined,
+          cancelled_at: form.cancelled_at || undefined,
+          reason: form.reason || undefined,
+        },
+      },
+      {
+        onSuccess: () => {
+          toast.success('구독 정보가 수정됐어요')
+          onSaved()
+        },
+        onError: () => toast.error('저장에 실패했어요'),
+      }
+    )
   }
 
   if (!subscription) return null
@@ -76,56 +105,48 @@ export default function SubscriptionDetailModal({
       footer={
         activeTab === 'info' ? (
           <>
-            <button className={styles.cancelBtn} onClick={onClose}>
-              닫기
-            </button>
-            <button className={styles.saveBtn} onClick={handleSave}>
-              저장
+            <button className={styles.cancelBtn} onClick={onClose}>닫기</button>
+            <button
+              className={styles.saveBtn}
+              onClick={handleSave}
+              disabled={updateMut.isPending}
+            >
+              {updateMut.isPending ? '저장 중...' : '저장'}
             </button>
           </>
         ) : (
-          <button className={styles.cancelBtn} onClick={onClose}>
-            닫기
-          </button>
+          <button className={styles.cancelBtn} onClick={onClose}>닫기</button>
         )
       }
     >
-      {/* 탭 */}
       <div className={styles.tabs}>
-        <button
-          className={`${styles.tab} ${activeTab === 'info' ? styles.tabActive : ''}`}
-          onClick={() => setActiveTab('info')}
-        >
-          구독 정보
-        </button>
-        <button
-          className={`${styles.tab} ${activeTab === 'payment' ? styles.tabActive : ''}`}
-          onClick={() => setActiveTab('payment')}
-        >
-          결제 내역
-        </button>
-        <button
-          className={`${styles.tab} ${activeTab === 'credits' ? styles.tabActive : ''}`}
-          onClick={() => setActiveTab('credits')}
-        >
-          크레딧
-        </button>
+        {([
+          { key: 'info', label: '구독 정보' },
+          { key: 'history', label: '구독 이력' },
+          { key: 'credits', label: '크레딧' },
+        ] as const).map((t) => (
+          <button
+            key={t.key}
+            className={`${styles.tab} ${activeTab === t.key ? styles.tabActive : ''}`}
+            onClick={() => setActiveTab(t.key)}
+          >
+            {t.label}
+          </button>
+        ))}
       </div>
 
-      {/* 구독 정보 탭 */}
+      {/* 구독 정보 */}
       {activeTab === 'info' && (
         <div className={styles.form}>
           <div className={styles.field}>
             <label className={styles.label}>플랜</label>
             <select
               className={styles.input}
-              value={form.plan_name}
-              onChange={(e) => setForm({ ...form, plan_name: e.target.value })}
+              value={form.plan_id}
+              onChange={(e) => setForm({ ...form, plan_id: e.target.value })}
             >
-              {planOptions.map((p) => (
-                <option key={p} value={p}>
-                  {p}
-                </option>
+              {plans.map((p) => (
+                <option key={p.id} value={p.id}>{p.name}</option>
               ))}
             </select>
           </div>
@@ -135,12 +156,11 @@ export default function SubscriptionDetailModal({
             <select
               className={styles.input}
               value={form.status}
-              onChange={(e) => setForm({ ...form, status: e.target.value })}
+              onChange={(e) => setForm({ ...form, status: e.target.value as SubscriptionStatus })}
             >
-              <option value="active">활성</option>
-              <option value="inactive">비활성</option>
-              <option value="trial">체험</option>
-              <option value="cancelled">해지</option>
+              {STATUS_OPTIONS.map((o) => (
+                <option key={o.value} value={o.value}>{o.label}</option>
+              ))}
             </select>
           </div>
 
@@ -151,9 +171,7 @@ export default function SubscriptionDetailModal({
                 className={styles.input}
                 type="date"
                 value={form.current_period_start}
-                onChange={(e) =>
-                  setForm({ ...form, current_period_start: e.target.value })
-                }
+                onChange={(e) => setForm({ ...form, current_period_start: e.target.value })}
               />
             </div>
             <div className={styles.field}>
@@ -162,9 +180,7 @@ export default function SubscriptionDetailModal({
                 className={styles.input}
                 type="date"
                 value={form.current_period_end}
-                onChange={(e) =>
-                  setForm({ ...form, current_period_end: e.target.value })
-                }
+                onChange={(e) => setForm({ ...form, current_period_end: e.target.value })}
               />
             </div>
           </div>
@@ -181,41 +197,62 @@ export default function SubscriptionDetailModal({
             </div>
           )}
 
-          {subscription.cancelled_at && (
+          {form.status === 'cancelled' && (
             <div className={styles.field}>
               <label className={styles.label}>해지일</label>
               <input
                 className={styles.input}
-                type="text"
-                value={formatDate(subscription.cancelled_at)}
-                disabled
+                type="date"
+                value={form.cancelled_at}
+                onChange={(e) => setForm({ ...form, cancelled_at: e.target.value })}
               />
             </div>
           )}
+
+          <div className={styles.field}>
+            <label className={styles.label}>변경 사유 (선택)</label>
+            <input
+              className={styles.input}
+              type="text"
+              placeholder="변경 이유를 입력하세요"
+              value={form.reason}
+              onChange={(e) => setForm({ ...form, reason: e.target.value })}
+            />
+          </div>
         </div>
       )}
 
-      {/* 결제 내역 탭 */}
-      {activeTab === 'payment' && (
-        <div className={styles.paymentList}>
-          {subscription.payment_histories.length === 0 ? (
-            <p className={styles.empty}>결제 내역이 없습니다</p>
+      {/* 구독 이력 */}
+      {activeTab === 'history' && (
+        <div className={styles.historyList}>
+          {historiesLoading ? (
+            <div className={styles.historyLoader}><Spinner /></div>
+          ) : !histories || histories.length === 0 ? (
+            <p className={styles.empty}>변경 이력이 없습니다</p>
           ) : (
-            subscription.payment_histories.map((pay) => (
-              <div key={pay.payment_id} className={styles.paymentItem}>
-                <div className={styles.paymentLeft}>
-                  <span className={styles.paymentDesc}>{pay.description}</span>
-                  <span className={styles.paymentDate}>
-                    {formatDate(pay.paid_at)}
-                  </span>
+            histories.map((h) => (
+              <div key={h.id} className={styles.historyItem}>
+                <div className={styles.historyMeta}>
+                  <span className={styles.historyDate}>{formatDate(h.created_at)}</span>
+                  {h.reason && <span className={styles.historyReason}>{h.reason}</span>}
                 </div>
-                <div className={styles.paymentRight}>
-                  <span className={styles.paymentAmount}>
-                    {formatAmount(pay.amount)}
-                  </span>
-                  <span className={styles[paymentStatusClass[pay.status]]}>
-                    {paymentStatusLabel[pay.status]}
-                  </span>
+                <div className={styles.historyChanges}>
+                  {h.previous_plan_name !== h.new_plan_name && h.new_plan_name && (
+                    <div className={styles.historyChange}>
+                      <span className={styles.historyChangeLabel}>플랜</span>
+                      <span className={styles.historyFrom}>{h.previous_plan_name ?? '-'}</span>
+                      <span className={styles.historyArrow}>→</span>
+                      <span className={styles.historyTo}>{h.new_plan_name}</span>
+                    </div>
+                  )}
+                  {h.previous_status !== h.new_status && h.new_status && (
+                    <div className={styles.historyChange}>
+                      <span className={styles.historyChangeLabel}>상태</span>
+                      <span className={styles.historyFrom}>{h.previous_status ?? '-'}</span>
+                      <span className={styles.historyArrow}>→</span>
+                      <span className={styles.historyTo}>{h.new_status}</span>
+                    </div>
+                  )}
                 </div>
               </div>
             ))
@@ -223,7 +260,7 @@ export default function SubscriptionDetailModal({
         </div>
       )}
 
-      {/* 크레딧 탭 */}
+      {/* 크레딧 */}
       {activeTab === 'credits' && (
         <div className={styles.creditWrap}>
           <div className={styles.comingSoon}>
@@ -232,14 +269,6 @@ export default function SubscriptionDetailModal({
             <p className={styles.comingSoonDesc}>
               충전식 SMS 크레딧 기능은 v1.1에서 제공될 예정입니다
             </p>
-          </div>
-          <div className={styles.creditPreview}>
-            <div className={styles.creditRow}>
-              <span className={styles.creditLabel}>이번 달 SMS 사용</span>
-              <span className={styles.creditValue}>
-                {subscription.sms_used}건
-              </span>
-            </div>
           </div>
         </div>
       )}

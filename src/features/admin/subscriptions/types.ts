@@ -1,26 +1,33 @@
-export type SubscriptionStatus = 'active' | 'inactive' | 'trial' | 'cancelled'
+export type SubscriptionStatus = 'trialing' | 'active' | 'paused' | 'cancelled'
 
-export interface PaymentHistory {
-  payment_id: string
-  amount: number
-  status: 'success' | 'failed' | 'refunded'
-  paid_at: string
-  description: string
+export interface SubscriptionHistory {
+  id: string
+  previous_plan_name?: string
+  new_plan_name?: string
+  previous_status?: string
+  new_status?: string
+  reason?: string
+  created_at: string
 }
 
 export interface Subscription {
   subscription_id: string
   shop_id: string
-  shop_name: string
   plan_id: string
+  shop_name: string
   plan_name: string
   status: SubscriptionStatus
-  current_period_start: string
-  current_period_end: string
+  billing_cycle: string
   trial_ends_at?: string
+  current_period_start?: string
+  current_period_end?: string
   cancelled_at?: string
-  sms_limit: number | null
-  sms_used: number
-  payment_histories: PaymentHistory[]
   created_at: string
+}
+
+export interface SubscriptionsResponse {
+  items: Subscription[]
+  total: number
+  page: number
+  size: number
 }
