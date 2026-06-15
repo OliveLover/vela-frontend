@@ -159,6 +159,20 @@
   color: #191919;
 }
 
+.forgotTitle {
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--color-gray-900);
+  margin: 0;
+}
+
+.forgotDesc {
+  font-size: 13px;
+  color: var(--color-gray-500);
+  margin: 0;
+  line-height: 1.5;
+}
+
 .links {
   display: flex;
   flex-direction: column;

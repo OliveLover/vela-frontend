@@ -1,50 +1,50 @@
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { MdCheck, MdSearch } from 'react-icons/md'
-import styles from './SubscriptionFilterPanel.module.css'
+import styles from './FilterPanel.module.css'
 
-const STATUS_OPTIONS = [
-  { label: '전체', value: undefined },
-  { label: '체험중', value: 'trialing' },
-  { label: '활성', value: 'active' },
-  { label: '일시정지', value: 'paused' },
-  { label: '해지', value: 'cancelled' },
-] as const
+type BubbleValue = string | boolean | undefined
+
+export interface BubbleOption {
+  label: string
+  value: BubbleValue
+}
+
+export interface BubbleConfig {
+  label: string
+  value: BubbleValue
+  options: BubbleOption[]
+  onChange: (value: BubbleValue) => void
+}
+
+export interface FilterPanelProps {
+  isOpen: boolean
+  onClose: () => void
+  searchPlaceholder?: string
+  searchValue: string | undefined
+  onSearchChange: (value: string | undefined) => void
+  bubbles?: BubbleConfig[]
+}
 
 const PANEL_W = 480
 const FILTER_GAP = 12
 
-interface SubscriptionFilterPanelProps {
-  isOpen: boolean
-  onClose: () => void
-  shopName: string | undefined
-  status: string | undefined
-  onFilterChange: (shopName: string | undefined, status: string | undefined) => void
-}
-
-export default function SubscriptionFilterPanel({
+export default function FilterPanel({
   isOpen,
   onClose,
-  shopName,
-  status,
-  onFilterChange,
-}: SubscriptionFilterPanelProps) {
+  searchPlaceholder = '검색...',
+  searchValue,
+  onSearchChange,
+  bubbles = [],
+}: FilterPanelProps) {
   const panelRef = useRef<HTMLDivElement>(null)
   const bubblesRef = useRef<HTMLDivElement>(null)
   const inputRef = useRef<HTMLInputElement>(null)
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const leaveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
-  const [inputValue, setInputValue] = useState(shopName ?? '')
-  const [statusOpen, setStatusOpen] = useState(false)
+  const [inputValue, setInputValue] = useState(searchValue ?? '')
+  const [openBubbleIdx, setOpenBubbleIdx] = useState<number | null>(null)
   const [pos, setPos] = useState<{ x: number; y: number } | null>(null)
-
-  const handleBubbleEnter = () => {
-    if (leaveTimerRef.current) clearTimeout(leaveTimerRef.current)
-    setStatusOpen(true)
-  }
-  const handleBubbleLeave = () => {
-    leaveTimerRef.current = setTimeout(() => setStatusOpen(false), 150)
-  }
 
   useEffect(() => {
     if (isOpen) {
@@ -53,10 +53,10 @@ export default function SubscriptionFilterPanel({
         x: Math.max(0, (window.innerWidth - w) / 2),
         y: window.innerHeight * 0.18,
       })
-      setInputValue(shopName ?? '')
+      setInputValue(searchValue ?? '')
       setTimeout(() => inputRef.current?.focus(), 0)
     }
-  }, [isOpen, shopName])
+  }, [isOpen, searchValue])
 
   useEffect(() => {
     if (!isOpen) return
@@ -117,11 +117,11 @@ export default function SubscriptionFilterPanel({
     document.addEventListener('mouseup', onUp)
   }
 
-  const handleShopNameChange = (value: string) => {
+  const handleSearchChange = (value: string) => {
     setInputValue(value)
     if (debounceRef.current) clearTimeout(debounceRef.current)
     debounceRef.current = setTimeout(() => {
-      onFilterChange(value.trim() || undefined, status)
+      onSearchChange(value.trim() || undefined)
     }, 300)
   }
 
@@ -142,47 +142,63 @@ export default function SubscriptionFilterPanel({
           <input
             ref={inputRef}
             className={styles.input}
-            placeholder="매장명으로 검색..."
+            placeholder={searchPlaceholder}
             value={inputValue}
-            onChange={(e) => handleShopNameChange(e.target.value)}
+            onChange={(e) => handleSearchChange(e.target.value)}
           />
         </div>
       </div>
 
-      <div
-        ref={bubblesRef}
-        className={styles.filterBubbles}
-        style={{ left: pos.x + panelWidth + FILTER_GAP, top: pos.y }}
-      >
+      {bubbles.length > 0 && (
         <div
-          className={styles.bubbleWrap}
-          onMouseEnter={handleBubbleEnter}
-          onMouseLeave={handleBubbleLeave}
+          ref={bubblesRef}
+          className={styles.filterBubbles}
+          style={{ left: pos.x + panelWidth + FILTER_GAP, top: pos.y }}
         >
-          <button
-            className={`${styles.bubble} ${status !== undefined ? styles.bubbleActive : ''}`}
-          >
-            상태 : {STATUS_OPTIONS.find((o) => o.value === status)?.label ?? '전체'}
-          </button>
+          {bubbles.map((bubble, idx) => {
+            const isActive = bubble.value !== undefined
+            const activeLabel = bubble.options.find((o) => o.value === bubble.value)?.label
 
-          {statusOpen && (
-            <div className={styles.dropdown}>
-              <div className={styles.dropdownInner}>
-                {STATUS_OPTIONS.map((opt) => (
-                  <button
-                    key={String(opt.value)}
-                    className={`${styles.dropdownItem} ${status === opt.value ? styles.dropdownItemActive : ''}`}
-                    onClick={() => { onFilterChange(shopName, opt.value); setStatusOpen(false) }}
-                  >
-                    {status === opt.value && <MdCheck size={14} />}
-                    {opt.label}
-                  </button>
-                ))}
+            return (
+              <div
+                key={idx}
+                className={styles.bubbleWrap}
+                onMouseEnter={() => {
+                  if (leaveTimerRef.current) clearTimeout(leaveTimerRef.current)
+                  setOpenBubbleIdx(idx)
+                }}
+                onMouseLeave={() => {
+                  leaveTimerRef.current = setTimeout(() => setOpenBubbleIdx(null), 150)
+                }}
+              >
+                <button className={`${styles.bubble} ${isActive ? styles.bubbleActive : ''}`}>
+                  {bubble.label} : {activeLabel ?? '전체'}
+                </button>
+
+                {openBubbleIdx === idx && (
+                  <div className={styles.dropdown}>
+                    <div className={styles.dropdownInner}>
+                      {bubble.options.map((opt) => (
+                        <button
+                          key={String(opt.value)}
+                          className={`${styles.dropdownItem} ${bubble.value === opt.value ? styles.dropdownItemActive : ''}`}
+                          onClick={() => {
+                            bubble.onChange(opt.value)
+                            setOpenBubbleIdx(null)
+                          }}
+                        >
+                          {bubble.value === opt.value && <MdCheck size={14} />}
+                          {opt.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
               </div>
-            </div>
-          )}
+            )
+          })}
         </div>
-      </div>
+      )}
     </>,
     document.body
   )

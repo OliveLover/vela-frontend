@@ -2,18 +2,12 @@ import { useQueryClient } from '@tanstack/react-query'
 import type { ColDef } from 'ag-grid-community'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useLocation } from 'react-router-dom'
-import {
-  MdAdd,
-  MdClose,
-  MdDelete,
-  MdKeyboardArrowDown,
-  MdSearch,
-  MdTune,
-} from 'react-icons/md'
+import { MdAdd, MdClose, MdDelete, MdKeyboardArrowDown, MdSearch } from 'react-icons/md'
 import { qk } from '../../../api/queryKeys.ts'
+import AdminPageHeader from '../../../components/admin/AdminPageHeader.tsx'
+import FilterPanel from '../../../components/admin/FilterPanel.tsx'
 import DataGrid from '../../../components/grid/DataGrid.tsx'
 import StatusBadge from '../../../components/ui/badge/StatusBadge.tsx'
-import PulseDot from '../../../components/ui/dot/PulseDot.tsx'
 import Spinner from '../../../components/ui/loader/Spinner.tsx'
 import Pagination from '../../../components/ui/pagination/Pagination.tsx'
 import { getPlans } from '../../../features/admin/plans/api/plans.api.ts'
@@ -30,9 +24,8 @@ import { getPageState, savePageState } from '../../../store/pageStateStore.ts'
 import { toast } from '../../../store/toastStore.ts'
 import { useUIStore } from '../../../store/uiStore.ts'
 import PlanDeleteModal from './PlanDeleteModal.tsx'
-import PlanFilterPanel from './PlanFilterPanel.tsx'
 import PlanFormModal from './PlanFormModal.tsx'
-import styles from './PlansPage.module.css'
+import styles from '../../../styles/adminPage.module.css'
 
 const PAGE_SIZE = 16
 
@@ -78,7 +71,6 @@ export default function PlansPage() {
     return () => document.removeEventListener('mousedown', handler)
   }, [mobileExpanded])
 
-  // 외부에서 name이 초기화될 때 모바일 인풋도 동기화
   useEffect(() => {
     setMobileNameInput(name ?? '')
   }, [name])
@@ -98,7 +90,6 @@ export default function PlansPage() {
   const total = data?.total ?? 0
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE))
 
-  // 단축키 (모바일에서는 스포라이트 열지 않음)
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {
       const tag = (e.target as HTMLElement).tagName
@@ -113,7 +104,6 @@ export default function PlansPage() {
         return
       }
 
-      // 스포라이트 닫혀있고, 입력 중 아닐 때 Backspace → 필터 초기화
       if (e.key === 'Backspace' && !filterModalOpen && !isTyping) {
         setName(undefined)
         setIsActive(undefined)
@@ -124,7 +114,6 @@ export default function PlansPage() {
     return () => window.removeEventListener('keydown', handler)
   }, [filterModalOpen, isMobile, name, isActive])
 
-  // 인접 페이지 미리 가져오기
   useEffect(() => {
     if (page < totalPages - 1) {
       queryClient.prefetchQuery({
@@ -144,12 +133,9 @@ export default function PlansPage() {
     savePageState(location.pathname, { page, name, isActive })
   }, [page, name, isActive, location.pathname])
 
-  const handleFilterApply = (
-    newName: string | undefined,
-    newIsActive: boolean | undefined
-  ) => {
-    setName(newName)
-    setIsActive(newIsActive)
+  const resetFilter = () => {
+    setName(undefined)
+    setIsActive(undefined)
     setPage(0)
   }
 
@@ -274,56 +260,30 @@ export default function PlansPage() {
       <Spinner />
     </div>
   )
+
   return (
     <div className={styles.page}>
-      <div className={styles.pageHeader}>
-        <div>
-          <h1 className={styles.title}>플랜 관리</h1>
-          <p className={styles.subtitle}>총 {total}개의 플랜이 등록되어 있습니다</p>
-        </div>
-        <div className={styles.actions}>
-          {selectedIds.length > 0 && (
-            <button className={styles.deleteBtn} onClick={handleBatchDelete}>
-              <MdDelete size={16} />
-              {selectedIds.length}개 삭제
-            </button>
-          )}
-          <button
-            className={styles.addBtn}
-            onClick={handleAdd}
-            title="플랜 추가"
-          >
-            <MdAdd size={20} />
+      <AdminPageHeader
+        title="플랜 관리"
+        subtitle={`총 ${total}개의 플랜이 등록되어 있습니다`}
+        hasFilter={hasFilter}
+        onFilterOpen={() => setFilterModalOpen(true)}
+        onFilterReset={resetFilter}
+      >
+        {selectedIds.length > 0 && (
+          <button className={styles.deleteBtn} onClick={handleBatchDelete}>
+            <MdDelete size={16} />
+            {selectedIds.length}개 삭제
           </button>
-          <button
-            className={`${styles.filterBtn} ${hasFilter ? styles.filterBtnActive : ''}`}
-            onClick={() => setFilterModalOpen(true)}
-            title="필터 (Ctrl+F / ⌘F)"
-          >
-            <MdTune size={18} />
-            {hasFilter && <PulseDot variant="adaptive" />}
-          </button>
-          {hasFilter && (
-            <button
-              className={styles.filterResetBtn}
-              onClick={() => {
-                setName(undefined)
-                setIsActive(undefined)
-                setPage(0)
-              }}
-              title="필터 초기화"
-            >
-              <MdClose size={14} />
-              초기화
-            </button>
-          )}
-        </div>
-      </div>
+        )}
+        <button className={styles.addBtn} onClick={handleAdd} title="플랜 추가">
+          <MdAdd size={20} />
+        </button>
+      </AdminPageHeader>
 
-      {/* 모바일: 항상 표시되는 인라인 필터 */}
+      {/* 모바일: 인라인 필터 */}
       {isMobile && (
         <div ref={mobileFilterRef} className={styles.mobileFilter}>
-          {/* 검색 인풋 + 오른쪽 끝 토글 버튼 */}
           <div
             className={`${styles.mobileFilterPanel} ${mobileExpanded ? styles.mobileFilterPanelOpen : ''} ${hasFilter ? styles.mobileFilterPanelActive : ''}`}
           >
@@ -337,12 +297,7 @@ export default function PlansPage() {
             {hasFilter && (
               <button
                 className={styles.mobileResetBtn}
-                onClick={() => {
-                  setName(undefined)
-                  setIsActive(undefined)
-                  setPage(0)
-                  setMobileNameInput('')
-                }}
+                onClick={() => { resetFilter(); setMobileNameInput('') }}
               >
                 <MdClose size={14} />
               </button>
@@ -359,7 +314,6 @@ export default function PlansPage() {
             </button>
           </div>
 
-          {/* 추가 조건 영역 - 항상 렌더, CSS로 스르륵 열고 닫힘 */}
           <div
             className={`${styles.mobileExpandSection} ${mobileExpanded ? styles.mobileExpandSectionOpen : ''}`}
           >
@@ -377,10 +331,7 @@ export default function PlansPage() {
                     <button
                       key={String(opt.value)}
                       className={`${styles.mobileStatusChip} ${isActive === opt.value ? styles.mobileStatusChipActive : ''}`}
-                      onClick={() => {
-                        setIsActive(opt.value)
-                        setPage(0)
-                      }}
+                      onClick={() => { setIsActive(opt.value); setPage(0) }}
                     >
                       {opt.label}
                     </button>
@@ -411,7 +362,7 @@ export default function PlansPage() {
         />
       </div>
 
-      {/* 모바일: 하단 고정 바에 페이지네이션 */}
+      {/* 모바일: 하단 고정 페이지네이션 바 */}
       {isMobile && (
         <div
           className={styles.mobilePaginationBar}
@@ -459,27 +410,19 @@ export default function PlansPage() {
             <div className={styles.cardBody}>
               <div className={styles.cardRow}>
                 <span className={styles.cardLabel}>월 가격</span>
-                <span className={styles.cardValue}>
-                  {formatPrice(plan.price)}
-                </span>
+                <span className={styles.cardValue}>{formatPrice(plan.price)}</span>
               </div>
               <div className={styles.cardRow}>
                 <span className={styles.cardLabel}>연간 가격</span>
-                <span className={styles.cardValue}>
-                  {formatPrice(plan.annual_price)}
-                </span>
+                <span className={styles.cardValue}>{formatPrice(plan.annual_price)}</span>
               </div>
               <div className={styles.cardRow}>
                 <span className={styles.cardLabel}>최대 직원</span>
-                <span className={styles.cardValue}>
-                  {formatLimit(plan.max_staff)}
-                </span>
+                <span className={styles.cardValue}>{formatLimit(plan.max_staff)}</span>
               </div>
               <div className={styles.cardRow}>
                 <span className={styles.cardLabel}>시술 전/후 사진</span>
-                <span className={styles.cardValue}>
-                  {formatPhotoLimit(plan.max_photo_per_session)}
-                </span>
+                <span className={styles.cardValue}>{formatPhotoLimit(plan.max_photo_per_session)}</span>
               </div>
             </div>
           </div>
@@ -491,12 +434,22 @@ export default function PlansPage() {
       </div>
 
       {!isMobile && (
-        <PlanFilterPanel
+        <FilterPanel
           isOpen={filterModalOpen}
           onClose={() => setFilterModalOpen(false)}
-          name={name}
-          isActive={isActive}
-          onFilterChange={handleFilterApply}
+          searchPlaceholder="플랜명으로 검색..."
+          searchValue={name}
+          onSearchChange={(v) => { setName(v); setPage(0) }}
+          bubbles={[{
+            label: '상태',
+            value: isActive,
+            options: [
+              { label: '전체', value: undefined },
+              { label: '활성', value: true },
+              { label: '비활성', value: false },
+            ],
+            onChange: (v) => { setIsActive(v as boolean | undefined); setPage(0) },
+          }]}
         />
       )}
 

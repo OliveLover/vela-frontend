@@ -11,31 +11,49 @@
   justify-content: center;
 }
 
-/* ─── 페이지 헤더 ─────────────────────────────── */
-.pageHeader {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 16px;
+/* ─── 페이드 (fetching 중) ────────────────────── */
+.contentFading {
+  opacity: 0.5;
+  transition: opacity 0.2s;
 }
 
-.title {
-  font-size: 22px;
-  font-weight: 700;
-  color: var(--color-text-primary);
-  margin-bottom: 4px;
-}
-
-.subtitle {
-  font-size: 13px;
-  color: var(--color-text-secondary);
-}
-
-.actions {
+/* ─── 공통 버튼 ───────────────────────────────── */
+.addBtn {
+  width: 36px;
+  height: 36px;
   display: flex;
   align-items: center;
-  gap: 8px;
-  flex-shrink: 0;
+  justify-content: center;
+  background: var(--color-primary);
+  color: #fff;
+  border: none;
+  border-radius: 10px;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+
+.addBtn:hover {
+  background: var(--color-primary-hover);
+}
+
+.deleteBtn {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 9px 16px;
+  background: var(--color-danger-bg);
+  color: var(--color-danger);
+  border: 1px solid var(--color-danger);
+  border-radius: 10px;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+
+.deleteBtn:hover {
+  background: var(--color-danger);
+  color: #fff;
 }
 
 .editBtn {
@@ -59,67 +77,71 @@
   color: var(--color-primary);
 }
 
-/* ─── 필터 버튼 ───────────────────────────────── */
-.filterBtn {
-  position: relative;
-  width: 36px;
-  height: 36px;
+.deleteBtnSm {
+  width: 30px;
+  height: 30px;
   display: flex;
   align-items: center;
   justify-content: center;
-  border: 0.5px solid var(--color-border);
-  border-radius: 10px;
+  border: none;
+  border-radius: 6px;
   background: transparent;
   color: var(--color-text-secondary);
-  cursor: pointer;
-  transition:
-    background 0.15s,
-    color 0.15s,
-    border-color 0.15s;
-}
-
-.filterBtn:hover {
-  background: var(--color-bg-secondary);
-  color: var(--color-text-primary);
-}
-
-.filterBtnActive {
-  color: var(--color-primary);
-}
-
-.filterResetBtn {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  padding: 0 10px;
-  height: 36px;
-  border: 0.5px solid var(--color-border);
-  border-radius: 10px;
-  background: transparent;
-  color: var(--color-text-secondary);
-  font-size: 13px;
   cursor: pointer;
   transition:
     background 0.15s,
     color 0.15s;
 }
 
-.filterResetBtn:hover {
-  background: var(--color-bg-secondary);
-  color: var(--color-text-primary);
-}
-
-/* ─── 백그라운드 페칭 중 fade ─────────────────── */
-.contentFading {
-  opacity: 0.45;
-  transition: opacity 0.15s ease;
-  pointer-events: none;
+.deleteBtnSm:hover {
+  background: var(--color-danger-bg);
+  color: var(--color-danger);
 }
 
 /* ─── 데스크탑 페이지네이션 ───────────────────── */
-.desktopPagination {
+.desktopPagination {}
+
+/* ─── 모바일 하단 고정 페이지네이션 바 ────────── */
+.mobilePaginationBar {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
   display: flex;
+  align-items: center;
   justify-content: center;
+  padding: 8px 16px;
+  padding-bottom: calc(8px + env(safe-area-inset-bottom));
+  background: var(--color-bg);
+  border-top: 0.5px solid var(--color-border);
+  z-index: 50;
+}
+
+/* ─── 모바일 FAB ──────────────────────────────── */
+.fab {
+  position: fixed;
+  bottom: 24px;
+  right: 24px;
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  background: var(--color-primary);
+  color: #fff;
+  border: none;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  box-shadow: 0 4px 16px rgba(83, 74, 183, 0.4);
+  transition:
+    background 0.15s,
+    transform 0.15s;
+  z-index: 50;
+}
+
+.fab:hover {
+  background: var(--color-primary-hover);
+  transform: scale(1.05);
 }
 
 /* ─── 모바일: 카드 목록 ───────────────────────── */
@@ -157,6 +179,11 @@
   color: var(--color-text-primary);
 }
 
+.cardBtns {
+  display: flex;
+  gap: 4px;
+}
+
 .cardBody {
   padding: 14px 16px;
   display: flex;
@@ -179,22 +206,6 @@
   font-size: 13px;
   font-weight: 500;
   color: var(--color-text-primary);
-}
-
-/* ─── 모바일 하단 고정 페이지네이션 바 ────────── */
-.mobilePaginationBar {
-  position: fixed;
-  bottom: 0;
-  left: 0;
-  right: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 8px 16px;
-  padding-bottom: calc(8px + env(safe-area-inset-bottom));
-  background: var(--color-bg);
-  border-top: 0.5px solid var(--color-border);
-  z-index: 50;
 }
 
 /* ─── 모바일 인라인 필터 ──────────────────────── */
@@ -373,16 +384,14 @@
   min-width: 28px;
 }
 
-.mobileRoleChips {
+.mobileStatusChips {
   display: flex;
   gap: 8px;
   flex: 1;
-  flex-wrap: wrap;
 }
 
-.mobileRoleChip {
+.mobileStatusChip {
   flex: 1;
-  min-width: 60px;
   height: 36px;
   border: 0.5px solid var(--color-border);
   border-radius: 8px;
@@ -396,7 +405,7 @@
     color 0.15s;
 }
 
-.mobileRoleChipActive {
+.mobileStatusChipActive {
   background: var(--color-primary-light);
   border-color: var(--color-primary);
   color: var(--color-primary);
@@ -409,7 +418,14 @@
     display: flex;
     padding-bottom: 50px;
   }
+  .fab {
+    display: flex;
+    bottom: 72px;
+  }
   .desktopPagination {
+    display: none;
+  }
+  .addBtn {
     display: none;
   }
   .mobileFilter {
@@ -418,15 +434,10 @@
     top: 16px;
     z-index: 10;
   }
-  .filterBtn,
-  .filterResetBtn {
-    display: none;
-  }
 }
 
 @media (max-width: 767px) {
   .mobileFilter {
-    position: sticky;
     top: 72px;
   }
   .cardList {

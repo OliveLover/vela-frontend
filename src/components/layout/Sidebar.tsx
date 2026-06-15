@@ -246,7 +246,7 @@ function Sidebar({ drawerOpen, onDrawerChange }: SidebarProps) {
         </nav>
 
         <div className={styles.bottom}>
-          <div className={styles.themeToggle}>
+          <div className={styles.themeToggle} onClick={!sidebarOpen ? toggleTheme : undefined}>
             {theme === 'dark' ? (
               <BsMoonStars className={styles.menuIcon} />
             ) : (

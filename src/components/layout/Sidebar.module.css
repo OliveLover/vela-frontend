@@ -175,6 +175,14 @@
   white-space: nowrap;
 }
 
+.closed .themeToggle {
+  cursor: pointer;
+}
+
+.closed .themeToggle:hover {
+  color: var(--color-text-primary);
+}
+
 .toggle {
   width: 36px;
   height: 20px;

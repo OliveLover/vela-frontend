@@ -2,11 +2,12 @@ import { useQueryClient } from '@tanstack/react-query'
 import type { ColDef } from 'ag-grid-community'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useLocation } from 'react-router-dom'
-import { MdClose, MdKeyboardArrowDown, MdSearch, MdTune } from 'react-icons/md'
+import { MdClose, MdKeyboardArrowDown, MdSearch } from 'react-icons/md'
 import { qk } from '../../../api/queryKeys.ts'
+import AdminPageHeader from '../../../components/admin/AdminPageHeader.tsx'
+import FilterPanel from '../../../components/admin/FilterPanel.tsx'
 import DataGrid from '../../../components/grid/DataGrid.tsx'
 import StatusBadge from '../../../components/ui/badge/StatusBadge.tsx'
-import PulseDot from '../../../components/ui/dot/PulseDot.tsx'
 import Spinner from '../../../components/ui/loader/Spinner.tsx'
 import Pagination from '../../../components/ui/pagination/Pagination.tsx'
 import { getSubscriptions } from '../../../features/admin/subscriptions/api/subscriptions.api.ts'
@@ -16,8 +17,7 @@ import { useIsMobile } from '../../../hooks/useIsMobile.ts'
 import { getPageState, savePageState } from '../../../store/pageStateStore.ts'
 import { useUIStore } from '../../../store/uiStore.ts'
 import SubscriptionDetailModal from './SubscriptionDetailModal.tsx'
-import SubscriptionFilterPanel from './SubscriptionFilterPanel.tsx'
-import styles from './SubscriptionsPage.module.css'
+import styles from '../../../styles/adminPage.module.css'
 
 const PAGE_SIZE = 16
 
@@ -41,6 +41,14 @@ function formatDate(date?: string) {
 }
 
 type SubsPageState = { page: number; shopName?: string; status?: string }
+
+const STATUS_OPTIONS = [
+  { label: '전체', value: undefined },
+  { label: '체험중', value: 'trialing' },
+  { label: '활성', value: 'active' },
+  { label: '일시정지', value: 'paused' },
+  { label: '해지', value: 'cancelled' },
+] as const
 
 export default function SubscriptionsPage() {
   const location = useLocation()
@@ -128,9 +136,9 @@ export default function SubscriptionsPage() {
     savePageState(location.pathname, { page, shopName, status })
   }, [page, shopName, status, location.pathname])
 
-  const handleFilterApply = (newShopName: string | undefined, newStatus: string | undefined) => {
-    setShopName(newShopName)
-    setStatus(newStatus)
+  const resetFilter = () => {
+    setShopName(undefined)
+    setStatus(undefined)
     setPage(0)
   }
 
@@ -172,7 +180,7 @@ export default function SubscriptionsPage() {
       resizable: false,
       cellRenderer: (p: { data: Subscription }) => (
         <button
-          className={styles.detailBtn}
+          className={styles.editBtn}
           onClick={() => {
             setSelectedSub(p.data)
             setDetailModalOpen(true)
@@ -186,14 +194,6 @@ export default function SubscriptionsPage() {
 
   const hasFilter = shopName !== undefined || status !== undefined
 
-  const STATUS_MOBILE_OPTIONS = [
-    { label: '전체', value: undefined },
-    { label: '체험중', value: 'trialing' },
-    { label: '활성', value: 'active' },
-    { label: '일시정지', value: 'paused' },
-    { label: '해지', value: 'cancelled' },
-  ] as const
-
   if (isLoading && !data) return (
     <div className={styles.pageLoader}>
       <Spinner />
@@ -202,36 +202,13 @@ export default function SubscriptionsPage() {
 
   return (
     <div className={styles.page}>
-      <div className={styles.pageHeader}>
-        <div>
-          <h1 className={styles.title}>구독 관리</h1>
-          <p className={styles.subtitle}>총 {total}건의 구독이 등록되어 있습니다</p>
-        </div>
-        <div className={styles.actions}>
-          <button
-            className={`${styles.filterBtn} ${hasFilter ? styles.filterBtnActive : ''}`}
-            onClick={() => setFilterModalOpen(true)}
-            title="필터 (Ctrl+F / ⌘F)"
-          >
-            <MdTune size={18} />
-            {hasFilter && <PulseDot variant="adaptive" />}
-          </button>
-          {hasFilter && (
-            <button
-              className={styles.filterResetBtn}
-              onClick={() => {
-                setShopName(undefined)
-                setStatus(undefined)
-                setPage(0)
-              }}
-              title="필터 초기화"
-            >
-              <MdClose size={14} />
-              초기화
-            </button>
-          )}
-        </div>
-      </div>
+      <AdminPageHeader
+        title="구독 관리"
+        subtitle={`총 ${total}건의 구독이 등록되어 있습니다`}
+        hasFilter={hasFilter}
+        onFilterOpen={() => setFilterModalOpen(true)}
+        onFilterReset={resetFilter}
+      />
 
       {/* 모바일: 인라인 필터 */}
       {isMobile && (
@@ -249,12 +226,7 @@ export default function SubscriptionsPage() {
             {hasFilter && (
               <button
                 className={styles.mobileResetBtn}
-                onClick={() => {
-                  setShopName(undefined)
-                  setStatus(undefined)
-                  setPage(0)
-                  setMobileNameInput('')
-                }}
+                onClick={() => { resetFilter(); setMobileNameInput('') }}
               >
                 <MdClose size={14} />
               </button>
@@ -278,14 +250,11 @@ export default function SubscriptionsPage() {
               <div className={styles.mobileExpandRow}>
                 <span className={styles.mobileExpandLabel}>상태</span>
                 <div className={styles.mobileStatusChips}>
-                  {STATUS_MOBILE_OPTIONS.map((opt) => (
+                  {STATUS_OPTIONS.map((opt) => (
                     <button
                       key={String(opt.value)}
                       className={`${styles.mobileStatusChip} ${status === opt.value ? styles.mobileStatusChipActive : ''}`}
-                      onClick={() => {
-                        setStatus(opt.value)
-                        setPage(0)
-                      }}
+                      onClick={() => { setStatus(opt.value); setPage(0) }}
                     >
                       {opt.label}
                     </button>
@@ -330,7 +299,7 @@ export default function SubscriptionsPage() {
                 />
               </div>
               <button
-                className={styles.detailBtn}
+                className={styles.editBtn}
                 onClick={() => {
                   setSelectedSub(sub)
                   setDetailModalOpen(true)
@@ -358,12 +327,24 @@ export default function SubscriptionsPage() {
       </div>
 
       {!isMobile && (
-        <SubscriptionFilterPanel
+        <FilterPanel
           isOpen={filterModalOpen}
           onClose={() => setFilterModalOpen(false)}
-          shopName={shopName}
-          status={status}
-          onFilterChange={handleFilterApply}
+          searchPlaceholder="매장명으로 검색..."
+          searchValue={shopName}
+          onSearchChange={(v) => { setShopName(v); setPage(0) }}
+          bubbles={[{
+            label: '상태',
+            value: status,
+            options: [
+              { label: '전체', value: undefined },
+              { label: '체험중', value: 'trialing' },
+              { label: '활성', value: 'active' },
+              { label: '일시정지', value: 'paused' },
+              { label: '해지', value: 'cancelled' },
+            ],
+            onChange: (v) => { setStatus(v as string | undefined); setPage(0) },
+          }]}
         />
       )}
 

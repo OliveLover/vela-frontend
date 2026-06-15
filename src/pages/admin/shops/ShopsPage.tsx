@@ -2,16 +2,12 @@ import { useQueryClient } from '@tanstack/react-query'
 import type { ColDef } from 'ag-grid-community'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useLocation } from 'react-router-dom'
-import {
-  MdClose,
-  MdKeyboardArrowDown,
-  MdSearch,
-  MdTune,
-} from 'react-icons/md'
+import { MdClose, MdKeyboardArrowDown, MdSearch } from 'react-icons/md'
 import { qk } from '../../../api/queryKeys.ts'
+import AdminPageHeader from '../../../components/admin/AdminPageHeader.tsx'
+import FilterPanel from '../../../components/admin/FilterPanel.tsx'
 import DataGrid from '../../../components/grid/DataGrid.tsx'
 import StatusBadge from '../../../components/ui/badge/StatusBadge.tsx'
-import PulseDot from '../../../components/ui/dot/PulseDot.tsx'
 import Spinner from '../../../components/ui/loader/Spinner.tsx'
 import Pagination from '../../../components/ui/pagination/Pagination.tsx'
 import { getShops } from '../../../features/admin/shops/api/shops.api.ts'
@@ -25,8 +21,7 @@ import { getPageState, savePageState } from '../../../store/pageStateStore.ts'
 import { toast } from '../../../store/toastStore.ts'
 import { useUIStore } from '../../../store/uiStore.ts'
 import ShopDetailModal from './ShopDetailModal.tsx'
-import ShopFilterPanel from './ShopFilterPanel.tsx'
-import styles from './ShopsPage.module.css'
+import styles from '../../../styles/adminPage.module.css'
 
 const PAGE_SIZE = 16
 
@@ -138,12 +133,9 @@ export default function ShopsPage() {
     savePageState(location.pathname, { page, name, isActive })
   }, [page, name, isActive, location.pathname])
 
-  const handleFilterApply = (
-    newName: string | undefined,
-    newIsActive: boolean | undefined
-  ) => {
-    setName(newName)
-    setIsActive(newIsActive)
+  const resetFilter = () => {
+    setName(undefined)
+    setIsActive(undefined)
     setPage(0)
   }
 
@@ -234,36 +226,13 @@ export default function ShopsPage() {
 
   return (
     <div className={styles.page}>
-      <div className={styles.pageHeader}>
-        <div>
-          <h1 className={styles.title}>매장 관리</h1>
-          <p className={styles.subtitle}>총 {total}개의 매장이 등록되어 있습니다</p>
-        </div>
-        <div className={styles.actions}>
-          <button
-            className={`${styles.filterBtn} ${hasFilter ? styles.filterBtnActive : ''}`}
-            onClick={() => setFilterModalOpen(true)}
-            title="필터 (Ctrl+F / ⌘F)"
-          >
-            <MdTune size={18} />
-            {hasFilter && <PulseDot variant="adaptive" />}
-          </button>
-          {hasFilter && (
-            <button
-              className={styles.filterResetBtn}
-              onClick={() => {
-                setName(undefined)
-                setIsActive(undefined)
-                setPage(0)
-              }}
-              title="필터 초기화"
-            >
-              <MdClose size={14} />
-              초기화
-            </button>
-          )}
-        </div>
-      </div>
+      <AdminPageHeader
+        title="매장 관리"
+        subtitle={`총 ${total}개의 매장이 등록되어 있습니다`}
+        hasFilter={hasFilter}
+        onFilterOpen={() => setFilterModalOpen(true)}
+        onFilterReset={resetFilter}
+      />
 
       {/* 모바일: 인라인 필터 */}
       {isMobile && (
@@ -281,12 +250,7 @@ export default function ShopsPage() {
             {hasFilter && (
               <button
                 className={styles.mobileResetBtn}
-                onClick={() => {
-                  setName(undefined)
-                  setIsActive(undefined)
-                  setPage(0)
-                  setMobileNameInput('')
-                }}
+                onClick={() => { resetFilter(); setMobileNameInput('') }}
               >
                 <MdClose size={14} />
               </button>
@@ -320,10 +284,7 @@ export default function ShopsPage() {
                     <button
                       key={String(opt.value)}
                       className={`${styles.mobileStatusChip} ${isActive === opt.value ? styles.mobileStatusChipActive : ''}`}
-                      onClick={() => {
-                        setIsActive(opt.value)
-                        setPage(0)
-                      }}
+                      onClick={() => { setIsActive(opt.value); setPage(0) }}
                     >
                       {opt.label}
                     </button>
@@ -418,12 +379,22 @@ export default function ShopsPage() {
       </div>
 
       {!isMobile && (
-        <ShopFilterPanel
+        <FilterPanel
           isOpen={filterModalOpen}
           onClose={() => setFilterModalOpen(false)}
-          name={name}
-          isActive={isActive}
-          onFilterChange={handleFilterApply}
+          searchPlaceholder="매장명, slug, 대표자명으로 검색..."
+          searchValue={name}
+          onSearchChange={(v) => { setName(v); setPage(0) }}
+          bubbles={[{
+            label: '상태',
+            value: isActive,
+            options: [
+              { label: '전체', value: undefined },
+              { label: '활성', value: true },
+              { label: '비활성', value: false },
+            ],
+            onChange: (v) => { setIsActive(v as boolean | undefined); setPage(0) },
+          }]}
         />
       )}
 

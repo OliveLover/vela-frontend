@@ -2,16 +2,12 @@ import { useQueryClient } from '@tanstack/react-query'
 import type { ColDef } from 'ag-grid-community'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useLocation } from 'react-router-dom'
-import {
-  MdClose,
-  MdKeyboardArrowDown,
-  MdSearch,
-  MdTune,
-} from 'react-icons/md'
+import { MdClose, MdKeyboardArrowDown, MdSearch } from 'react-icons/md'
 import { qk } from '../../../api/queryKeys.ts'
+import AdminPageHeader from '../../../components/admin/AdminPageHeader.tsx'
+import FilterPanel from '../../../components/admin/FilterPanel.tsx'
 import DataGrid from '../../../components/grid/DataGrid.tsx'
 import StatusBadge from '../../../components/ui/badge/StatusBadge.tsx'
-import PulseDot from '../../../components/ui/dot/PulseDot.tsx'
 import Spinner from '../../../components/ui/loader/Spinner.tsx'
 import Pagination from '../../../components/ui/pagination/Pagination.tsx'
 import { getUsers } from '../../../features/admin/users/api/users.api.ts'
@@ -21,9 +17,8 @@ import { useIsMobile } from '../../../hooks/useIsMobile.ts'
 import { getPageState, savePageState } from '../../../store/pageStateStore.ts'
 import { useUIStore } from '../../../store/uiStore.ts'
 import { roleLabel } from '../../../utils/roleLabel.ts'
-import UserFilterPanel from './UserFilterPanel.tsx'
 import UserFormModal from './UserFormModal.tsx'
-import styles from './UsersPage.module.css'
+import styles from '../../../styles/adminPage.module.css'
 
 const PAGE_SIZE = 16
 
@@ -142,10 +137,10 @@ export default function UsersPage() {
     }
   }, [page, totalPages, search, role, isActive, queryClient])
 
-  const handleFilterApply = (newSearch: string | undefined, newRole: string | undefined, newIsActive: boolean | undefined) => {
-    setSearch(newSearch)
-    setRole(newRole)
-    setIsActive(newIsActive)
+  const resetFilter = () => {
+    setSearch(undefined)
+    setRole(undefined)
+    setIsActive(undefined)
     setPage(0)
   }
 
@@ -221,37 +216,13 @@ export default function UsersPage() {
 
   return (
     <div className={styles.page}>
-      <div className={styles.pageHeader}>
-        <div>
-          <h1 className={styles.title}>사용자 관리</h1>
-          <p className={styles.subtitle}>총 {total}명의 사용자가 등록되어 있습니다</p>
-        </div>
-        <div className={styles.actions}>
-          <button
-            className={`${styles.filterBtn} ${hasFilter ? styles.filterBtnActive : ''}`}
-            onClick={() => setFilterModalOpen(true)}
-            title="필터 (Ctrl+F / ⌘F)"
-          >
-            <MdTune size={18} />
-            {hasFilter && <PulseDot variant="adaptive" />}
-          </button>
-          {hasFilter && (
-            <button
-              className={styles.filterResetBtn}
-              onClick={() => {
-                setSearch(undefined)
-                setRole(undefined)
-                setIsActive(undefined)
-                setPage(0)
-              }}
-              title="필터 초기화"
-            >
-              <MdClose size={14} />
-              초기화
-            </button>
-          )}
-        </div>
-      </div>
+      <AdminPageHeader
+        title="사용자 관리"
+        subtitle={`총 ${total}명의 사용자가 등록되어 있습니다`}
+        hasFilter={hasFilter}
+        onFilterOpen={() => setFilterModalOpen(true)}
+        onFilterReset={resetFilter}
+      />
 
       {/* 모바일: 인라인 필터 */}
       {isMobile && (
@@ -269,13 +240,7 @@ export default function UsersPage() {
             {hasFilter && (
               <button
                 className={styles.mobileResetBtn}
-                onClick={() => {
-                  setSearch(undefined)
-                  setRole(undefined)
-                  setIsActive(undefined)
-                  setPage(0)
-                  setMobileSearchInput('')
-                }}
+                onClick={() => { resetFilter(); setMobileSearchInput('') }}
               >
                 <MdClose size={14} />
               </button>
@@ -298,11 +263,11 @@ export default function UsersPage() {
             <div className={styles.mobileExpandInner}>
               <div className={styles.mobileExpandRow}>
                 <span className={styles.mobileExpandLabel}>역할</span>
-                <div className={styles.mobileRoleChips}>
+                <div className={styles.mobileStatusChips}>
                   {ROLE_OPTIONS.map((opt) => (
                     <button
                       key={String(opt.value)}
-                      className={`${styles.mobileRoleChip} ${role === opt.value ? styles.mobileRoleChipActive : ''}`}
+                      className={`${styles.mobileStatusChip} ${role === opt.value ? styles.mobileStatusChipActive : ''}`}
                       onClick={() => { setRole(opt.value); setPage(0) }}
                     >
                       {opt.label}
@@ -312,7 +277,7 @@ export default function UsersPage() {
               </div>
               <div className={styles.mobileExpandRow} style={{ marginTop: 10 }}>
                 <span className={styles.mobileExpandLabel}>상태</span>
-                <div className={styles.mobileRoleChips}>
+                <div className={styles.mobileStatusChips}>
                   {([
                     { label: '전체', value: undefined },
                     { label: '활성', value: true },
@@ -320,7 +285,7 @@ export default function UsersPage() {
                   ] as const).map((opt) => (
                     <button
                       key={String(opt.value)}
-                      className={`${styles.mobileRoleChip} ${isActive === opt.value ? styles.mobileRoleChipActive : ''}`}
+                      className={`${styles.mobileStatusChip} ${isActive === opt.value ? styles.mobileStatusChipActive : ''}`}
                       onClick={() => { setIsActive(opt.value); setPage(0) }}
                     >
                       {opt.label}
@@ -420,13 +385,36 @@ export default function UsersPage() {
       </div>
 
       {!isMobile && (
-        <UserFilterPanel
+        <FilterPanel
           isOpen={filterModalOpen}
           onClose={() => setFilterModalOpen(false)}
-          search={search}
-          role={role}
-          isActive={isActive}
-          onFilterChange={handleFilterApply}
+          searchPlaceholder="이름, 이메일, 전화번호로 검색..."
+          searchValue={search}
+          onSearchChange={(v) => { setSearch(v); setPage(0) }}
+          bubbles={[
+            {
+              label: '역할',
+              value: role,
+              options: [
+                { label: '전체', value: undefined },
+                { label: roleLabel.SUPER_ADMIN, value: 'SUPER_ADMIN' },
+                { label: roleLabel.OWNER, value: 'OWNER' },
+                { label: roleLabel.MANAGER, value: 'MANAGER' },
+                { label: roleLabel.STAFF, value: 'STAFF' },
+              ],
+              onChange: (v) => { setRole(v as string | undefined); setPage(0) },
+            },
+            {
+              label: '상태',
+              value: isActive,
+              options: [
+                { label: '전체', value: undefined },
+                { label: '활성', value: true },
+                { label: '비활성', value: false },
+              ],
+              onChange: (v) => { setIsActive(v as boolean | undefined); setPage(0) },
+            },
+          ]}
         />
       )}
 

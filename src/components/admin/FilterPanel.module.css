@@ -24,7 +24,6 @@
   }
 }
 
-/* ─── 검색 행 ─────────────────────────────────── */
 .row {
   display: flex;
   align-items: center;
@@ -56,8 +55,8 @@
 .filterBubbles {
   position: fixed;
   display: flex;
-  flex-direction: column;
-  align-items: center;
+  flex-direction: row;
+  align-items: flex-start;
   gap: 8px;
   z-index: 1000;
   animation: bubblesIn 0.2s cubic-bezier(0.34, 1.4, 0.64, 1);
@@ -119,7 +118,6 @@
   color: #fff;
 }
 
-/* ─── 버블 드롭다운 ───────────────────────────── */
 .bubbleWrap {
   position: relative;
 }
@@ -129,7 +127,7 @@
   top: 100%;
   left: 50%;
   transform: translateX(-50%);
-  padding-top: 8px;  /* 갭을 gap이 아닌 내부 padding으로 — hover 영역 유지 */
+  padding-top: 8px;
   z-index: 1001;
 }
 
@@ -171,4 +169,3 @@
   color: var(--color-primary);
   font-weight: 500;
 }
-
