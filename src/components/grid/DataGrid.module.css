@@ -3,6 +3,11 @@
   border-radius: 12px;
   overflow: hidden;
   border: 0.5px solid var(--color-border);
+  transition: opacity 0.2s;
+}
+
+.gridWrapFetching {
+  opacity: 0.5;
 }
 
 /* normal 레이아웃에서 내부 수직 스크롤바 제거 */

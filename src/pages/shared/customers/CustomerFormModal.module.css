@@ -275,6 +275,13 @@
   background: var(--color-primary-hover);
 }
 
+.tabLoader {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 160px;
+}
+
 /* ─── 시술 히스토리 ──────────────────────────── */
 .historyWrap {
   display: flex;

@@ -267,9 +267,7 @@ export default function SubscriptionsPage() {
       )}
 
       {/* PC: AG Grid */}
-      <div className={isFetching ? styles.contentFading : undefined}>
-        <DataGrid rowData={items} columnDefs={colDefs} fixedRows={PAGE_SIZE} />
-      </div>
+      <DataGrid rowData={items} columnDefs={colDefs} fixedRows={PAGE_SIZE} isFetching={isFetching} />
 
       {/* 데스크탑: 페이지네이션 */}
       <div className={styles.desktopPagination}>

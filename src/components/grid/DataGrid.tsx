@@ -31,6 +31,7 @@ interface DataGridProps<T> {
   pagination?: boolean
   pageSize?: number
   fixedRows?: number
+  isFetching?: boolean
 }
 
 export default function DataGrid<T>({
@@ -41,6 +42,7 @@ export default function DataGrid<T>({
   pagination = false,
   pageSize = 20,
   fixedRows,
+  isFetching = false,
 }: DataGridProps<T>) {
   const agTheme = useAgTheme()
   const isDesktop = useIsDesktop()
@@ -52,7 +54,7 @@ export default function DataGrid<T>({
 
   return (
     <div
-      className={styles.gridWrap}
+      className={`${styles.gridWrap}${isFetching ? ` ${styles.gridWrapFetching}` : ''}`}
       style={fixedHeight ? { height: fixedHeight } : undefined}
     >
       <AgGridReact<T>

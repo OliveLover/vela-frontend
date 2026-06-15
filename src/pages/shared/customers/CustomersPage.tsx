@@ -1,8 +1,12 @@
 import type { ColDef } from 'ag-grid-community'
-import { useState } from 'react'
-import { MdAdd, MdBlock, MdDelete, MdSearch } from 'react-icons/md'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { MdAdd, MdBlock, MdClose, MdDelete, MdKeyboardArrowDown, MdSearch } from 'react-icons/md'
+import AdminPageHeader from '../../../components/admin/AdminPageHeader.tsx'
+import FilterPanel from '../../../components/admin/FilterPanel.tsx'
 import DataGrid from '../../../components/grid/DataGrid.tsx'
 import StatusBadge from '../../../components/ui/badge/StatusBadge.tsx'
+import Spinner from '../../../components/ui/loader/Spinner.tsx'
+import Pagination from '../../../components/ui/pagination/Pagination.tsx'
 import {
   useCreateCustomer,
   useCustomers,
@@ -14,10 +18,13 @@ import type {
   CustomerInput,
 } from '../../../features/customers/types.ts'
 import { useAuthStore } from '../../../store/authStore.ts'
+import { useIsMobile } from '../../../hooks/useIsMobile.ts'
+import { useUIStore } from '../../../store/uiStore.ts'
 import CustomerDeleteModal from './CustomerDeleteModal.tsx'
 import CustomerFormModal from './CustomerFormModal.tsx'
-import Spinner from '../../../components/ui/loader/Spinner.tsx'
 import styles from './CustomersPage.module.css'
+
+const PAGE_SIZE = 16
 
 function formatDate(date?: string) {
   if (!date) return '-'
@@ -28,10 +35,29 @@ function formatPrice(amount: number) {
   return `₩${amount.toLocaleString()}`
 }
 
+const BLACKLIST_OPTIONS = [
+  { label: '전체', value: undefined },
+  { label: '정상', value: false },
+  { label: '블랙리스트', value: true },
+] as const
+
 export default function CustomersPage() {
   const { user } = useAuthStore()
   const shopId = user?.shopId ?? 'shop-1'
-  const { data: customers = [], isLoading } = useCustomers(shopId)
+  const isMobile = useIsMobile(1279)
+  const isTrulyMobile = useIsMobile(767)
+  const { sidebarOpen } = useUIStore()
+
+  const [page, setPage] = useState(0)
+  const [search, setSearch] = useState<string | undefined>()
+  const [isBlacklisted, setIsBlacklisted] = useState<boolean | undefined>()
+  const [filterModalOpen, setFilterModalOpen] = useState(false)
+  const [mobileSearchInput, setMobileSearchInput] = useState('')
+  const [mobileExpanded, setMobileExpanded] = useState(false)
+  const mobileFilterRef = useRef<HTMLDivElement>(null)
+  const mobileDebounceRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+
+  const { data: customers = [], isLoading, isFetching } = useCustomers(shopId, search, isBlacklisted)
   const createMut = useCreateCustomer(shopId)
   const updateMut = useUpdateCustomer(shopId)
   const deleteMut = useDeleteCustomer(shopId)
@@ -40,11 +66,65 @@ export default function CustomersPage() {
   const [formModalOpen, setFormModalOpen] = useState(false)
   const [deleteModalOpen, setDeleteModalOpen] = useState(false)
   const [editingCustomer, setEditingCustomer] = useState<Customer | null>(null)
-  const [deletingCustomer, setDeletingCustomer] = useState<Customer | null>(
-    null
+  const [deletingCustomer, setDeletingCustomer] = useState<Customer | null>(null)
+
+  useEffect(() => {
+    if (!mobileExpanded) return
+    const handler = (e: MouseEvent) => {
+      if (!mobileFilterRef.current?.contains(e.target as Node))
+        setMobileExpanded(false)
+    }
+    document.addEventListener('mousedown', handler)
+    return () => document.removeEventListener('mousedown', handler)
+  }, [mobileExpanded])
+
+  useEffect(() => {
+    setMobileSearchInput(search ?? '')
+  }, [search])
+
+  useEffect(() => {
+    const handler = (e: KeyboardEvent) => {
+      const tag = (e.target as HTMLElement).tagName
+      const isTyping =
+        tag === 'INPUT' || tag === 'TEXTAREA' || (e.target as HTMLElement).isContentEditable
+      if ((e.ctrlKey || e.metaKey) && e.key === 'f') {
+        e.preventDefault()
+        if (!isMobile) setFilterModalOpen(true)
+        return
+      }
+      if (e.key === 'Backspace' && !filterModalOpen && !formModalOpen && !deleteModalOpen && !isTyping) {
+        resetFilter()
+      }
+    }
+    window.addEventListener('keydown', handler)
+    return () => window.removeEventListener('keydown', handler)
+  }, [filterModalOpen, formModalOpen, deleteModalOpen, isMobile])
+
+  const handleMobileSearchChange = (value: string) => {
+    setMobileSearchInput(value)
+    if (mobileDebounceRef.current) clearTimeout(mobileDebounceRef.current)
+    mobileDebounceRef.current = setTimeout(() => {
+      setSearch(value.trim() || undefined)
+      setPage(0)
+    }, 300)
+  }
+
+  const resetFilter = () => {
+    setSearch(undefined)
+    setIsBlacklisted(undefined)
+    setMobileSearchInput('')
+    setPage(0)
+  }
+
+  const hasFilter = search !== undefined || isBlacklisted !== undefined
+
+  const totalPages = Math.max(1, Math.ceil(customers.length / PAGE_SIZE))
+  const pageCustomers = useMemo(
+    () => customers.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE),
+    [customers, page]
   )
 
-  const colDefs: ColDef<Customer>[] = [
+  const colDefs = useMemo<ColDef<Customer>[]>(() => [
     { field: 'name', headerName: '이름', flex: 1 },
     { field: 'phone', headerName: '전화번호', flex: 1 },
     {
@@ -112,7 +192,7 @@ export default function CustomersPage() {
         </button>
       ),
     },
-  ]
+  ], [])
 
   const handleAdd = () => {
     setEditingCustomer(null)
@@ -130,7 +210,13 @@ export default function CustomersPage() {
   const handleBlacklist = (customer: Customer) => {
     updateMut.mutate({
       id: customer.customer_id,
-      patch: { is_blacklisted: !customer.is_blacklisted },
+      patch: {
+        name: customer.name,
+        phone: customer.phone,
+        memo: customer.memo,
+        is_blacklisted: !customer.is_blacklisted,
+        blacklist_reason: customer.blacklist_reason,
+      },
     })
   }
 
@@ -147,13 +233,13 @@ export default function CustomersPage() {
     if (deletingCustomer) {
       deleteMut.mutate(deletingCustomer.customer_id)
     } else {
-      selectedIds.forEach((id) => deleteMut.mutate(id)) // 일괄 삭제
+      selectedIds.forEach((id) => deleteMut.mutate(id))
       setSelectedIds([])
     }
     setDeleteModalOpen(false)
   }
 
-  if (isLoading) {
+  if (isLoading && !customers.length) {
     return <div className={styles.pageLoader}>
       <Spinner />
     </div>
@@ -161,34 +247,118 @@ export default function CustomersPage() {
 
   return (
     <div className={styles.page}>
-      <div className={styles.pageHeader}>
-        <div>
-          <h1 className={styles.title}>고객 관리</h1>
-          <p className={styles.subtitle}>매장 고객을 조회하고 관리합니다</p>
-        </div>
-        <div className={styles.actions}>
-          {selectedIds.length > 0 && (
-            <button className={styles.deleteBtn} onClick={handleBatchDelete}>
-              <MdDelete size={16} />
-              {selectedIds.length}명 삭제
-            </button>
-          )}
-          <button className={styles.addBtn} onClick={handleAdd}>
-            <MdAdd size={18} />
-            고객 추가
+      <AdminPageHeader
+        title="고객 관리"
+        subtitle={`총 ${customers.length}명의 고객이 등록되어 있습니다`}
+        hasFilter={hasFilter}
+        onFilterOpen={() => setFilterModalOpen(true)}
+        onFilterReset={resetFilter}
+      >
+        {selectedIds.length > 0 && (
+          <button className={styles.deleteBtn} onClick={handleBatchDelete}>
+            <MdDelete size={16} />
+            {selectedIds.length}명 삭제
           </button>
-        </div>
-      </div>
+        )}
+        <button className={styles.addBtn} onClick={handleAdd}>
+          <MdAdd size={18} />
+          고객 추가
+        </button>
+      </AdminPageHeader>
 
+      {/* 모바일: 인라인 필터 */}
+      {isMobile && (
+        <div ref={mobileFilterRef} className={styles.mobileFilter}>
+          <div
+            className={`${styles.mobileFilterPanel} ${mobileExpanded ? styles.mobileFilterPanelOpen : ''} ${hasFilter ? styles.mobileFilterPanelActive : ''}`}
+          >
+            <MdSearch size={18} className={styles.mobileFilterIcon} />
+            <input
+              className={styles.mobileFilterInput}
+              placeholder="이름, 전화번호로 검색..."
+              value={mobileSearchInput}
+              onChange={(e) => handleMobileSearchChange(e.target.value)}
+            />
+            {hasFilter && (
+              <button
+                className={styles.mobileResetBtn}
+                onClick={resetFilter}
+              >
+                <MdClose size={14} />
+              </button>
+            )}
+            <span className={styles.mobileFilterDivider} />
+            <button
+              className={`${styles.mobileExpandToggle} ${isBlacklisted !== undefined ? styles.mobileExpandToggleActive : ''}`}
+              onClick={() => setMobileExpanded((v) => !v)}
+            >
+              <MdKeyboardArrowDown
+                size={20}
+                className={`${styles.mobileExpandIcon} ${mobileExpanded ? styles.mobileExpandIconOpen : ''}`}
+              />
+            </button>
+          </div>
+
+          <div
+            className={`${styles.mobileExpandSection} ${mobileExpanded ? styles.mobileExpandSectionOpen : ''}`}
+          >
+            <div className={styles.mobileExpandInner}>
+              <div className={styles.mobileExpandRow}>
+                <span className={styles.mobileExpandLabel}>상태</span>
+                <div className={styles.mobileStatusChips}>
+                  {BLACKLIST_OPTIONS.map((opt) => (
+                    <button
+                      key={String(opt.value)}
+                      className={`${styles.mobileStatusChip} ${isBlacklisted === opt.value ? styles.mobileStatusChipActive : ''}`}
+                      onClick={() => setIsBlacklisted(opt.value)}
+                    >
+                      {opt.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* PC: AG Grid */}
       <DataGrid
-        rowData={customers}
+        rowData={pageCustomers}
         columnDefs={colDefs}
         selectable
-        pagination
+        fixedRows={PAGE_SIZE}
+        isFetching={isFetching}
         onRowSelected={(rows) => setSelectedIds(rows.map((r) => r.customer_id))}
       />
 
-      <div className={styles.cardList}>
+      {/* 데스크탑 페이지네이션 */}
+      <div className={styles.desktopPagination}>
+        <Pagination
+          page={page}
+          totalPages={totalPages}
+          total={customers.length}
+          onChange={setPage}
+        />
+      </div>
+
+      {/* 모바일 하단 고정 페이지네이션 바 */}
+      {isMobile && (
+        <div
+          className={styles.mobilePaginationBar}
+          style={isTrulyMobile ? {} : { left: sidebarOpen ? '270px' : '64px' }}
+        >
+          <Pagination
+            page={page}
+            totalPages={totalPages}
+            total={customers.length}
+            onChange={setPage}
+          />
+        </div>
+      )}
+
+      {/* 모바일: 카드 */}
+      <div className={`${styles.cardList}${isFetching ? ` ${styles.contentFading}` : ''}`}>
         {customers.map((customer) => (
           <div
             key={customer.customer_id}
@@ -269,6 +439,26 @@ export default function CustomersPage() {
           <MdAdd size={24} />
         </button>
       </div>
+
+      {!isMobile && (
+        <FilterPanel
+          isOpen={filterModalOpen}
+          onClose={() => setFilterModalOpen(false)}
+          searchPlaceholder="이름, 전화번호로 검색..."
+          searchValue={search}
+          onSearchChange={(v) => setSearch(v)}
+          bubbles={[{
+            label: '상태',
+            value: isBlacklisted,
+            options: [
+              { label: '전체', value: undefined },
+              { label: '정상', value: false },
+              { label: '블랙리스트', value: true },
+            ],
+            onChange: (v) => setIsBlacklisted(v as boolean | undefined),
+          }]}
+        />
+      )}
 
       <CustomerFormModal
         isOpen={formModalOpen}

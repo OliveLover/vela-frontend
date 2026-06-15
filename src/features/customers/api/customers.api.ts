@@ -1,7 +1,13 @@
 import apiClient from '../../../api/client.ts'
 import type { Customer, CustomerInput } from '../types.ts'
 
-const USE_MOCK = true
+interface ApiResponse<T> {
+  success: boolean
+  data: T
+  error: null | { code: string; message: string }
+}
+
+const USE_MOCK = false
 
 let mockCustomers: Customer[] = [
   {
@@ -54,15 +60,30 @@ let mockCustomers: Customer[] = [
 
 const delay = (ms = 300) => new Promise((r) => setTimeout(r, ms))
 
-export async function getCustomers(shopId: string): Promise<Customer[]> {
+export async function getCustomers(
+  shopId: string,
+  search?: string,
+  isBlacklisted?: boolean
+): Promise<Customer[]> {
   if (USE_MOCK) {
     await delay()
-    return mockCustomers.filter((c) => c.shop_id === shopId)
+    let result = mockCustomers.filter((c) => c.shop_id === shopId)
+    if (search) {
+      const q = search.toLowerCase()
+      result = result.filter(
+        (c) => c.name.toLowerCase().includes(q) || c.phone.includes(q)
+      )
+    }
+    if (isBlacklisted !== undefined) {
+      result = result.filter((c) => c.is_blacklisted === isBlacklisted)
+    }
+    return result
   }
-  const { data } = await apiClient.get<Customer[]>('/customers', {
-    params: { shop_id: shopId },
-  })
-  return data
+  const params: Record<string, string> = {}
+  if (search) params.search = search
+  if (isBlacklisted !== undefined) params.is_blacklisted = String(isBlacklisted)
+  const { data } = await apiClient.get<ApiResponse<Customer[]>>('/shop/customers', { params })
+  return data.data
 }
 
 export async function createCustomer(input: CustomerInput): Promise<Customer> {
@@ -81,8 +102,11 @@ export async function createCustomer(input: CustomerInput): Promise<Customer> {
     mockCustomers = [...mockCustomers, created]
     return created
   }
-  const { data } = await apiClient.post<Customer>('/customers', input)
-  return data
+  const { name, phone, memo, is_blacklisted, blacklist_reason } = input
+  const { data } = await apiClient.post<ApiResponse<Customer>>('/shop/customers', {
+    name, phone, memo, is_blacklisted, blacklist_reason,
+  })
+  return data.data
 }
 
 export async function updateCustomer(
@@ -96,8 +120,8 @@ export async function updateCustomer(
     )
     return mockCustomers.find((c) => c.customer_id === id)!
   }
-  const { data } = await apiClient.patch<Customer>(`/customers/${id}`, patch)
-  return data
+  const { data } = await apiClient.patch<ApiResponse<Customer>>(`/shop/customers/${id}`, patch)
+  return data.data
 }
 
 export async function deleteCustomer(id: string): Promise<void> {
@@ -106,5 +130,5 @@ export async function deleteCustomer(id: string): Promise<void> {
     mockCustomers = mockCustomers.filter((c) => c.customer_id !== id)
     return
   }
-  await apiClient.delete(`/customers/${id}`)
+  await apiClient.delete(`/shop/customers/${id}`)
 }

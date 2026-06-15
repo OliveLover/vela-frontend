@@ -10,7 +10,11 @@ export const qk = {
 
   customers: {
     all: (shopId: string) => ['customers', shopId] as const,
+    list: (shopId: string, search?: string, isBlacklisted?: boolean) =>
+      ['customers', shopId, { search, isBlacklisted }] as const,
     detail: (id: string) => ['customers', 'detail', id] as const,
+    histories: (customerId: string) => ['customers', 'histories', customerId] as const,
+    payments: (customerId: string) => ['customers', 'payments', customerId] as const,
   },
 
   services: { all: (shopId: string) => ['services', shopId] as const },
