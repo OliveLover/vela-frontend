@@ -3,107 +3,61 @@ import { useState } from 'react'
 import { MdAdd, MdCheck, MdClose, MdSearch } from 'react-icons/md'
 import DataGrid from '../../../components/grid/DataGrid.tsx'
 import StatusBadge from '../../../components/ui/badge/StatusBadge.tsx'
+import Spinner from '../../../components/ui/loader/Spinner.tsx'
 import {
-  useApproveInvite,
-  usePendingInvites,
-  useRejectInvite,
-  useResignStaff,
+  useApproveStaff,
+  useRejectStaff,
+  useRemoveStaff,
   useStaff,
-  useUpdateStaff,
+  useUpdateStaffRole,
 } from '../../../features/staff/api/useStaff.ts'
-import type {
-  StaffHistory,
-  StaffMember,
-} from '../../../features/staff/types.ts'
+import type { StaffMember } from '../../../features/staff/types.ts'
 import { useAuthStore } from '../../../store/authStore.ts'
 import { formatDate } from '../../../utils/format.ts'
 import StaffDetailModal from './StaffDetailModal.tsx'
 import StaffInviteModal from './StaffInviteModal.tsx'
-import Spinner from '../../../components/ui/loader/Spinner.tsx'
 import styles from './StaffPage.module.css'
 
-export interface PendingInvite {
-  invite_id: string
-  name: string
-  email: string
-  requested_at: string
-}
-
-const roleLabel: Record<StaffMember['role'], string> = {
+const roleLabel: Record<string, string> = {
+  OWNER: '오너',
   MANAGER: '매니저',
   STAFF: '스태프',
 }
 
-type Tab = 'staff' | 'pending' | 'resigned'
+type Tab = 'active' | 'pending' | 'left'
 
 export default function StaffPage() {
   const { user } = useAuthStore()
-  const shopId = user?.shopId ?? 'shop-1'
-  const { data: staffList = [], isLoading } = useStaff(shopId)
-  const { data: pendingList = [] } = usePendingInvites(shopId)
-  const updateMut = useUpdateStaff(shopId)
-  const resignMut = useResignStaff(shopId)
-  const approveMut = useApproveInvite(shopId)
-  const rejectMut = useRejectInvite(shopId)
-  const [activeTab, setActiveTab] = useState<Tab>('staff')
+  const userId = user?.userId ?? ''
+  const { data: allStaff = [], isLoading } = useStaff(userId)
 
+  const approveMut = useApproveStaff(userId)
+  const rejectMut = useRejectStaff(userId)
+  const updateRoleMut = useUpdateStaffRole(userId)
+  const removeMut = useRemoveStaff(userId)
+
+  const [activeTab, setActiveTab] = useState<Tab>('active')
   const [detailModalOpen, setDetailModalOpen] = useState(false)
   const [inviteModalOpen, setInviteModalOpen] = useState(false)
   const [selectedStaff, setSelectedStaff] = useState<StaffMember | null>(null)
 
-  const activeStaff = staffList.filter((s) => !s.left_at)
-  const resignedStaff = staffList.filter((s) => !!s.left_at)
+  const activeList = allStaff.filter((s) => s.status === 'active')
+  const pendingList = allStaff.filter((s) => s.status === 'pending')
+  const leftList = allStaff.filter((s) => s.status === 'left' || s.status === 'rejected')
 
-  const dummyStaffHistories: Record<string, StaffHistory[]> = {
-    '1': [
-      {
-        history_id: 'h1',
-        date: '2026-05-10',
-        customer_name: '김민지',
-        service_name: '커트',
-        duration_minutes: 60,
-        price: 30000,
-      },
-      {
-        history_id: 'h2',
-        date: '2026-05-10',
-        customer_name: '이수진',
-        service_name: '염색',
-        duration_minutes: 120,
-        price: 80000,
-      },
-    ],
-    '2': [
-      {
-        history_id: 'h4',
-        date: '2026-05-10',
-        customer_name: '홍길동',
-        service_name: '커트',
-        duration_minutes: 60,
-        price: 30000,
-      },
-    ],
+  const openDetail = (staff: StaffMember) => {
+    setSelectedStaff(staff)
+    setDetailModalOpen(true)
   }
 
   const staffColDefs: ColDef<StaffMember>[] = [
-    { field: 'name', headerName: '이름', flex: 1 },
-    { field: 'email', headerName: '이메일', flex: 2 },
+    { field: 'user_name', headerName: '이름', flex: 1 },
+    { field: 'user_email', headerName: '이메일', flex: 2 },
     {
       field: 'role',
       headerName: '역할',
       flex: 1,
-      valueFormatter: (p) => roleLabel[p.value as StaffMember['role']],
-    },
-    {
-      field: 'is_active',
-      headerName: '상태',
-      width: 100,
-      cellRenderer: (p: { value: boolean }) => (
-        <StatusBadge
-          label={p.value ? '활성' : '비활성'}
-          variant={p.value ? 'success' : 'neutral'}
-        />
-      ),
+      valueFormatter: (p) => roleLabel[p.value] ?? p.value,
     },
     {
       field: 'joined_at',
@@ -116,27 +70,58 @@ export default function StaffPage() {
       width: 80,
       resizable: false,
       cellRenderer: (p: { data: StaffMember }) => (
-        <button
-          className={styles.detailBtn}
-          onClick={() => {
-            setSelectedStaff(p.data)
-            setDetailModalOpen(true)
-          }}
-        >
+        <button className={styles.detailBtn} onClick={() => openDetail(p.data)}>
           <MdSearch size={16} />
         </button>
       ),
     },
   ]
 
-  const resignedColDefs: ColDef<StaffMember>[] = [
-    { field: 'name', headerName: '이름', flex: 1 },
-    { field: 'email', headerName: '이메일', flex: 2 },
+  const pendingColDefs: ColDef<StaffMember>[] = [
+    { field: 'user_name', headerName: '이름', flex: 1 },
+    { field: 'user_email', headerName: '이메일', flex: 2 },
     {
       field: 'role',
       headerName: '역할',
       flex: 1,
-      valueFormatter: (p) => roleLabel[p.value as StaffMember['role']],
+      valueFormatter: (p) => roleLabel[p.value] ?? p.value,
+    },
+    {
+      headerName: '처리',
+      width: 120,
+      resizable: false,
+      cellRenderer: (p: { data: StaffMember }) => (
+        <div className={styles.pendingBtns}>
+          <button className={styles.approveBtn} onClick={() => approveMut.mutate(p.data.id)}>
+            <MdCheck size={16} />
+          </button>
+          <button className={styles.rejectBtn} onClick={() => rejectMut.mutate(p.data.id)}>
+            <MdClose size={16} />
+          </button>
+        </div>
+      ),
+    },
+  ]
+
+  const leftColDefs: ColDef<StaffMember>[] = [
+    { field: 'user_name', headerName: '이름', flex: 1 },
+    { field: 'user_email', headerName: '이메일', flex: 2 },
+    {
+      field: 'role',
+      headerName: '역할',
+      flex: 1,
+      valueFormatter: (p) => roleLabel[p.value] ?? p.value,
+    },
+    {
+      field: 'status',
+      headerName: '상태',
+      width: 100,
+      cellRenderer: (p: { value: string }) => (
+        <StatusBadge
+          label={p.value === 'rejected' ? '거절' : '퇴사'}
+          variant="neutral"
+        />
+      ),
     },
     {
       field: 'joined_at',
@@ -152,98 +137,101 @@ export default function StaffPage() {
     },
   ]
 
-  const pendingColDefs: ColDef<PendingInvite>[] = [
-    { field: 'name', headerName: '이름', flex: 1 },
-    { field: 'email', headerName: '이메일', flex: 2 },
-    {
-      field: 'requested_at',
-      headerName: '신청일',
-      flex: 1,
-      valueFormatter: (p) => formatDate(p.value),
-    },
-    {
-      headerName: '처리',
-      width: 120,
-      resizable: false,
-      cellRenderer: (p: { data: PendingInvite }) => (
-        <div className={styles.pendingBtns}>
-          <button
-            className={styles.approveBtn}
-            onClick={() => handleApprove(p.data.invite_id)}
-          >
-            <MdCheck size={16} />
-          </button>
-          <button
-            className={styles.rejectBtn}
-            onClick={() => handleReject(p.data.invite_id)}
-          >
-            <MdClose size={16} />
-          </button>
-        </div>
-      ),
-    },
-  ]
-
-  const handleApprove = (invite_id: string) => approveMut.mutate(invite_id)
-  const handleReject = (invite_id: string) => rejectMut.mutate(invite_id)
-  const handleResign = (user_id: string) => {
-    resignMut.mutate(user_id)
-    setDetailModalOpen(false)
-  }
-
-  const renderStaffCards = (list: StaffMember[], showResignedInfo = false) =>
-    list.map((staff) => (
-      <div key={staff.user_id} className={styles.card}>
+  const renderActiveCards = () =>
+    activeList.map((s) => (
+      <div key={s.id} className={styles.card}>
         <div className={styles.cardHeader}>
           <div className={styles.cardLeft}>
-            <span className={styles.cardName}>{staff.name}</span>
-            <span className={styles.roleBadge}>{roleLabel[staff.role]}</span>
-            {!showResignedInfo && (
-              <StatusBadge
-                label={staff.is_active ? '활성' : '비활성'}
-                variant={staff.is_active ? 'success' : 'neutral'}
-              />
-            )}
+            <span className={styles.cardName}>{s.user_name}</span>
+            <span className={styles.roleBadge}>{roleLabel[s.role] ?? s.role}</span>
           </div>
-          {!showResignedInfo && (
-            <button
-              className={styles.detailBtn}
-              onClick={() => {
-                setSelectedStaff(staff)
-                setDetailModalOpen(true)
-              }}
-            >
-              <MdSearch size={16} />
-            </button>
-          )}
+          <button className={styles.detailBtn} onClick={() => openDetail(s)}>
+            <MdSearch size={16} />
+          </button>
         </div>
         <div className={styles.cardBody}>
           <div className={styles.cardRow}>
             <span className={styles.cardLabel}>이메일</span>
-            <span className={styles.cardValue}>{staff.email}</span>
+            <span className={styles.cardValue}>{s.user_email}</span>
           </div>
           <div className={styles.cardRow}>
             <span className={styles.cardLabel}>입사일</span>
-            <span className={styles.cardValue}>
-              {formatDate(staff.joined_at)}
-            </span>
+            <span className={styles.cardValue}>{formatDate(s.joined_at)}</span>
           </div>
-          {showResignedInfo && staff.left_at && (
-            <div className={styles.cardRow}>
-              <span className={styles.cardLabel}>퇴사일</span>
-              <span className={`${styles.cardValue} ${styles.resignedDate}`}>
-                {formatDate(staff.left_at)}
-              </span>
-            </div>
-          )}
         </div>
       </div>
     ))
 
+  const renderPendingCards = () =>
+    pendingList.length === 0 ? (
+      <p className={styles.empty}>승인 대기 중인 스태프가 없습니다</p>
+    ) : (
+      pendingList.map((s) => (
+        <div key={s.id} className={styles.card}>
+          <div className={styles.cardHeader}>
+            <div className={styles.cardLeft}>
+              <span className={styles.cardName}>{s.user_name}</span>
+              <span className={styles.roleBadge}>{roleLabel[s.role] ?? s.role}</span>
+            </div>
+            <div className={styles.pendingBtns}>
+              <button className={styles.approveBtn} onClick={() => approveMut.mutate(s.id)}>
+                <MdCheck size={16} />
+              </button>
+              <button className={styles.rejectBtn} onClick={() => rejectMut.mutate(s.id)}>
+                <MdClose size={16} />
+              </button>
+            </div>
+          </div>
+          <div className={styles.cardBody}>
+            <div className={styles.cardRow}>
+              <span className={styles.cardLabel}>이메일</span>
+              <span className={styles.cardValue}>{s.user_email}</span>
+            </div>
+          </div>
+        </div>
+      ))
+    )
+
+  const renderLeftCards = () =>
+    leftList.length === 0 ? (
+      <p className={styles.empty}>퇴사자가 없습니다</p>
+    ) : (
+      leftList.map((s) => (
+        <div key={s.id} className={styles.card}>
+          <div className={styles.cardHeader}>
+            <div className={styles.cardLeft}>
+              <span className={styles.cardName}>{s.user_name}</span>
+              <span className={styles.roleBadge}>{roleLabel[s.role] ?? s.role}</span>
+              <StatusBadge
+                label={s.status === 'rejected' ? '거절' : '퇴사'}
+                variant="neutral"
+              />
+            </div>
+          </div>
+          <div className={styles.cardBody}>
+            <div className={styles.cardRow}>
+              <span className={styles.cardLabel}>이메일</span>
+              <span className={styles.cardValue}>{s.user_email}</span>
+            </div>
+            {s.left_at && (
+              <div className={styles.cardRow}>
+                <span className={styles.cardLabel}>퇴사일</span>
+                <span className={`${styles.cardValue} ${styles.resignedDate}`}>
+                  {formatDate(s.left_at)}
+                </span>
+              </div>
+            )}
+          </div>
+        </div>
+      ))
+    )
+
   if (isLoading) {
-    return <div className={styles.pageLoader}>
-      <Spinner />
-    </div>
+    return (
+      <div className={styles.pageLoader}>
+        <Spinner />
+      </div>
+    )
   }
 
   return (
@@ -253,23 +241,19 @@ export default function StaffPage() {
           <h1 className={styles.title}>스태프 관리</h1>
           <p className={styles.subtitle}>매장 스태프를 관리합니다</p>
         </div>
-        <button
-          className={styles.addBtn}
-          onClick={() => setInviteModalOpen(true)}
-        >
+        <button className={styles.addBtn} onClick={() => setInviteModalOpen(true)}>
           <MdAdd size={18} />
           초대 링크 생성
         </button>
       </div>
 
-      {/* 탭 */}
       <div className={styles.tabs}>
         <button
-          className={`${styles.tab} ${activeTab === 'staff' ? styles.tabActive : ''}`}
-          onClick={() => setActiveTab('staff')}
+          className={`${styles.tab} ${activeTab === 'active' ? styles.tabActive : ''}`}
+          onClick={() => setActiveTab('active')}
         >
           스태프 목록
-          <span className={styles.tabCount}>{activeStaff.length}</span>
+          <span className={styles.tabCount}>{activeList.length}</span>
         </button>
         <button
           className={`${styles.tab} ${activeTab === 'pending' ? styles.tabActive : ''}`}
@@ -281,83 +265,34 @@ export default function StaffPage() {
           )}
         </button>
         <button
-          className={`${styles.tab} ${activeTab === 'resigned' ? styles.tabActive : ''}`}
-          onClick={() => setActiveTab('resigned')}
+          className={`${styles.tab} ${activeTab === 'left' ? styles.tabActive : ''}`}
+          onClick={() => setActiveTab('left')}
         >
           퇴사자
-          {resignedStaff.length > 0 && (
-            <span className={styles.tabCount}>{resignedStaff.length}</span>
+          {leftList.length > 0 && (
+            <span className={styles.tabCount}>{leftList.length}</span>
           )}
         </button>
       </div>
 
-      {/* 스태프 목록 */}
-      {activeTab === 'staff' && (
+      {activeTab === 'active' && (
         <>
-          <DataGrid rowData={activeStaff} columnDefs={staffColDefs} pagination />
-          <div className={styles.cardList}>{renderStaffCards(activeStaff)}</div>
+          <DataGrid rowData={activeList} columnDefs={staffColDefs} pagination />
+          <div className={styles.cardList}>{renderActiveCards()}</div>
         </>
       )}
 
-      {/* 승인 대기 */}
       {activeTab === 'pending' && (
         <>
           <DataGrid rowData={pendingList} columnDefs={pendingColDefs} pagination />
-          <div className={styles.cardList}>
-            {pendingList.length === 0 ? (
-              <p className={styles.empty}>승인 대기 중인 스태프가 없습니다</p>
-            ) : (
-              pendingList.map((invite) => (
-                <div key={invite.invite_id} className={styles.card}>
-                  <div className={styles.cardHeader}>
-                    <div className={styles.cardLeft}>
-                      <span className={styles.cardName}>{invite.name}</span>
-                    </div>
-                    <div className={styles.pendingBtns}>
-                      <button
-                        className={styles.approveBtn}
-                        onClick={() => handleApprove(invite.invite_id)}
-                      >
-                        <MdCheck size={16} />
-                      </button>
-                      <button
-                        className={styles.rejectBtn}
-                        onClick={() => handleReject(invite.invite_id)}
-                      >
-                        <MdClose size={16} />
-                      </button>
-                    </div>
-                  </div>
-                  <div className={styles.cardBody}>
-                    <div className={styles.cardRow}>
-                      <span className={styles.cardLabel}>이메일</span>
-                      <span className={styles.cardValue}>{invite.email}</span>
-                    </div>
-                    <div className={styles.cardRow}>
-                      <span className={styles.cardLabel}>신청일</span>
-                      <span className={styles.cardValue}>
-                        {formatDate(invite.requested_at)}
-                      </span>
-                    </div>
-                  </div>
-                </div>
-              ))
-            )}
-          </div>
+          <div className={styles.cardList}>{renderPendingCards()}</div>
         </>
       )}
 
-      {/* 퇴사자 */}
-      {activeTab === 'resigned' && (
+      {activeTab === 'left' && (
         <>
-          <DataGrid rowData={resignedStaff} columnDefs={resignedColDefs} pagination />
-          <div className={styles.cardList}>
-            {resignedStaff.length === 0 ? (
-              <p className={styles.empty}>퇴사자가 없습니다</p>
-            ) : (
-              renderStaffCards(resignedStaff, true)
-            )}
-          </div>
+          <DataGrid rowData={leftList} columnDefs={leftColDefs} pagination />
+          <div className={styles.cardList}>{renderLeftCards()}</div>
         </>
       )}
 
@@ -365,18 +300,14 @@ export default function StaffPage() {
         isOpen={detailModalOpen}
         onClose={() => setDetailModalOpen(false)}
         staff={selectedStaff}
-        histories={
-          selectedStaff
-            ? (dummyStaffHistories[selectedStaff.user_id] ?? [])
-            : []
-        }
-        onSave={(data) => {
-          if (selectedStaff) {
-            updateMut.mutate({ id: selectedStaff.user_id, patch: data })
-          }
+        onSaveRole={(id, role) => {
+          updateRoleMut.mutate({ id, role })
           setDetailModalOpen(false)
         }}
-        onResign={handleResign}
+        onRemove={(id) => {
+          removeMut.mutate(id)
+          setDetailModalOpen(false)
+        }}
       />
 
       <StaffInviteModal

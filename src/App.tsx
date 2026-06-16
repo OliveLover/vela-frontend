@@ -55,9 +55,8 @@ function App() {
             userId: payload.sub,
             email: payload.email,
             name: payload.name,
-            role: payload['custom:role'],
-            brandId: payload['custom:brandId'],
-            shopId: payload['custom:shopId'],
+            role: payload['custom:role'] ?? 'USER',
+            shops: {},
           })
         }
         // isAuthenticated가 이미 true면 persist된 auth 그대로 사용

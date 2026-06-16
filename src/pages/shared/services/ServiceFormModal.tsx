@@ -72,23 +72,33 @@ export default function ServiceFormModal({
             <label className={styles.label}>가격 (원)</label>
             <input
               className={styles.input}
-              type="number"
+              type="text"
+              inputMode="numeric"
               placeholder="30000"
-              value={form.price}
-              onChange={(e) =>
-                setForm({ ...form, price: Number(e.target.value) })
-              }
+              value={String(form.price)}
+              onChange={(e) => {
+                const raw = e.target.value.replace(/\D/g, '')
+                setForm({ ...form, price: raw === '' ? 0 : parseInt(raw, 10) })
+              }}
             />
           </div>
           <div className={styles.field}>
             <label className={styles.label}>소요 시간 (분)</label>
             <input
               className={styles.input}
-              type="number"
+              type="text"
+              inputMode="numeric"
               placeholder="60"
-              value={form.duration_minutes}
-              onChange={(e) =>
-                setForm({ ...form, duration_minutes: Number(e.target.value) })
+              value={String(form.duration_minutes)}
+              onChange={(e) => {
+                const raw = e.target.value.replace(/\D/g, '')
+                setForm({ ...form, duration_minutes: raw === '' ? 0 : parseInt(raw, 10) })
+              }}
+              onBlur={() =>
+                setForm((f) => ({
+                  ...f,
+                  duration_minutes: Math.round(f.duration_minutes / 10) * 10 || 10,
+                }))
               }
             />
           </div>

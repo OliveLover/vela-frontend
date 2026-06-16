@@ -4,6 +4,7 @@ import Modal from '../../../components/ui/modal/Modal.tsx'
 import Spinner from '../../../components/ui/loader/Spinner.tsx'
 import { useCustomerHistories } from '../../../features/customers/api/useCustomerHistory.ts'
 import { useCustomerPayments, useSettlePayment } from '../../../features/customers/api/useCustomerPayments.ts'
+import { useAuthStore } from '../../../store/authStore.ts'
 import type {
   Customer,
   CustomerInput,
@@ -153,7 +154,8 @@ export default function CustomerFormModal({
   const { data: paymentHistories = [], isLoading: paymentsLoading } = useCustomerPayments(
     customer?.customer_id
   )
-  const settleMut = useSettlePayment(customer?.customer_id, customer?.shop_id)
+  const { user } = useAuthStore()
+  const settleMut = useSettlePayment(customer?.customer_id, user?.userId)
 
   const historiesByDate = histories.reduce<Record<string, typeof histories>>(
     (acc, h) => {

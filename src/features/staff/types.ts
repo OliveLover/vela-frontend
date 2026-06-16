@@ -1,20 +1,35 @@
+import type { ShopPermissions } from '../../types/auth.ts'
+
+export type ShopRole = 'OWNER' | 'MANAGER' | 'STAFF'
+export type MemberStatus = 'pending' | 'active' | 'rejected' | 'left'
+
 export interface StaffMember {
+  id: string
   user_id: string
-  shop_id?: string
-  name: string
-  email: string
-  role: 'MANAGER' | 'STAFF'
-  is_active: boolean
-  left_at?: string
+  shop_id: string
+  user_name: string
+  user_email: string
+  user_phone: string
+  role: ShopRole
+  status: MemberStatus
+  permissions: ShopPermissions
   joined_at: string
+  left_at?: string
 }
 
-export interface PendingInvite {
-  invite_id: string
-  shop_id?: string
-  name: string
-  email: string
-  requested_at: string
+export interface InviteInfo {
+  id: string
+  token: string
+  shop_id: string
+  shop_name: string
+  role: ShopRole
+  status: string
+  expires_at: string
+  invite_url?: string
+}
+
+export interface CreateInviteRequest {
+  role: 'MANAGER' | 'STAFF'
 }
 
 export interface StaffHistory {

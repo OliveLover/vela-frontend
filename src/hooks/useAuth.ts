@@ -21,8 +21,8 @@ export const useAuth = () => {
             userId: payload.sub,
             email: payload.email,
             name: payload.name,
-            role: payload['custom:role'],
-            shopId: payload['custom:shopId'],
+            role: payload['custom:role'] ?? 'USER',
+            shops: {},
             picture: payload.picture,
           })
           resolve()

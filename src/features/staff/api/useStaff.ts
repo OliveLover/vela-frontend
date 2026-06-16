@@ -1,61 +1,76 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { qk } from '../../../api/queryKeys.ts'
-import type { StaffMember } from '../types.ts'
+import { toast } from '../../../store/toastStore.ts'
+import type { CreateInviteRequest } from '../types.ts'
 import {
-  approveInvite,
-  getPendingInvites,
+  approveStaff,
+  createInvite,
   getStaff,
-  rejectInvite,
-  resignStaff,
-  updateStaff,
+  rejectStaff,
+  removeStaff,
+  updateStaffRole,
 } from './staff.api.ts'
 
-export function useStaff(shopId: string) {
+export function useStaff(userId: string) {
   return useQuery({
-    queryKey: qk.staff.all(shopId),
-    queryFn: () => getStaff(shopId),
-    enabled: !!shopId,
+    queryKey: qk.staff.all(userId),
+    queryFn: getStaff,
+    enabled: !!userId,
   })
 }
 
-export function usePendingInvites(shopId: string) {
-  return useQuery({
-    queryKey: [...qk.staff.all(shopId), 'pending'],
-    queryFn: () => getPendingInvites(shopId),
-    enabled: !!shopId,
+export function useCreateInvite() {
+  return useMutation({
+    mutationFn: (req: CreateInviteRequest) => createInvite(req),
+    onError: () => toast.error('초대 링크 생성에 실패했어요'),
   })
 }
 
-export function useUpdateStaff(shopId: string) {
+export function useApproveStaff(userId: string) {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: ({ id, patch }: { id: string; patch: Partial<StaffMember> }) =>
-      updateStaff(id, patch),
-    onSuccess: () => qc.invalidateQueries({ queryKey: qk.staff.all(shopId) }),
+    mutationFn: (memberId: string) => approveStaff(memberId),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: qk.staff.all(userId) })
+      toast.success('승인됐어요')
+    },
+    onError: () => toast.error('승인에 실패했어요'),
   })
 }
 
-export function useResignStaff(shopId: string) {
+export function useRejectStaff(userId: string) {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: (id: string) => resignStaff(id),
-    onSuccess: () => qc.invalidateQueries({ queryKey: qk.staff.all(shopId) }),
+    mutationFn: (memberId: string) => rejectStaff(memberId),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: qk.staff.all(userId) })
+      toast.success('거절됐어요')
+    },
+    onError: () => toast.error('거절에 실패했어요'),
   })
 }
 
-export function useApproveInvite(shopId: string) {
+export function useUpdateStaffRole(userId: string) {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: (inviteId: string) => approveInvite(inviteId),
-    // 승인하면 스태프 목록 + 대기 목록 둘 다 바뀜
-    onSuccess: () => qc.invalidateQueries({ queryKey: qk.staff.all(shopId) }),
+    mutationFn: ({ id, role }: { id: string; role: string }) =>
+      updateStaffRole(id, role),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: qk.staff.all(userId) })
+      toast.success('역할이 변경됐어요')
+    },
+    onError: () => toast.error('역할 변경에 실패했어요'),
   })
 }
 
-export function useRejectInvite(shopId: string) {
+export function useRemoveStaff(userId: string) {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: (inviteId: string) => rejectInvite(inviteId),
-    onSuccess: () => qc.invalidateQueries({ queryKey: qk.staff.all(shopId) }),
+    mutationFn: (memberId: string) => removeStaff(memberId),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: qk.staff.all(userId) })
+      toast.success('퇴사 처리됐어요')
+    },
+    onError: () => toast.error('퇴사 처리에 실패했어요'),
   })
 }

@@ -60,14 +60,10 @@ let mockCustomers: Customer[] = [
 
 const delay = (ms = 300) => new Promise((r) => setTimeout(r, ms))
 
-export async function getCustomers(
-  shopId: string,
-  search?: string,
-  isBlacklisted?: boolean
-): Promise<Customer[]> {
+export async function getCustomers(search?: string, isBlacklisted?: boolean): Promise<Customer[]> {
   if (USE_MOCK) {
     await delay()
-    let result = mockCustomers.filter((c) => c.shop_id === shopId)
+    let result = [...mockCustomers]
     if (search) {
       const q = search.toLowerCase()
       result = result.filter(

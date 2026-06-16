@@ -15,6 +15,8 @@ import VelaConstellation from './VelaConstellation.tsx'
 
 type Phase = 'email' | 'code' | 'password'
 
+import type { ShopMembership } from '../../types/auth.ts'
+
 interface UserResponse {
   id: string
   email: string
@@ -22,6 +24,7 @@ interface UserResponse {
   role: string
   is_new: boolean
   needs_onboarding: boolean
+  shops: Record<string, ShopMembership>
 }
 
 function validatePassword(pw: string): string {
@@ -75,14 +78,17 @@ export default function SignupPage() {
       return
     }
 
+    const shops = user.shops ?? {}
     setAuth({
       userId: user.id,
       email: user.email,
       name: user.name,
       role: user.role as Role,
+      shops,
     })
+    const activeShop = Object.values(shops).find((s) => s.status === 'active')
     navigate(
-      user.role === 'OWNER' ? '/owner/dashboard' : '/shop/dashboard',
+      activeShop?.role === 'OWNER' ? '/owner/dashboard' : '/shop/dashboard',
       { replace: true },
     )
   }

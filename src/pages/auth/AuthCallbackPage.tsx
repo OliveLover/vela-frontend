@@ -4,11 +4,13 @@ import { useNavigate } from 'react-router-dom'
 import apiClient from '../../api/client.ts'
 import { setTokens } from '../../lib/auth.ts'
 import { useAuthStore } from '../../store/authStore.ts'
-import type { Role } from '../../types/auth.ts'
+import type { Role, ShopMembership } from '../../types/auth.ts'
 
 const COGNITO_DOMAIN = import.meta.env.VITE_COGNITO_DOMAIN
 const CLIENT_ID = import.meta.env.VITE_COGNITO_CLIENT_ID
 const REDIRECT_URI = import.meta.env.VITE_COGNITO_REDIRECT_URI
+
+const INVITE_TOKEN_KEY = 'vela_invite_token'
 
 interface SocialUser {
   id: string
@@ -18,13 +20,26 @@ interface SocialUser {
   provider: string
   is_new: boolean
   needs_onboarding: boolean
+  shops: Record<string, ShopMembership>
+}
+
+function getRedirectPath(user: SocialUser): string {
+  if (user.role === 'SUPER_ADMIN' || user.role === 'ADMIN') {
+    return '/admin/dashboard'
+  }
+
+  const activeShop = Object.values(user.shops ?? {}).find((s) => s.status === 'active')
+  if (!activeShop) return '/signup/profile'
+
+  if (activeShop.role === 'OWNER') return '/owner/dashboard'
+  return '/shop/dashboard'
 }
 
 export default function AuthCallbackPage() {
   const navigate = useNavigate()
   const { setAuth } = useAuthStore()
   const [error, setError] = useState('')
-  const ranRef = useRef(false) // StrictMode 중복 실행 방지
+  const ranRef = useRef(false)
 
   useEffect(() => {
     if (ranRef.current) return
@@ -36,7 +51,6 @@ export default function AuthCallbackPage() {
     const stateFromUrl = params.get('state')
     const savedState = sessionStorage.getItem('oauth_state')
 
-    // CSRF 검증: state 일치 확인
     if (!stateFromUrl || stateFromUrl !== savedState) {
       setError('인증 정보가 일치하지 않습니다. (CSRF 의심)')
       return
@@ -65,14 +79,11 @@ export default function AuthCallbackPage() {
           }),
         })
 
-        if (!res.ok) {
-          throw new Error(`토큰 교환 실패 (${res.status})`)
-        }
+        if (!res.ok) throw new Error(`토큰 교환 실패 (${res.status})`)
 
         const data = await res.json()
         setTokens(data.id_token)
 
-        // 백엔드가 idToken으로 유저 조회/생성, refreshToken은 백엔드가 HttpOnly 쿠키로 저장
         const result = await apiClient.post('/auth/register', {
           refresh_token: data.refresh_token,
         })
@@ -80,6 +91,24 @@ export default function AuthCallbackPage() {
         const user = (raw?.data ?? raw) as SocialUser | undefined
         if (!user || typeof user.is_new !== 'boolean') {
           throw new Error(`서버 응답 오류: ${JSON.stringify(raw)}`)
+        }
+
+        // 초대 토큰이 있으면 수락 처리
+        const inviteToken = localStorage.getItem(INVITE_TOKEN_KEY)
+        if (inviteToken) {
+          try {
+            const inviteResult = await apiClient.post(`/invitations/${inviteToken}/accept`)
+            const inviteData = inviteResult.data?.data
+            localStorage.removeItem(INVITE_TOKEN_KEY)
+
+            // 초대 수락 후 갱신된 shops 정보로 authStore 업데이트
+            if (inviteData?.shops) {
+              user.shops = inviteData.shops
+            }
+          } catch (inviteErr) {
+            console.error('초대 수락 실패:', inviteErr)
+            localStorage.removeItem(INVITE_TOKEN_KEY)
+          }
         }
 
         if (user.is_new || user.needs_onboarding) {
@@ -90,19 +119,15 @@ export default function AuthCallbackPage() {
           return
         }
 
-        // 기존 유저 → 로그인 완료
         setAuth({
           userId: user.id,
           email: user.email,
           name: user.name,
           role: user.role,
+          shops: user.shops ?? {},
         })
 
-        if (user.role === 'SUPER_ADMIN')
-          navigate('/admin/dashboard', { replace: true })
-        else if (user.role === 'OWNER')
-          navigate('/owner/dashboard', { replace: true })
-        else navigate('/shop/dashboard', { replace: true })
+        navigate(getRedirectPath(user), { replace: true })
       } catch (err) {
         setError(
           err instanceof Error

@@ -170,9 +170,31 @@
   color: var(--color-text-primary);
 }
 
+.contentFading {
+  opacity: 0.5;
+  transition: opacity 0.2s;
+}
+
+.desktopPagination {}
+
+.mobilePaginationBar {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 8px 16px;
+  padding-bottom: calc(8px + env(safe-area-inset-bottom));
+  background: var(--color-bg);
+  border-top: 0.5px solid var(--color-border);
+  z-index: 50;
+}
+
 .fab {
   position: fixed;
-  bottom: 24px;
+  bottom: 72px;
   right: 24px;
   width: 52px;
   height: 52px;
@@ -195,6 +217,146 @@
   transform: scale(1.05);
 }
 
+/* ─── 모바일 인라인 필터 ──────────────────────── */
+.mobileFilter {
+  display: none;
+  flex-direction: column;
+  align-items: center;
+}
+
+.mobileFilterPanel {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 16px;
+  height: 50px;
+  background: var(--color-bg);
+  border: 0.5px solid var(--color-border);
+  border-radius: 16px;
+  transition: border-radius 0.18s ease;
+}
+
+.mobileFilterPanelOpen {
+  border-radius: 16px 16px 0 0;
+}
+
+.mobileFilterPanelActive {
+  border-color: var(--color-primary);
+  background: var(--color-primary-light);
+}
+
+.mobileFilterIcon {
+  color: var(--color-text-secondary);
+  flex-shrink: 0;
+}
+
+.mobileFilterInput {
+  flex: 1;
+  border: none;
+  background: transparent;
+  font-size: 14px;
+  color: var(--color-text-primary);
+  outline: none;
+}
+
+.mobileResetBtn {
+  background: none;
+  border: none;
+  padding: 4px;
+  cursor: pointer;
+  color: var(--color-text-secondary);
+  display: flex;
+  align-items: center;
+}
+
+.mobileFilterDivider {
+  width: 1px;
+  height: 18px;
+  background: var(--color-border);
+  flex-shrink: 0;
+}
+
+.mobileExpandToggle {
+  background: none;
+  border: none;
+  padding: 4px;
+  cursor: pointer;
+  color: var(--color-text-secondary);
+  display: flex;
+  align-items: center;
+}
+
+.mobileExpandToggleActive {
+  color: var(--color-primary);
+}
+
+.mobileExpandIcon {
+  transition: transform 0.18s ease;
+}
+
+.mobileExpandIconOpen {
+  transform: rotate(180deg);
+}
+
+.mobileExpandSection {
+  width: 100%;
+  max-height: 0;
+  overflow: hidden;
+  transition: max-height 0.2s ease;
+}
+
+.mobileExpandSectionOpen {
+  max-height: 200px;
+}
+
+.mobileExpandInner {
+  padding: 12px 16px;
+  background: var(--color-bg);
+  border: 0.5px solid var(--color-border);
+  border-top: none;
+  border-radius: 0 0 16px 16px;
+}
+
+.mobileExpandRow {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.mobileExpandLabel {
+  font-size: 13px;
+  color: var(--color-text-secondary);
+  min-width: 32px;
+}
+
+.mobileStatusChips {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.mobileStatusChip {
+  padding: 4px 12px;
+  border-radius: 20px;
+  border: 1px solid var(--color-border);
+  background: var(--color-bg);
+  font-size: 13px;
+  color: var(--color-text-secondary);
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s, color 0.15s;
+}
+
+.mobileStatusChipActive {
+  background: var(--color-primary-light);
+  border-color: var(--color-primary);
+  color: var(--color-primary);
+  font-weight: 600;
+}
+
+/* ─── 반응형 ──────────────────────────────────── */
 @media (max-width: 1279px) {
   .cardList {
     display: flex;
@@ -207,5 +369,11 @@
   }
   .addBtn {
     display: none;
+  }
+  .mobileFilter {
+    display: flex;
+    position: sticky;
+    top: 16px;
+    z-index: 10;
   }
 }

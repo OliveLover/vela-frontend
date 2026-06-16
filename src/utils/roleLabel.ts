@@ -1,8 +1,8 @@
-import type { Role } from '../types/auth.ts'
-
-export const roleLabel: Record<Role, string> = {
+export const roleLabel: Record<string, string> = {
   SUPER_ADMIN: '운영자',
-  OWNER: '관리자',
+  ADMIN: '관리자',
+  USER: '회원',
+  OWNER: '매장관리자',
   MANAGER: '매니저',
   STAFF: '스태프',
 }

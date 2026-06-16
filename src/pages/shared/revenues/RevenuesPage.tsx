@@ -13,7 +13,7 @@ import {
 import DataGrid from '../../../components/grid/DataGrid.tsx'
 import { useRevenues } from '../../../features/revenues/api/useRevenues.ts'
 import type { Revenue } from '../../../features/revenues/types.ts'
-import { useAuthStore } from '../../../store/authStore.ts'
+import { getActiveShop, useAuthStore } from '../../../store/authStore.ts'
 import { getPageState, savePageState } from '../../../store/pageStateStore.ts'
 import Spinner from '../../../components/ui/loader/Spinner.tsx'
 import styles from './RevenuesPage.module.css'
@@ -61,7 +61,7 @@ export default function RevenuesPage() {
   const saved = fromPin ? getPageState<RevenuesPageState>(location.pathname) : undefined
 
   const { user } = useAuthStore()
-  const shopId = user?.shopId ?? 'shop-1'
+  const shopId = (user ? getActiveShop(user)?.shop_id : undefined) ?? ''
   const { start, end } = getThisMonthRange()
   const [dateFrom, setDateFrom] = useState(saved?.dateFrom ?? start)
   const [dateTo, setDateTo] = useState(saved?.dateTo ?? end)

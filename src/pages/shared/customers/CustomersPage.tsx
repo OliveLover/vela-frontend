@@ -43,7 +43,7 @@ const BLACKLIST_OPTIONS = [
 
 export default function CustomersPage() {
   const { user } = useAuthStore()
-  const shopId = user?.shopId ?? 'shop-1'
+  const userId = user?.userId ?? ''
   const isMobile = useIsMobile(1279)
   const isTrulyMobile = useIsMobile(767)
   const { sidebarOpen } = useUIStore()
@@ -57,10 +57,10 @@ export default function CustomersPage() {
   const mobileFilterRef = useRef<HTMLDivElement>(null)
   const mobileDebounceRef = useRef<ReturnType<typeof setTimeout> | null>(null)
 
-  const { data: customers = [], isLoading, isFetching } = useCustomers(shopId, search, isBlacklisted)
-  const createMut = useCreateCustomer(shopId)
-  const updateMut = useUpdateCustomer(shopId)
-  const deleteMut = useDeleteCustomer(shopId)
+  const { data: customers = [], isLoading, isFetching } = useCustomers(userId, search, isBlacklisted)
+  const createMut = useCreateCustomer(userId)
+  const updateMut = useUpdateCustomer(userId)
+  const deleteMut = useDeleteCustomer(userId)
 
   const [selectedIds, setSelectedIds] = useState<string[]>([])
   const [formModalOpen, setFormModalOpen] = useState(false)
@@ -224,7 +224,7 @@ export default function CustomersPage() {
     if (editingCustomer) {
       updateMut.mutate({ id: editingCustomer.customer_id, patch: data })
     } else {
-      createMut.mutate({ ...data, shop_id: shopId })
+      createMut.mutate(data)
     }
     setFormModalOpen(false)
   }

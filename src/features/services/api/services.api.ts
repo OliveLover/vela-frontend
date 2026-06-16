@@ -1,7 +1,13 @@
 import apiClient from '../../../api/client.ts'
 import type { Service, ServiceInput } from '../types.ts'
 
-const USE_MOCK = true
+interface ApiResponse<T> {
+  success: boolean
+  data: T
+  error: null | { code: string; message: string }
+}
+
+const USE_MOCK = false
 
 let mockServices: Service[] = [
   {
@@ -49,10 +55,8 @@ export async function getServices(shopId: string): Promise<Service[]> {
     await delay()
     return mockServices.filter((s) => s.shop_id === shopId)
   }
-  const { data } = await apiClient.get<Service[]>('/services', {
-    params: { shop_id: shopId },
-  })
-  return data
+  const { data } = await apiClient.get<ApiResponse<Service[]>>('/shop/services')
+  return data.data
 }
 
 export async function createService(input: ServiceInput): Promise<Service> {
@@ -66,8 +70,11 @@ export async function createService(input: ServiceInput): Promise<Service> {
     mockServices = [...mockServices, created]
     return created
   }
-  const { data } = await apiClient.post<Service>('/services', input)
-  return data
+  const { name, price, duration_minutes, is_active } = input
+  const { data } = await apiClient.post<ApiResponse<Service>>('/shop/services', {
+    name, price, duration_minutes, is_active,
+  })
+  return data.data
 }
 
 export async function updateService(
@@ -81,8 +88,8 @@ export async function updateService(
     )
     return mockServices.find((s) => s.service_id === id)!
   }
-  const { data } = await apiClient.patch<Service>(`/services/${id}`, patch)
-  return data
+  const { data } = await apiClient.patch<ApiResponse<Service>>(`/shop/services/${id}`, patch)
+  return data.data
 }
 
 export async function deleteService(id: string): Promise<void> {
@@ -91,5 +98,5 @@ export async function deleteService(id: string): Promise<void> {
     mockServices = mockServices.filter((s) => s.service_id !== id)
     return
   }
-  await apiClient.delete(`/services/${id}`)
+  await apiClient.delete(`/shop/services/${id}`)
 }

@@ -1,8 +1,12 @@
 import type { ColDef } from 'ag-grid-community'
-import { useState } from 'react'
-import { MdAdd, MdDelete, MdSearch } from 'react-icons/md'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { MdAdd, MdClose, MdDelete, MdKeyboardArrowDown, MdSearch } from 'react-icons/md'
+import AdminPageHeader from '../../../components/admin/AdminPageHeader.tsx'
+import FilterPanel from '../../../components/admin/FilterPanel.tsx'
 import DataGrid from '../../../components/grid/DataGrid.tsx'
 import StatusBadge from '../../../components/ui/badge/StatusBadge.tsx'
+import Spinner from '../../../components/ui/loader/Spinner.tsx'
+import Pagination from '../../../components/ui/pagination/Pagination.tsx'
 import {
   useCreateService,
   useDeleteService,
@@ -10,25 +14,116 @@ import {
   useUpdateService,
 } from '../../../features/services/api/useServices.ts'
 import type { Service, ServiceInput } from '../../../features/services/types.ts'
+import { useIsMobile } from '../../../hooks/useIsMobile.ts'
 import { useAuthStore } from '../../../store/authStore.ts'
+import { useUIStore } from '../../../store/uiStore.ts'
 import { formatDuration, formatPrice } from '../../../utils/format.ts'
 import ServiceDeleteModal from './ServiceDeleteModal.tsx'
 import ServiceFormModal from './ServiceFormModal.tsx'
-import Spinner from '../../../components/ui/loader/Spinner.tsx'
 import styles from './ServicesPage.module.css'
+
+const PAGE_SIZE = 16
+
+const STATUS_OPTIONS = [
+  { label: '전체', value: undefined },
+  { label: '활성', value: true },
+  { label: '비활성', value: false },
+] as const
 
 export default function ServicesPage() {
   const { user } = useAuthStore()
-  const shopId = user?.shopId ?? 'shop-1'
-  const { data: services = [], isLoading } = useServices(shopId)
-  const createMut = useCreateService(shopId)
-  const updateMut = useUpdateService(shopId)
-  const deleteMut = useDeleteService(shopId)
+  const userId = user?.userId ?? ''
+  const isMobile = useIsMobile(1279)
+  const isTrulyMobile = useIsMobile(767)
+  const { sidebarOpen } = useUIStore()
+
+  const [page, setPage] = useState(0)
+  const [search, setSearch] = useState<string | undefined>()
+  const [isActive, setIsActive] = useState<boolean | undefined>()
+  const [filterModalOpen, setFilterModalOpen] = useState(false)
+  const [mobileSearchInput, setMobileSearchInput] = useState('')
+  const [mobileExpanded, setMobileExpanded] = useState(false)
+  const mobileFilterRef = useRef<HTMLDivElement>(null)
+  const mobileDebounceRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+
+  const { data: services = [], isLoading, isFetching } = useServices(userId)
+  const createMut = useCreateService(userId)
+  const updateMut = useUpdateService(userId)
+  const deleteMut = useDeleteService(userId)
+
   const [selectedIds, setSelectedIds] = useState<string[]>([])
   const [formModalOpen, setFormModalOpen] = useState(false)
   const [deleteModalOpen, setDeleteModalOpen] = useState(false)
   const [editingService, setEditingService] = useState<Service | null>(null)
   const [deletingService, setDeletingService] = useState<Service | null>(null)
+
+  useEffect(() => {
+    if (!mobileExpanded) return
+    const handler = (e: MouseEvent) => {
+      if (!mobileFilterRef.current?.contains(e.target as Node))
+        setMobileExpanded(false)
+    }
+    document.addEventListener('mousedown', handler)
+    return () => document.removeEventListener('mousedown', handler)
+  }, [mobileExpanded])
+
+  useEffect(() => {
+    setMobileSearchInput(search ?? '')
+  }, [search])
+
+  useEffect(() => {
+    const handler = (e: KeyboardEvent) => {
+      const tag = (e.target as HTMLElement).tagName
+      const isTyping =
+        tag === 'INPUT' || tag === 'TEXTAREA' || (e.target as HTMLElement).isContentEditable
+      if ((e.ctrlKey || e.metaKey) && e.key === 'f') {
+        e.preventDefault()
+        if (!isMobile) setFilterModalOpen(true)
+        return
+      }
+      if (e.key === 'Backspace' && !filterModalOpen && !formModalOpen && !deleteModalOpen && !isTyping) {
+        resetFilter()
+      }
+    }
+    window.addEventListener('keydown', handler)
+    return () => window.removeEventListener('keydown', handler)
+  }, [filterModalOpen, formModalOpen, deleteModalOpen, isMobile])
+
+  const handleMobileSearchChange = (value: string) => {
+    setMobileSearchInput(value)
+    if (mobileDebounceRef.current) clearTimeout(mobileDebounceRef.current)
+    mobileDebounceRef.current = setTimeout(() => {
+      setSearch(value.trim() || undefined)
+      setPage(0)
+    }, 300)
+  }
+
+  const resetFilter = () => {
+    setSearch(undefined)
+    setIsActive(undefined)
+    setMobileSearchInput('')
+    setPage(0)
+  }
+
+  const hasFilter = search !== undefined || isActive !== undefined
+
+  const filtered = useMemo(() => {
+    let result = services
+    if (search) {
+      const q = search.toLowerCase()
+      result = result.filter((s) => s.name.toLowerCase().includes(q))
+    }
+    if (isActive !== undefined) {
+      result = result.filter((s) => s.is_active === isActive)
+    }
+    return result
+  }, [services, search, isActive])
+
+  const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE))
+  const pageServices = useMemo(
+    () => filtered.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE),
+    [filtered, page]
+  )
 
   const colDefs: ColDef<Service>[] = [
     { field: 'name', headerName: '서비스명', flex: 2 },
@@ -92,7 +187,7 @@ export default function ServicesPage() {
     if (editingService) {
       updateMut.mutate({ id: editingService.service_id, patch: data })
     } else {
-      createMut.mutate({ ...data, shop_id: shopId })
+      createMut.mutate(data)
     }
     setFormModalOpen(false)
   }
@@ -107,45 +202,120 @@ export default function ServicesPage() {
     setDeleteModalOpen(false)
   }
 
-  if (isLoading) {
-    return <div className={styles.pageLoader}>
-      <Spinner />
-    </div>
+  if (isLoading && !services.length) {
+    return <div className={styles.pageLoader}><Spinner /></div>
   }
 
   return (
     <div className={styles.page}>
-      <div className={styles.pageHeader}>
-        <div>
-          <h1 className={styles.title}>서비스 관리</h1>
-          <p className={styles.subtitle}>제공하는 시술 메뉴를 관리합니다</p>
-        </div>
-        <div className={styles.actions}>
-          {selectedIds.length > 0 && (
-            <button className={styles.deleteBtn} onClick={handleBatchDelete}>
-              <MdDelete size={16} />
-              {selectedIds.length}개 삭제
-            </button>
-          )}
-          <button className={styles.addBtn} onClick={handleAdd}>
-            <MdAdd size={18} />
-            서비스 추가
+      <AdminPageHeader
+        title="서비스 관리"
+        subtitle={`총 ${filtered.length}개의 서비스가 등록되어 있습니다`}
+        hasFilter={hasFilter}
+        onFilterOpen={() => setFilterModalOpen(true)}
+        onFilterReset={resetFilter}
+      >
+        {selectedIds.length > 0 && (
+          <button className={styles.deleteBtn} onClick={handleBatchDelete}>
+            <MdDelete size={16} />
+            {selectedIds.length}개 삭제
           </button>
+        )}
+        <button className={styles.addBtn} onClick={handleAdd}>
+          <MdAdd size={18} />
+          서비스 추가
+        </button>
+      </AdminPageHeader>
+
+      {/* 모바일: 인라인 필터 */}
+      {isMobile && (
+        <div ref={mobileFilterRef} className={styles.mobileFilter}>
+          <div
+            className={`${styles.mobileFilterPanel} ${mobileExpanded ? styles.mobileFilterPanelOpen : ''} ${hasFilter ? styles.mobileFilterPanelActive : ''}`}
+          >
+            <MdSearch size={18} className={styles.mobileFilterIcon} />
+            <input
+              className={styles.mobileFilterInput}
+              placeholder="서비스명으로 검색..."
+              value={mobileSearchInput}
+              onChange={(e) => handleMobileSearchChange(e.target.value)}
+            />
+            {hasFilter && (
+              <button className={styles.mobileResetBtn} onClick={resetFilter}>
+                <MdClose size={14} />
+              </button>
+            )}
+            <span className={styles.mobileFilterDivider} />
+            <button
+              className={`${styles.mobileExpandToggle} ${isActive !== undefined ? styles.mobileExpandToggleActive : ''}`}
+              onClick={() => setMobileExpanded((v) => !v)}
+            >
+              <MdKeyboardArrowDown
+                size={20}
+                className={`${styles.mobileExpandIcon} ${mobileExpanded ? styles.mobileExpandIconOpen : ''}`}
+              />
+            </button>
+          </div>
+
+          <div className={`${styles.mobileExpandSection} ${mobileExpanded ? styles.mobileExpandSectionOpen : ''}`}>
+            <div className={styles.mobileExpandInner}>
+              <div className={styles.mobileExpandRow}>
+                <span className={styles.mobileExpandLabel}>상태</span>
+                <div className={styles.mobileStatusChips}>
+                  {STATUS_OPTIONS.map((opt) => (
+                    <button
+                      key={String(opt.value)}
+                      className={`${styles.mobileStatusChip} ${isActive === opt.value ? styles.mobileStatusChipActive : ''}`}
+                      onClick={() => { setIsActive(opt.value); setPage(0) }}
+                    >
+                      {opt.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+          </div>
         </div>
-      </div>
+      )}
 
       {/* PC: AG Grid */}
       <DataGrid
-        rowData={services}
+        rowData={pageServices}
         columnDefs={colDefs}
         selectable
-        pagination
+        fixedRows={PAGE_SIZE}
+        isFetching={isFetching}
         onRowSelected={(rows) => setSelectedIds(rows.map((r) => r.service_id))}
       />
 
+      {/* 데스크탑 페이지네이션 */}
+      <div className={styles.desktopPagination}>
+        <Pagination
+          page={page}
+          totalPages={totalPages}
+          total={filtered.length}
+          onChange={setPage}
+        />
+      </div>
+
+      {/* 모바일 하단 고정 페이지네이션 바 */}
+      {isMobile && (
+        <div
+          className={styles.mobilePaginationBar}
+          style={isTrulyMobile ? {} : { left: sidebarOpen ? '270px' : '64px' }}
+        >
+          <Pagination
+            page={page}
+            totalPages={totalPages}
+            total={filtered.length}
+            onChange={setPage}
+          />
+        </div>
+      )}
+
       {/* 모바일: 카드 */}
-      <div className={styles.cardList}>
-        {services.map((service) => (
+      <div className={`${styles.cardList}${isFetching ? ` ${styles.contentFading}` : ''}`}>
+        {pageServices.map((service) => (
           <div key={service.service_id} className={styles.card}>
             <div className={styles.cardHeader}>
               <div className={styles.cardLeft}>
@@ -176,15 +346,11 @@ export default function ServicesPage() {
             <div className={styles.cardBody}>
               <div className={styles.cardRow}>
                 <span className={styles.cardLabel}>가격</span>
-                <span className={styles.cardValue}>
-                  {formatPrice(service.price)}
-                </span>
+                <span className={styles.cardValue}>{formatPrice(service.price)}</span>
               </div>
               <div className={styles.cardRow}>
                 <span className={styles.cardLabel}>소요 시간</span>
-                <span className={styles.cardValue}>
-                  {formatDuration(service.duration_minutes)}
-                </span>
+                <span className={styles.cardValue}>{formatDuration(service.duration_minutes)}</span>
               </div>
             </div>
           </div>
@@ -194,6 +360,22 @@ export default function ServicesPage() {
           <MdAdd size={24} />
         </button>
       </div>
+
+      {!isMobile && (
+        <FilterPanel
+          isOpen={filterModalOpen}
+          onClose={() => setFilterModalOpen(false)}
+          searchPlaceholder="서비스명으로 검색..."
+          searchValue={search}
+          onSearchChange={(v) => { setSearch(v); setPage(0) }}
+          bubbles={[{
+            label: '상태',
+            value: isActive,
+            options: STATUS_OPTIONS.map(o => ({ ...o, value: o.value })),
+            onChange: (v) => { setIsActive(v as boolean | undefined); setPage(0) },
+          }]}
+        />
+      )}
 
       <ServiceFormModal
         isOpen={formModalOpen}

@@ -12,12 +12,15 @@ import { useAuthStore } from '../../store/authStore.ts'
 import type { Role } from '../../types/auth.ts'
 import styles from './LoginPage.module.css'
 
+import type { ShopMembership } from '../../types/auth.ts'
+
 interface UserResponse {
   id: string
   email: string
   name: string
   role: string
   needs_onboarding: boolean
+  shops: Record<string, ShopMembership>
 }
 
 type Step = 'login' | 'forgot-email' | 'forgot-code'
@@ -93,15 +96,18 @@ function LoginPage() {
         return
       }
 
+      const shops = user.shops ?? {}
       setAuth({
         userId: user.id,
         email: user.email,
         name: user.name,
         role: user.role as Role,
+        shops,
       })
 
-      if (user.role === 'SUPER_ADMIN') navigate('/admin/dashboard')
-      else if (user.role === 'OWNER') navigate('/owner/dashboard')
+      const activeShop = Object.values(shops).find((s) => s.status === 'active')
+      if (user.role === 'SUPER_ADMIN' || user.role === 'ADMIN') navigate('/admin/dashboard')
+      else if (activeShop?.role === 'OWNER') navigate('/owner/dashboard')
       else navigate('/shop/dashboard')
     } catch (err: unknown) {
       if (err instanceof Error && err.message === 'NEW_PASSWORD_REQUIRED') {

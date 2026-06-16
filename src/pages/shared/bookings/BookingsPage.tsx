@@ -24,7 +24,7 @@ import type {
   Booking,
   BookingStatus,
 } from '../../../features/bookings/types.ts'
-import { useAuthStore } from '../../../store/authStore.ts'
+import { getActiveShop, useAuthStore } from '../../../store/authStore.ts'
 import { getPageState, savePageState } from '../../../store/pageStateStore.ts'
 import BookingFormModal from './BookingFormModal.tsx'
 import Spinner from '../../../components/ui/loader/Spinner.tsx'
@@ -155,7 +155,7 @@ export default function BookingsPage() {
   const saved = fromPin ? getPageState<BookingsPageState>(location.pathname) : undefined
 
   const { user } = useAuthStore()
-  const shopId = user?.shopId ?? 'shop-1' // mock 매장 (백엔드 전까지)
+  const shopId = (user ? getActiveShop(user)?.shop_id : undefined) ?? ''
   const { data: bookings = [], isLoading } = useBookings(shopId)
   const createMut = useCreateBooking(shopId)
   const updateMut = useUpdateBooking(shopId)

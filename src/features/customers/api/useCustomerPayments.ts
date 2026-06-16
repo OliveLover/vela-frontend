@@ -11,14 +11,14 @@ export function useCustomerPayments(customerId: string | undefined) {
   })
 }
 
-export function useSettlePayment(customerId: string | undefined, shopId: string | undefined) {
+export function useSettlePayment(customerId: string | undefined, userId: string | undefined) {
   const qc = useQueryClient()
   return useMutation({
     mutationFn: ({ paymentId, amount }: { paymentId: string; amount: number }) =>
       settlePayment(paymentId, amount),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: qk.customers.payments(customerId ?? '') })
-      if (shopId) qc.invalidateQueries({ queryKey: qk.customers.all(shopId) })
+      if (userId) qc.invalidateQueries({ queryKey: qk.customers.all(userId) })
       toast.success('미수금이 처리됐어요')
     },
     onError: () => toast.error('미수금 처리에 실패했어요'),

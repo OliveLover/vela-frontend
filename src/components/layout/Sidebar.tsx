@@ -16,10 +16,9 @@ import {
 } from 'react-icons/md'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../../hooks/useAuth.ts'
-import { useAuthStore } from '../../store/authStore.ts'
+import { getActiveShop, useAuthStore } from '../../store/authStore.ts'
 import { useThemeStore } from '../../store/themeStore.ts'
 import { useUIStore } from '../../store/uiStore.ts'
-import type { Role } from '../../types/auth.ts'
 import { roleLabel } from '../../utils/roleLabel.ts'
 import styles from './Sidebar.module.css'
 
@@ -30,17 +29,23 @@ interface MenuItem {
   children?: { label: string; icon: React.ReactNode; path: string }[]
 }
 
-const menuByRole: Record<Role, MenuItem[]> = {
+type MenuRole = 'SUPER_ADMIN' | 'ADMIN' | 'OWNER' | 'MANAGER' | 'STAFF'
+
+const menuByRole: Record<MenuRole, MenuItem[]> = {
   SUPER_ADMIN: [
     { label: '대시보드', icon: <MdDashboard />, path: '/admin/dashboard' },
     { label: '플랜 관리', icon: <MdCardMembership />, path: '/admin/plans' },
     { label: '사용자 관리', icon: <MdPeople />, path: '/admin/users' },
     { label: '매장 관리', icon: <MdStore />, path: '/admin/shops' },
-    {
-      label: '구독 관리',
-      icon: <MdCardMembership />,
-      path: '/admin/subscriptions',
-    },
+    { label: '구독 관리', icon: <MdCardMembership />, path: '/admin/subscriptions' },
+    { label: '통계', icon: <MdBarChart />, path: '/admin/stats' },
+  ],
+  ADMIN: [
+    { label: '대시보드', icon: <MdDashboard />, path: '/admin/dashboard' },
+    { label: '플랜 관리', icon: <MdCardMembership />, path: '/admin/plans' },
+    { label: '사용자 관리', icon: <MdPeople />, path: '/admin/users' },
+    { label: '매장 관리', icon: <MdStore />, path: '/admin/shops' },
+    { label: '구독 관리', icon: <MdCardMembership />, path: '/admin/subscriptions' },
     { label: '통계', icon: <MdBarChart />, path: '/admin/stats' },
   ],
   OWNER: [
@@ -57,11 +62,7 @@ const menuByRole: Record<Role, MenuItem[]> = {
       path: '#',
       children: [
         { label: '매장 설정', icon: <MdStore />, path: '/owner/settings' },
-        {
-          label: '구독',
-          icon: <MdCardMembership />,
-          path: '/owner/subscription',
-        },
+        { label: '구독', icon: <MdCardMembership />, path: '/owner/subscription' },
       ],
     },
   ],
@@ -133,7 +134,13 @@ function Sidebar({ drawerOpen, onDrawerChange }: SidebarProps) {
   const menuRefs = useRef<
     Record<string, React.RefObject<HTMLButtonElement | null>>
   >({})
-  const menus = user ? menuByRole[user.role] : []
+
+  const effectiveRole: MenuRole = (() => {
+    if (!user) return 'STAFF'
+    if (user.role === 'SUPER_ADMIN' || user.role === 'ADMIN') return user.role
+    return (getActiveShop(user)?.role ?? 'STAFF') as MenuRole
+  })()
+  const menus: MenuItem[] = menuByRole[effectiveRole] ?? []
 
   menus.forEach((menu) => {
     if (!menuRefs.current[menu.path]) {
@@ -281,7 +288,7 @@ function Sidebar({ drawerOpen, onDrawerChange }: SidebarProps) {
                   {user?.name ?? user?.email}
                 </span>
                 <span className={styles.userRole}>
-                  {roleLabel[user?.role ?? 'STAFF']}
+                  {roleLabel[effectiveRole]}
                 </span>
               </div>
             )}

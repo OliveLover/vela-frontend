@@ -1,31 +1,48 @@
 import { Navigate } from 'react-router-dom'
-import { useAuthStore } from '../store/authStore.ts'
-import type { Role } from '../types/auth.ts'
+import { useAuthStore, getActiveShop } from '../store/authStore.ts'
+import type { Role, ShopRole } from '../types/auth.ts'
+
+type AccessRole = Role | ShopRole
 
 interface PrivateRouteProps {
   children: React.ReactNode
-  roles?: Role[]
+  roles?: AccessRole[]
 }
 
-function PrivateRoute({ children, roles }: PrivateRouteProps) {
+const PLATFORM_ROLES: string[] = ['SUPER_ADMIN', 'ADMIN', 'USER']
+
+function getDefaultPath(user: { role: Role; shops: Record<string, any> }): string {
+  if (user.role === 'SUPER_ADMIN' || user.role === 'ADMIN') return '/admin/dashboard'
+  const activeShop = getActiveShop(user as any)
+  if (!activeShop) return '/signup/profile'
+  if (activeShop.role === 'OWNER') return '/owner/dashboard'
+  return '/shop/dashboard'
+}
+
+export default function PrivateRoute({ children, roles }: PrivateRouteProps) {
   const { isAuthenticated, user } = useAuthStore()
 
-  if (!isAuthenticated) {
-    return <Navigate to="/login" replace />
-  }
+  if (!isAuthenticated || !user) return <Navigate to="/login" replace />
 
-  if (roles && user && !roles.includes(user.role)) {
-    // role에 맞는 기본 경로로 리다이렉트
-    const defaultPath: Record<Role, string> = {
-      SUPER_ADMIN: '/admin/dashboard',
-      OWNER: '/owner/dashboard',
-      MANAGER: '/shop/dashboard',
-      STAFF: '/shop/dashboard',
+  if (roles) {
+    const platformAllowed = roles.filter((r) => PLATFORM_ROLES.includes(r)) as Role[]
+    const shopAllowed = roles.filter((r) => !PLATFORM_ROLES.includes(r)) as ShopRole[]
+
+    let hasAccess = false
+
+    if (platformAllowed.length > 0 && platformAllowed.includes(user.role)) {
+      hasAccess = true
     }
-    return <Navigate to={defaultPath[user.role]} replace />
+
+    if (!hasAccess && shopAllowed.length > 0) {
+      const activeShop = getActiveShop(user)
+      if (activeShop && shopAllowed.includes(activeShop.role)) {
+        hasAccess = true
+      }
+    }
+
+    if (!hasAccess) return <Navigate to={getDefaultPath(user)} replace />
   }
 
   return <>{children}</>
 }
-
-export default PrivateRoute

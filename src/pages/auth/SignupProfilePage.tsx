@@ -146,7 +146,7 @@ export default function SignupProfilePage() {
         shop_name: form.shopName,
       })
 
-      const { user, shop } = result.data.data // SignupResponse
+      const { user } = result.data.data // SignupResponse
 
       // 가입 완료 → 바로 로그인 상태로
       setAuth({
@@ -154,12 +154,16 @@ export default function SignupProfilePage() {
         email: user.email,
         name: user.name,
         role: user.role,
-        shopId: shop.id, // 매장 id
+        shops: user.shops ?? {},
       })
+
+      const activeShop = Object.values(user.shops ?? {}).find(
+        (s: { status: string }) => s.status === 'active',
+      )
 
       // 별자리 애니메이션 잠깐 보여준 뒤 대시보드로
       setTimeout(() => {
-        if (user.role === 'OWNER')
+        if (activeShop && (activeShop as { role: string }).role === 'OWNER')
           navigate('/owner/dashboard', { replace: true })
         else navigate('/shop/dashboard', { replace: true })
       }, 1600)
