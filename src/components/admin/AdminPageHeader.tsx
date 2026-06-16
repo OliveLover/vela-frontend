@@ -5,16 +5,16 @@ import styles from './AdminPageHeader.module.css'
 interface AdminPageHeaderProps {
   title: string
   subtitle: string
-  hasFilter: boolean
-  onFilterOpen: () => void
-  onFilterReset: () => void
+  hasFilter?: boolean
+  onFilterOpen?: () => void
+  onFilterReset?: () => void
   children?: React.ReactNode
 }
 
 export default function AdminPageHeader({
   title,
   subtitle,
-  hasFilter,
+  hasFilter = false,
   onFilterOpen,
   onFilterReset,
   children,
@@ -27,15 +27,17 @@ export default function AdminPageHeader({
       </div>
       <div className={styles.actions}>
         {children}
-        <button
-          className={`${styles.filterBtn} ${hasFilter ? styles.filterBtnActive : ''}`}
-          onClick={onFilterOpen}
-          title="필터 (Ctrl+F / ⌘F)"
-        >
-          <MdTune size={18} />
-          {hasFilter && <PulseDot variant="adaptive" />}
-        </button>
-        {hasFilter && (
+        {onFilterOpen && (
+          <button
+            className={`${styles.filterBtn} ${hasFilter ? styles.filterBtnActive : ''}`}
+            onClick={onFilterOpen}
+            title="필터 (Ctrl+F / ⌘F)"
+          >
+            <MdTune size={18} />
+            {hasFilter && <PulseDot variant="adaptive" />}
+          </button>
+        )}
+        {hasFilter && onFilterReset && (
           <button
             className={styles.filterResetBtn}
             onClick={onFilterReset}
