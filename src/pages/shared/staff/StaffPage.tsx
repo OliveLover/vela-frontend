@@ -14,15 +14,10 @@ import {
 import type { StaffMember } from '../../../features/staff/types.ts'
 import { useAuthStore } from '../../../store/authStore.ts'
 import { formatDate } from '../../../utils/format.ts'
+import { roleLabel } from '../../../utils/roleLabel.ts'
 import StaffDetailModal from './StaffDetailModal.tsx'
 import StaffInviteModal from './StaffInviteModal.tsx'
 import styles from './StaffPage.module.css'
-
-const roleLabel: Record<string, string> = {
-  OWNER: '오너',
-  MANAGER: '매니저',
-  STAFF: '스태프',
-}
 
 type Tab = 'active' | 'pending' | 'left'
 
