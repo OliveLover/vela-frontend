@@ -8,6 +8,7 @@ import AdminSubscriptionsPage from '../pages/admin/subscriptions/SubscriptionsPa
 import AdminUsersPage from '../pages/admin/users/UsersPage.tsx'
 import AuthCallbackPage from '../pages/auth/AuthCallbackPage.tsx'
 import InvitePage from '../pages/auth/InvitePage.tsx'
+import PendingApprovalPage from '../pages/auth/PendingApprovalPage.tsx'
 import LoginPage from '../pages/auth/LoginPage.tsx'
 import SignupPage from '../pages/auth/SignupPage.tsx'
 import SignupProfilePage from '../pages/auth/SignupProfilePage.tsx'
@@ -31,6 +32,14 @@ export const router = createBrowserRouter([
   { path: '/signup', element: <SignupPage /> },
   { path: '/signup/profile', element: <SignupProfilePage /> },
   { path: '/invite/:token', element: <InvitePage /> },
+  {
+    path: '/pending',
+    element: (
+      <PrivateRoute>
+        <PendingApprovalPage />
+      </PrivateRoute>
+    ),
+  },
 
   // ─── SUPER_ADMIN ──────────────────────────
   {

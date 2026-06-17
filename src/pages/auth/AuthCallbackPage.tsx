@@ -29,7 +29,10 @@ function getRedirectPath(user: SocialUser): string {
   }
 
   const activeShop = Object.values(user.shops ?? {}).find((s) => s.status === 'active')
-  if (!activeShop) return '/signup/profile'
+  if (!activeShop) {
+    const hasPending = Object.values(user.shops ?? {}).some((s) => s.status === 'pending')
+    return hasPending ? '/pending' : '/signup/profile'
+  }
 
   if (activeShop.role === 'OWNER') return '/owner/dashboard'
   return '/shop/dashboard'
@@ -114,7 +117,7 @@ export default function AuthCallbackPage() {
         if (user.is_new || user.needs_onboarding) {
           navigate('/signup/profile', {
             replace: true,
-            state: { email: user.email, name: user.name },
+            state: { email: user.email, name: user.name, isInvited: !!inviteToken },
           })
           return
         }

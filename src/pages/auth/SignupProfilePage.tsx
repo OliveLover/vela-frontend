@@ -11,20 +11,18 @@ interface SocialSignupState {
   name: string
   sub: string
   picture?: string
+  isInvited?: boolean
 }
 
-const STEPS = [
+const STEPS_OWNER = [
   { key: 'name', question: '이름을 입력해주세요...', placeholder: '이름' },
-  {
-    key: 'phone',
-    question: '연락처를 알려주세요...',
-    placeholder: '010-0000-0000',
-  },
-  {
-    key: 'shopName',
-    question: '매장 이름은 무엇인가요?',
-    placeholder: '예: 벨라네일 강남점',
-  },
+  { key: 'phone', question: '연락처를 알려주세요...', placeholder: '010-0000-0000' },
+  { key: 'shopName', question: '매장 이름은 무엇인가요?', placeholder: '예: 벨라네일 강남점' },
+] as const
+
+const STEPS_INVITED = [
+  { key: 'name', question: '이름을 입력해주세요...', placeholder: '이름' },
+  { key: 'phone', question: '연락처를 알려주세요...', placeholder: '010-0000-0000' },
 ] as const
 
 // 전화번호 자동 하이픈 (휴대폰 / 서울02 / 지역번호 대응)
@@ -52,6 +50,8 @@ export default function SignupProfilePage() {
   const navigate = useNavigate()
   const location = useLocation()
   const state = location.state as SocialSignupState | null
+  const isInvited = !!state?.isInvited
+  const STEPS = isInvited ? STEPS_INVITED : STEPS_OWNER
 
   const [step, setStep] = useState(0)
   const [form, setForm] = useState({
@@ -140,11 +140,10 @@ export default function SignupProfilePage() {
       setError('')
       setConnected(true)
 
-      const result = await apiClient.post('/auth/signup', {
-        name: form.name,
-        phone: form.phone,
-        shop_name: form.shopName,
-      })
+      const body: Record<string, string> = { name: form.name, phone: form.phone }
+      if (!isInvited) body.shop_name = form.shopName
+
+      const result = await apiClient.post('/auth/signup', body)
 
       const { user } = result.data.data // SignupResponse
 
@@ -163,8 +162,8 @@ export default function SignupProfilePage() {
 
       // 별자리 애니메이션 잠깐 보여준 뒤 대시보드로
       setTimeout(() => {
-        if (activeShop && (activeShop as { role: string }).role === 'OWNER')
-          navigate('/owner/dashboard', { replace: true })
+        if (isInvited) navigate('/pending', { replace: true })
+        else if (activeShop?.role === 'OWNER') navigate('/owner/dashboard', { replace: true })
         else navigate('/shop/dashboard', { replace: true })
       }, 1600)
     } catch (err) {
