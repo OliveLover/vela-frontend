@@ -157,8 +157,8 @@ export default function SignupProfilePage() {
         shops: user.shops ?? {},
       })
 
-      const activeShop = Object.values(user.shops ?? {}).find(
-        (s: { status: string }) => s.status === 'active',
+      const activeShop = (Object.values(user.shops ?? {}) as { status: string; role: string }[]).find(
+        (s) => s.status === 'active',
       )
 
       // 별자리 애니메이션 잠깐 보여준 뒤 대시보드로

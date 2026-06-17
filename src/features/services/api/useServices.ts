@@ -12,7 +12,7 @@ import {
 export function useServices(userId: string) {
   return useQuery({
     queryKey: qk.services.all(userId),
-    queryFn: () => getServices(),
+    queryFn: () => getServices(userId),
     enabled: !!userId,
     placeholderData: keepPreviousData,
   })

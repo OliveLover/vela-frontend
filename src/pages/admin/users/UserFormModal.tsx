@@ -20,7 +20,7 @@ const providerLabel: Record<string, string> = {
 }
 
 export default function UserFormModal({ isOpen, onClose, user }: UserFormModalProps) {
-  const [role, setRole] = useState<Role>('OWNER')
+  const [role, setRole] = useState<Role>('USER')
   const [isActive, setIsActive] = useState(true)
   const updateRole = useUpdateUserRole()
   const updateStatus = useUpdateUserStatus()
@@ -95,9 +95,8 @@ export default function UserFormModal({ isOpen, onClose, user }: UserFormModalPr
               onChange={(e) => setRole(e.target.value as Role)}
             >
               <option value="SUPER_ADMIN">{roleLabel.SUPER_ADMIN}</option>
-              <option value="OWNER">{roleLabel.OWNER}</option>
-              <option value="MANAGER">{roleLabel.MANAGER}</option>
-              <option value="STAFF">{roleLabel.STAFF}</option>
+              <option value="ADMIN">{roleLabel.ADMIN}</option>
+              <option value="USER">{roleLabel.USER}</option>
             </select>
           </div>
 
