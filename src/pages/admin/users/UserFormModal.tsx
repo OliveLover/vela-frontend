@@ -111,10 +111,10 @@ export default function UserFormModal({ isOpen, onClose, user }: UserFormModalPr
           </div>
         </div>
 
-        {user?.shop_name && (
+        {user?.shops_info && (
           <div className={styles.field}>
-            <label className={styles.label}>샵</label>
-            <input className={styles.input} type="text" value={user.shop_name} disabled />
+            <label className={styles.label}>소속 매장</label>
+            <input className={styles.input} type="text" value={user.shops_info} disabled />
           </div>
         )}
 

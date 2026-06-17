@@ -7,7 +7,7 @@ export interface User {
   phone: string
   role: Role
   provider: 'EMAIL' | 'GOOGLE' | 'KAKAO'
-  shop_name?: string | null
+  shops_info?: string | null
   is_active: boolean
   created_at: string
 }

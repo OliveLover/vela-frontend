@@ -177,9 +177,9 @@ export default function UsersPage() {
       ),
     },
     {
-      field: 'shop_name',
-      headerName: '매장',
-      flex: 1,
+      field: 'shops_info',
+      headerName: '소속 매장',
+      flex: 2,
       valueFormatter: (p) => p.value ?? '-',
     },
     {
@@ -371,8 +371,8 @@ export default function UsersPage() {
                 <span className={styles.cardValue}>{providerLabel[user.provider] ?? user.provider}</span>
               </div>
               <div className={styles.cardRow}>
-                <span className={styles.cardLabel}>매장</span>
-                <span className={styles.cardValue}>{user.shop_name ?? '-'}</span>
+                <span className={styles.cardLabel}>소속 매장</span>
+                <span className={styles.cardValue}>{user.shops_info ?? '-'}</span>
               </div>
               <div className={styles.cardRow}>
                 <span className={styles.cardLabel}>가입일</span>
