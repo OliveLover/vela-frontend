@@ -183,32 +183,13 @@ export default function UsersPage() {
       cellRenderer: (p: { value: string | null }) => {
         if (!p.value) return '-'
         return (
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4, alignItems: 'center', height: '100%' }}>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, alignItems: 'center', height: '100%' }}>
             {p.value.split(', ').map((item, i) => {
               const isOwner = item.startsWith('★')
               const label = isOwner ? item.slice(1) : item
               return (
-                <span
-                  key={i}
-                  style={{
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: 4,
-                    fontSize: 12,
-                  }}
-                >
-                  {isOwner && (
-                    <span style={{
-                      background: '#fef3c7',
-                      color: '#d97706',
-                      borderRadius: 4,
-                      padding: '1px 6px',
-                      fontWeight: 600,
-                      fontSize: 11,
-                    }}>
-                      오너
-                    </span>
-                  )}
+                <span key={i} style={{ display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: 13 }}>
+                  {isOwner && <StatusBadge label="오너" variant="warning" />}
                   {label}
                 </span>
               )
