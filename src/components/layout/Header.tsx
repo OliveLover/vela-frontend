@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react'
 import { IoNotificationsOutline } from 'react-icons/io5'
 import { RiPushpin2Fill, RiPushpinLine } from 'react-icons/ri'
 import { useLocation, useNavigate } from 'react-router-dom'
-import { useAuthStore } from '../../store/authStore.ts'
+import { getActiveShop, useAuthStore } from '../../store/authStore.ts'
 import { toast } from '../../store/toastStore.ts'
 import { useUIStore } from '../../store/uiStore.ts'
 import { roleLabel } from '../../utils/roleLabel.ts'
@@ -15,6 +15,11 @@ function Header() {
   const location = useLocation()
   const { sidebarOpen, pinnedTabs, pinTab, unpinTab } = useUIStore()
   const { user } = useAuthStore()
+  const effectiveRole = !user
+    ? 'STAFF'
+    : user.role === 'SUPER_ADMIN' || user.role === 'ADMIN'
+      ? user.role
+      : (getActiveShop(user)?.role ?? user.role)
 
   const currentPath = location.pathname
   const isPinned = pinnedTabs.some((t) => t.path === currentPath)
@@ -116,7 +121,7 @@ function Header() {
         <div className={styles.userInfo}>
           <span className={styles.userName}>{user?.name ?? user?.email}</span>
           <span className={styles.userRole}>
-            {roleLabel[user?.role ?? 'STAFF']}
+            {roleLabel[effectiveRole]}
           </span>
         </div>
       </div>
