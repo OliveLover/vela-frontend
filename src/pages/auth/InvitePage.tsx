@@ -87,8 +87,8 @@ export default function InvitePage() {
           <div className={styles.iconError}>!</div>
           <h2 className={styles.title}>초대 링크 오류</h2>
           <p className={styles.desc}>{error}</p>
-          <button className={styles.secondaryBtn} onClick={() => navigate('/')}>
-            홈으로
+          <button className={styles.primaryBtn} onClick={() => navigate('/login')}>
+            로그인으로 이동
           </button>
         </div>
       </div>

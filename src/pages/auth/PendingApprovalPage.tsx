@@ -1,21 +1,43 @@
+import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { MdAccessTime } from 'react-icons/md'
-import { useAuthStore } from '../../store/authStore.ts'
+import apiClient from '../../api/client.ts'
 import { clearTokens } from '../../lib/auth.ts'
+import { useAuthStore } from '../../store/authStore.ts'
+import type { ShopMembership } from '../../types/auth.ts'
 import { roleLabel } from '../../utils/roleLabel.ts'
 import styles from './InvitePage.module.css'
 
 export default function PendingApprovalPage() {
   const navigate = useNavigate()
-  const { user, clearAuth } = useAuthStore()
+  const { user, setAuth, clearAuth } = useAuthStore()
+  const [checking, setChecking] = useState(false)
 
   const pendingShop = user
     ? Object.values(user.shops ?? {}).find((s) => s.status === 'pending')
     : undefined
 
-  const handleRefresh = () => window.location.reload()
+  const handleRefresh = async () => {
+    if (!user) return
+    setChecking(true)
+    try {
+      const res = await apiClient.get('/auth/me')
+      const fresh = res.data?.data
+      if (!fresh) return
 
-  const handleLogout = async () => {
+      const shops: Record<string, ShopMembership> = fresh.shops ?? {}
+      setAuth({ ...user, shops })
+
+      const activeShop = Object.values(shops).find((s) => s.status === 'active')
+      if (activeShop) {
+        navigate(activeShop.role === 'OWNER' ? '/owner/dashboard' : '/shop/dashboard', { replace: true })
+      }
+    } finally {
+      setChecking(false)
+    }
+  }
+
+  const handleLogout = () => {
     clearTokens()
     clearAuth()
     navigate('/login', { replace: true })
@@ -52,8 +74,8 @@ export default function PendingApprovalPage() {
           </div>
         )}
 
-        <button className={styles.primaryBtn} onClick={handleRefresh}>
-          새로고침으로 확인하기
+        <button className={styles.primaryBtn} onClick={handleRefresh} disabled={checking}>
+          {checking ? '확인 중...' : '승인 여부 확인하기'}
         </button>
 
         <button className={styles.secondaryBtn} onClick={handleLogout}>
