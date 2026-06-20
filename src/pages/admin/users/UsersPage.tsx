@@ -189,7 +189,7 @@ export default function UsersPage() {
               const label = isOwner ? item.slice(1) : item
               return (
                 <span key={i} style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
-                  {isOwner && <StatusBadge label="👑" variant="warning" />}
+                  {isOwner && <StatusBadge label="★" variant="warning" />}
                   <StatusBadge label={label} variant="neutral" />
                 </span>
               )
