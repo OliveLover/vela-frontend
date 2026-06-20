@@ -188,9 +188,9 @@ export default function UsersPage() {
               const isOwner = item.startsWith('★')
               const label = isOwner ? item.slice(1) : item
               return (
-                <span key={i} style={{ display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: 13 }}>
+                <span key={i} style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
                   {isOwner && <StatusBadge label="오너" variant="warning" />}
-                  {label}
+                  <StatusBadge label={label} variant="neutral" />
                 </span>
               )
             })}
