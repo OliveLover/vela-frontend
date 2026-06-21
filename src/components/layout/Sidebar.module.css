@@ -304,6 +304,12 @@
   margin-top: 1px;
 }
 
+.ownerStar {
+  color: var(--color-primary);
+  margin-right: 3px;
+  font-size: 10px;
+}
+
 .logoutIcon {
   font-size: 22px;
   color: var(--color-text-secondary);

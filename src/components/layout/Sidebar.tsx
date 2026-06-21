@@ -288,6 +288,7 @@ function Sidebar({ drawerOpen, onDrawerChange }: SidebarProps) {
                   {user?.name ?? user?.email}
                 </span>
                 <span className={styles.userRole}>
+                  {effectiveRole === 'OWNER' && <span className={styles.ownerStar}>✦</span>}
                   {roleLabel[effectiveRole]}
                 </span>
               </div>

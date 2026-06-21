@@ -148,6 +148,12 @@
   color: var(--color-text-secondary);
 }
 
+.ownerStar {
+  color: var(--color-primary);
+  margin-right: 3px;
+  font-size: 10px;
+}
+
 /* 태블릿: 768px ~ 1279px */
 @media (max-width: 1279px) {
   .header {

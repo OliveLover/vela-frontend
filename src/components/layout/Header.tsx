@@ -121,6 +121,7 @@ function Header() {
         <div className={styles.userInfo}>
           <span className={styles.userName}>{user?.name ?? user?.email}</span>
           <span className={styles.userRole}>
+            {effectiveRole === 'OWNER' && <span className={styles.ownerStar}>✦</span>}
             {roleLabel[effectiveRole]}
           </span>
         </div>
