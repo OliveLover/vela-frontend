@@ -125,7 +125,10 @@ export default function StaffPage() {
       field: 'role',
       headerName: '역할',
       flex: 1,
-      valueFormatter: (p) => roleLabel[p.value] ?? p.value,
+      cellRenderer: (p: { value: string }) => {
+        const cls = p.value === 'OWNER' ? styles.roleBadgeOwner : p.value === 'MANAGER' ? styles.roleBadgeManager : styles.roleBadgeStaff
+        return <span className={`${styles.roleBadge} ${cls}`}>{p.value === 'OWNER' && <span className={styles.badgeStar}>★</span>}{roleLabel[p.value] ?? p.value}</span>
+      },
     },
     {
       field: 'joined_at',
@@ -152,7 +155,10 @@ export default function StaffPage() {
       field: 'role',
       headerName: '역할',
       flex: 1,
-      valueFormatter: (p) => roleLabel[p.value] ?? p.value,
+      cellRenderer: (p: { value: string }) => {
+        const cls = p.value === 'OWNER' ? styles.roleBadgeOwner : p.value === 'MANAGER' ? styles.roleBadgeManager : styles.roleBadgeStaff
+        return <span className={`${styles.roleBadge} ${cls}`}>{p.value === 'OWNER' && <span className={styles.badgeStar}>★</span>}{roleLabel[p.value] ?? p.value}</span>
+      },
     },
     {
       headerName: '처리',
@@ -177,7 +183,7 @@ export default function StaffPage() {
         <div className={styles.cardHeader}>
           <div className={styles.cardLeft}>
             <span className={styles.cardName}>{s.user_name}</span>
-            <span className={styles.roleBadge}>{roleLabel[s.role] ?? s.role}</span>
+            <span className={`${styles.roleBadge} ${s.role === 'OWNER' ? styles.roleBadgeOwner : s.role === 'MANAGER' ? styles.roleBadgeManager : styles.roleBadgeStaff}`}>{roleLabel[s.role] ?? s.role}</span>
           </div>
           <button className={styles.detailBtn} onClick={() => openDetail(s)}>
             <MdSearch size={16} />
@@ -205,7 +211,7 @@ export default function StaffPage() {
           <div className={styles.cardHeader}>
             <div className={styles.cardLeft}>
               <span className={styles.cardName}>{s.user_name}</span>
-              <span className={styles.roleBadge}>{roleLabel[s.role] ?? s.role}</span>
+              <span className={`${styles.roleBadge} ${s.role === 'OWNER' ? styles.roleBadgeOwner : s.role === 'MANAGER' ? styles.roleBadgeManager : styles.roleBadgeStaff}`}>{s.role === 'OWNER' && <span className={styles.badgeStar}>★</span>}{roleLabel[s.role] ?? s.role}</span>
             </div>
             <div className={styles.pendingBtns}>
               <button className={styles.approveBtn} onClick={() => approveMut.mutate(s.id)}>

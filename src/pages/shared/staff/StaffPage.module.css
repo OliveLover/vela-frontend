@@ -106,6 +106,36 @@
   color: var(--color-primary);
 }
 
+.roleBadgeOwner {
+  background: rgba(245, 166, 35, 0.15);
+  color: #c47d00;
+}
+
+[data-theme='dark'] .roleBadgeOwner {
+  background: rgba(245, 166, 35, 0.2);
+  color: #f5a623;
+}
+
+.roleBadgeManager {
+  background: var(--color-primary-light);
+  color: var(--color-primary);
+}
+
+[data-theme='dark'] .roleBadgeManager {
+  background: rgba(99, 102, 241, 0.2);
+  color: #a5b4fc;
+}
+
+.roleBadgeStaff {
+  background: var(--color-bg-secondary);
+  color: var(--color-text-secondary);
+}
+
+.badgeStar {
+  margin-right: 3px;
+  font-size: 10px;
+}
+
 .detailBtn {
   width: 30px;
   height: 30px;

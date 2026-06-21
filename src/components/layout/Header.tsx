@@ -20,6 +20,9 @@ function Header() {
     : user.role === 'SUPER_ADMIN' || user.role === 'ADMIN'
       ? user.role
       : (getActiveShop(user)?.role ?? user.role)
+  const activeShop = user && user.role !== 'SUPER_ADMIN' && user.role !== 'ADMIN'
+    ? getActiveShop(user)
+    : undefined
 
   const currentPath = location.pathname
   const isPinned = pinnedTabs.some((t) => t.path === currentPath)
@@ -121,8 +124,14 @@ function Header() {
         <div className={styles.userInfo}>
           <span className={styles.userName}>{user?.name ?? user?.email}</span>
           <span className={styles.userRole}>
-            {effectiveRole === 'OWNER' && <span className={styles.ownerStar}>✦</span>}
-            {roleLabel[effectiveRole]}
+            {activeShop ? (
+              <>
+                {effectiveRole === 'OWNER' && <span className={styles.ownerStar}>★</span>}
+                {roleLabel[effectiveRole]}
+              </>
+            ) : (
+              roleLabel[effectiveRole]
+            )}
           </span>
         </div>
       </div>

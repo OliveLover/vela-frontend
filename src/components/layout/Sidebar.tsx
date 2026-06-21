@@ -140,6 +140,9 @@ function Sidebar({ drawerOpen, onDrawerChange }: SidebarProps) {
     if (user.role === 'SUPER_ADMIN' || user.role === 'ADMIN') return user.role
     return (getActiveShop(user)?.role ?? 'STAFF') as MenuRole
   })()
+  const activeShop = user && user.role !== 'SUPER_ADMIN' && user.role !== 'ADMIN'
+    ? getActiveShop(user)
+    : undefined
   const menus: MenuItem[] = menuByRole[effectiveRole] ?? []
 
   menus.forEach((menu) => {
@@ -288,8 +291,14 @@ function Sidebar({ drawerOpen, onDrawerChange }: SidebarProps) {
                   {user?.name ?? user?.email}
                 </span>
                 <span className={styles.userRole}>
-                  {effectiveRole === 'OWNER' && <span className={styles.ownerStar}>✦</span>}
-                  {roleLabel[effectiveRole]}
+                  {activeShop ? (
+                    <>
+                      {effectiveRole === 'OWNER' && <span className={styles.ownerStar}>★</span>}
+                      {roleLabel[effectiveRole]}
+                    </>
+                  ) : (
+                    roleLabel[effectiveRole]
+                  )}
                 </span>
               </div>
             )}
