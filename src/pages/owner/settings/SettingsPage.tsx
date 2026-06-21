@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { MdAdd, MdClose, MdPictureAsPdf, MdUpload } from 'react-icons/md'
-import { useSettings, useUpdateSettings } from '../../../features/settings/api/useSettings.ts'
+import { useDeleteHoliday, useSettings, useUpdateSettings, useUpsertHoliday } from '../../../features/settings/api/useSettings.ts'
 import type { ShopHourItem, ShopSettings } from '../../../features/settings/types.ts'
 import Spinner from '../../../components/ui/loader/Spinner.tsx'
 import { useAuthStore } from '../../../store/authStore.ts'
@@ -44,12 +44,13 @@ export default function SettingsPage() {
 
   const { data: settings, isLoading } = useSettings(userId)
   const updateMut = useUpdateSettings(userId)
+  const upsertHolidayMut = useUpsertHoliday(userId)
+  const deleteHolidayMut = useDeleteHoliday(userId)
 
   const [activeTab, setActiveTab] = useState<Tab>('shop')
   const [shopEditing, setShopEditing] = useState(false)
   const [businessEditing, setBusinessEditing] = useState(false)
   const [hoursEditing, setHoursEditing] = useState(false)
-  const [holidaysEditing, setHolidaysEditing] = useState(false)
 
   // 매장 정보 draft state
   const [name, setName] = useState('')
@@ -57,8 +58,11 @@ export default function SettingsPage() {
   const [address, setAddress] = useState('')
   const [slotInterval, setSlotInterval] = useState(30)
   const [hours, setHours] = useState<ShopHourItem[]>(DEFAULT_HOURS)
-  const [holidays, setHolidays] = useState<Array<{ date: string; reason: string }>>([])
   const [newHoliday, setNewHoliday] = useState('')
+  const [newReason, setNewReason] = useState('')
+  const [addingHoliday, setAddingHoliday] = useState(false)
+  const [editingReasonDate, setEditingReasonDate] = useState<string | null>(null)
+  const [editingReason, setEditingReason] = useState('')
 
   // 사업자 정보 (로컬 전용)
   const [businessInfo, setBusinessInfo] = useState<BusinessInfo>({
@@ -79,12 +83,11 @@ export default function SettingsPage() {
     setAddress(settings.address)
     setSlotInterval(settings.slot_interval)
     setHours(mergeWithDefaults(settings.hours))
-    setHolidays(settings.holidays.map((h) => ({ date: h.date, reason: h.reason })))
   }, [settings])
 
   const handleShopSave = () => {
     updateMut.mutate(
-      { name, phone, address, slot_interval: slotInterval, hours, holidays },
+      { name, phone, address, slot_interval: slotInterval, hours },
       { onSuccess: () => setShopEditing(false) }
     )
   }
@@ -101,7 +104,7 @@ export default function SettingsPage() {
 
   const handleHoursSave = () => {
     updateMut.mutate(
-      { name, phone, address, slot_interval: slotInterval, hours, holidays },
+      { name, phone, address, slot_interval: slotInterval, hours },
       { onSuccess: () => setHoursEditing(false) }
     )
   }
@@ -112,20 +115,6 @@ export default function SettingsPage() {
       setSlotInterval(settings.slot_interval)
     }
     setHoursEditing(false)
-  }
-
-  const handleHolidaysSave = () => {
-    updateMut.mutate(
-      { name, phone, address, slot_interval: slotInterval, hours, holidays },
-      { onSuccess: () => setHolidaysEditing(false) }
-    )
-  }
-
-  const handleHolidaysCancel = () => {
-    if (settings) {
-      setHolidays(settings.holidays.map((h) => ({ date: h.date, reason: h.reason })))
-    }
-    setHolidaysEditing(false)
   }
 
   const toggleHour = (dow: number) => {
@@ -141,13 +130,33 @@ export default function SettingsPage() {
   }
 
   const addHoliday = () => {
-    if (!newHoliday || holidays.some((h) => h.date === newHoliday)) return
-    setHolidays((prev) => [...prev, { date: newHoliday, reason: '' }].sort((a, b) => a.date.localeCompare(b.date)))
+    if (!newHoliday) return
+    upsertHolidayMut.mutate(
+      { date: newHoliday, reason: newReason.trim() },
+      { onSuccess: () => { setNewHoliday(''); setNewReason(''); setAddingHoliday(false) } }
+    )
+  }
+
+  const cancelAddHoliday = () => {
     setNewHoliday('')
+    setNewReason('')
+    setAddingHoliday(false)
+  }
+
+  const startEditReason = (date: string, reason: string) => {
+    setEditingReasonDate(date)
+    setEditingReason(reason)
+  }
+
+  const saveEditReason = (date: string) => {
+    upsertHolidayMut.mutate(
+      { date, reason: editingReason.trim() },
+      { onSuccess: () => { setEditingReasonDate(null); setEditingReason('') } }
+    )
   }
 
   const removeHoliday = (date: string) => {
-    setHolidays((prev) => prev.filter((h) => h.date !== date))
+    deleteHolidayMut.mutate(date)
   }
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -172,12 +181,11 @@ export default function SettingsPage() {
     if (fileInputRef.current) fileInputRef.current.value = ''
   }
 
-  const formatDate = (date: string) =>
-    new Date(date + 'T00:00:00').toLocaleDateString('ko-KR', {
-      year: 'numeric',
-      month: 'long',
-      day: 'numeric',
-    })
+  const formatDate = (date: string) => {
+    const d = new Date(date + 'T00:00:00')
+    const label = d.toLocaleDateString('ko-KR', { year: 'numeric', month: 'long', day: 'numeric' })
+    return `${label} (${DAY_LABELS[d.getDay()]})`
+  }
 
   if (isLoading) {
     return (
@@ -477,54 +485,86 @@ export default function SettingsPage() {
         <div className={styles.section}>
           <div className={styles.sectionHeader}>
             <span className={styles.sectionTitle}>지정 휴무일</span>
-            {holidaysEditing ? (
-              <div className={styles.editActions}>
-                <button className={styles.cancelBtn} onClick={handleHolidaysCancel}>취소</button>
-                <button
-                  className={styles.saveBtn}
-                  onClick={handleHolidaysSave}
-                  disabled={updateMut.isPending}
-                >
-                  {updateMut.isPending ? '저장 중...' : '저장'}
-                </button>
-              </div>
-            ) : (
-              <button className={styles.editBtn} onClick={() => setHolidaysEditing(true)}>수정</button>
-            )}
           </div>
 
           <div className={styles.form}>
             <div className={styles.fieldGroup}>
               <p className={styles.fieldDesc}>공휴일, 임시 휴무 등 특정 날짜를 지정하세요</p>
-              <div className={styles.holidayChips}>
-                {holidays.map((h) => (
-                  <div key={h.date} className={styles.holidayChip}>
-                    <span className={styles.holidayChipDate}>{formatDate(h.date)}</span>
-                    {holidaysEditing && (
-                      <button className={styles.holidayChipRemove} onClick={() => removeHoliday(h.date)}>
-                        <MdClose size={12} />
+
+              {(settings?.holidays ?? []).length === 0 && !addingHoliday && (
+                <p className={styles.empty}>지정 휴무일이 없습니다</p>
+              )}
+
+              {(settings?.holidays ?? []).length > 0 && (
+                <div className={styles.holidayList}>
+                  {(settings?.holidays ?? []).map((h) => (
+                    <div key={h.date} className={styles.holidayRow}>
+                      <span className={styles.holidayRowDate}>{formatDate(h.date)}</span>
+                      {editingReasonDate === h.date ? (
+                        <div className={styles.holidayReasonEdit}>
+                          <input
+                            className={styles.holidayAddReason}
+                            type="text"
+                            value={editingReason}
+                            onChange={(e) => setEditingReason(e.target.value)}
+                            onKeyDown={(e) => e.key === 'Enter' && saveEditReason(h.date)}
+                            autoFocus
+                          />
+                          <button className={styles.holidayConfirmBtn} onClick={() => saveEditReason(h.date)}>확인</button>
+                          <button className={styles.holidayCancelBtn} onClick={() => setEditingReasonDate(null)}>취소</button>
+                        </div>
+                      ) : (
+                        <span
+                          className={styles.holidayRowReason}
+                          onClick={() => startEditReason(h.date, h.reason)}
+                          title="클릭하여 사유 수정"
+                        >
+                          {h.reason || <span className={styles.reasonPlaceholder}>사유 없음 (클릭하여 입력)</span>}
+                        </span>
+                      )}
+                      <button
+                        className={styles.holidayRowRemove}
+                        onClick={() => removeHoliday(h.date)}
+                        disabled={deleteHolidayMut.isPending}
+                      >
+                        <MdClose size={14} />
                       </button>
-                    )}
-                  </div>
-                ))}
-                {holidaysEditing && (
-                  <div className={styles.holidayAddChip}>
-                    <input
-                      className={styles.holidayDateInput}
-                      type="date"
-                      value={newHoliday}
-                      onChange={(e) => setNewHoliday(e.target.value)}
-                    />
-                    <button className={styles.holidayAddBtn} onClick={addHoliday} disabled={!newHoliday}>
-                      <MdAdd size={14} />
-                      추가
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              {addingHoliday ? (
+                <div className={styles.holidayAddRow}>
+                  <input
+                    className={styles.holidayAddDate}
+                    type="date"
+                    value={newHoliday}
+                    onChange={(e) => setNewHoliday(e.target.value)}
+                  />
+                  <input
+                    className={styles.holidayAddReason}
+                    type="text"
+                    placeholder="지정 사유 (선택)"
+                    value={newReason}
+                    onChange={(e) => setNewReason(e.target.value)}
+                    onKeyDown={(e) => e.key === 'Enter' && addHoliday()}
+                  />
+                  <div className={styles.holidayAddActions}>
+                    <button className={styles.holidayConfirmBtn} onClick={addHoliday} disabled={!newHoliday || upsertHolidayMut.isPending}>
+                      {upsertHolidayMut.isPending ? '저장 중...' : '확인'}
+                    </button>
+                    <button className={styles.holidayCancelBtn} onClick={cancelAddHoliday}>
+                      취소
                     </button>
                   </div>
-                )}
-                {!holidaysEditing && holidays.length === 0 && (
-                  <p className={styles.empty}>지정 휴무일이 없습니다</p>
-                )}
-              </div>
+                </div>
+              ) : (
+                <button className={styles.holidayAddTrigger} onClick={() => setAddingHoliday(true)}>
+                  <MdAdd size={16} />
+                  휴무일 추가
+                </button>
+              )}
             </div>
           </div>
         </div>

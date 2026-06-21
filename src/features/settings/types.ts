@@ -27,5 +27,4 @@ export interface UpdateShopSettingsRequest {
   address: string
   slot_interval: number
   hours: ShopHourItem[]
-  holidays: Array<{ date: string; reason: string }>
 }
