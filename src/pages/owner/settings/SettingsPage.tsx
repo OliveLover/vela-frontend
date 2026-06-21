@@ -1,24 +1,21 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { MdAdd, MdClose, MdPictureAsPdf, MdUpload } from 'react-icons/md'
+import { useSettings, useUpdateSettings } from '../../../features/settings/api/useSettings.ts'
+import type { ShopHourItem, ShopSettings } from '../../../features/settings/types.ts'
+import Spinner from '../../../components/ui/loader/Spinner.tsx'
+import { useAuthStore } from '../../../store/authStore.ts'
 import styles from './SettingsPage.module.css'
 
-const DAYS = ['월', '화', '수', '목', '금', '토', '일'] as const
-type Day = (typeof DAYS)[number]
+// day_of_week: 0=일, 1=월, ..., 6=토
+const DAY_LABELS = ['일', '월', '화', '수', '목', '금', '토'] as const
+const DAYS_ORDER = [1, 2, 3, 4, 5, 6, 0] as const // 월~일 순서로 표시
 
-interface BusinessHour {
-  open: boolean
-  start: string
-  end: string
-}
-
-interface ShopInfo {
-  name: string
-  phone: string
-  address: string
-  businessHours: Record<Day, BusinessHour>
-  regularHolidays: Day[]
-  specialHolidays: string[]
-}
+const DEFAULT_HOURS: ShopHourItem[] = Array.from({ length: 7 }, (_, dow) => ({
+  day_of_week: dow,
+  is_open: dow !== 0,
+  open_time: '09:00',
+  close_time: '20:00',
+}))
 
 interface BusinessInfo {
   registration_number: string
@@ -28,114 +25,106 @@ interface BusinessInfo {
   documentUrl?: string
 }
 
-const defaultBusinessHours: Record<Day, BusinessHour> = {
-  월: { open: true, start: '09:00', end: '20:00' },
-  화: { open: true, start: '09:00', end: '20:00' },
-  수: { open: true, start: '09:00', end: '20:00' },
-  목: { open: true, start: '09:00', end: '20:00' },
-  금: { open: true, start: '09:00', end: '20:00' },
-  토: { open: true, start: '10:00', end: '18:00' },
-  일: { open: false, start: '10:00', end: '18:00' },
-}
-
-const dummyShopInfo: ShopInfo = {
-  name: '뷰티살롱 베라',
-  phone: '02-1234-5678',
-  address: '서울특별시 강남구 테헤란로 123',
-  businessHours: defaultBusinessHours,
-  regularHolidays: ['일'],
-  specialHolidays: ['2026-06-06', '2026-08-15'],
-}
-
-const dummyBusinessInfo: BusinessInfo = {
-  registration_number: '123-45-67890',
-  owner_name: '홍길동',
-  address: '서울특별시 강남구 테헤란로 123',
-  document: null,
-  documentUrl: undefined,
-}
-
 type Tab = 'shop' | 'business'
 
+function settingsToHoursMap(hours: ShopHourItem[]): Record<number, ShopHourItem> {
+  const map: Record<number, ShopHourItem> = {}
+  for (const h of hours) map[h.day_of_week] = h
+  return map
+}
+
+function mergeWithDefaults(hours: ShopHourItem[]): ShopHourItem[] {
+  const map = settingsToHoursMap(hours)
+  return DEFAULT_HOURS.map((def) => map[def.day_of_week] ?? def)
+}
+
 export default function SettingsPage() {
+  const { user } = useAuthStore()
+  const userId = user?.userId ?? ''
+
+  const { data: settings, isLoading } = useSettings(userId)
+  const updateMut = useUpdateSettings(userId)
+
   const [activeTab, setActiveTab] = useState<Tab>('shop')
-  const [shopInfo, setShopInfo] = useState<ShopInfo>(dummyShopInfo)
-  const [businessInfo, setBusinessInfo] =
-    useState<BusinessInfo>(dummyBusinessInfo)
   const [shopEditing, setShopEditing] = useState(false)
   const [businessEditing, setBusinessEditing] = useState(false)
+
+  // 매장 정보 draft state
+  const [name, setName] = useState('')
+  const [phone, setPhone] = useState('')
+  const [address, setAddress] = useState('')
+  const [slotInterval, setSlotInterval] = useState(30)
+  const [hours, setHours] = useState<ShopHourItem[]>(DEFAULT_HOURS)
+  const [holidays, setHolidays] = useState<Array<{ date: string; reason: string }>>([])
   const [newHoliday, setNewHoliday] = useState('')
+
+  // 사업자 정보 (로컬 전용)
+  const [businessInfo, setBusinessInfo] = useState<BusinessInfo>({
+    registration_number: '',
+    owner_name: '',
+    address: '',
+    document: null,
+  })
   const fileInputRef = useRef<HTMLInputElement>(null)
   const [documentPreview, setDocumentPreview] = useState<string | null>(null)
   const [documentType, setDocumentType] = useState<'image' | 'pdf' | null>(null)
 
+  // API 데이터 로드 시 draft 초기화
+  useEffect(() => {
+    if (!settings) return
+    setName(settings.name)
+    setPhone(settings.phone)
+    setAddress(settings.address)
+    setSlotInterval(settings.slot_interval)
+    setHours(mergeWithDefaults(settings.hours))
+    setHolidays(settings.holidays.map((h) => ({ date: h.date, reason: h.reason })))
+  }, [settings])
+
   const handleShopSave = () => {
-    // TODO: API 연동
+    updateMut.mutate(
+      { name, phone, address, slot_interval: slotInterval, hours, holidays },
+      { onSuccess: () => setShopEditing(false) }
+    )
+  }
+
+  const handleShopCancel = () => {
+    if (settings) {
+      setName(settings.name)
+      setPhone(settings.phone)
+      setAddress(settings.address)
+      setSlotInterval(settings.slot_interval)
+      setHours(mergeWithDefaults(settings.hours))
+      setHolidays(settings.holidays.map((h) => ({ date: h.date, reason: h.reason })))
+    }
     setShopEditing(false)
   }
 
-  const handleBusinessSave = () => {
-    // TODO: API 연동
-    setBusinessEditing(false)
+  const toggleHour = (dow: number) => {
+    setHours((prev) =>
+      prev.map((h) => (h.day_of_week === dow ? { ...h, is_open: !h.is_open } : h))
+    )
   }
 
-  const toggleBusinessHour = (day: Day) => {
-    setShopInfo((prev) => ({
-      ...prev,
-      businessHours: {
-        ...prev.businessHours,
-        [day]: {
-          ...prev.businessHours[day],
-          open: !prev.businessHours[day].open,
-        },
-      },
-    }))
+  const updateHourTime = (dow: number, field: 'open_time' | 'close_time', value: string) => {
+    setHours((prev) =>
+      prev.map((h) => (h.day_of_week === dow ? { ...h, [field]: value } : h))
+    )
   }
 
-  const updateBusinessHour = (
-    day: Day,
-    field: 'start' | 'end',
-    value: string
-  ) => {
-    setShopInfo((prev) => ({
-      ...prev,
-      businessHours: {
-        ...prev.businessHours,
-        [day]: { ...prev.businessHours[day], [field]: value },
-      },
-    }))
-  }
-
-  const toggleRegularHoliday = (day: Day) => {
-    setShopInfo((prev) => ({
-      ...prev,
-      regularHolidays: prev.regularHolidays.includes(day)
-        ? prev.regularHolidays.filter((d) => d !== day)
-        : [...prev.regularHolidays, day],
-    }))
-  }
-
-  const addSpecialHoliday = () => {
-    if (!newHoliday || shopInfo.specialHolidays.includes(newHoliday)) return
-    setShopInfo((prev) => ({
-      ...prev,
-      specialHolidays: [...prev.specialHolidays, newHoliday].sort(),
-    }))
+  const addHoliday = () => {
+    if (!newHoliday || holidays.some((h) => h.date === newHoliday)) return
+    setHolidays((prev) => [...prev, { date: newHoliday, reason: '' }].sort((a, b) => a.date.localeCompare(b.date)))
     setNewHoliday('')
   }
 
-  const removeSpecialHoliday = (date: string) => {
-    setShopInfo((prev) => ({
-      ...prev,
-      specialHolidays: prev.specialHolidays.filter((d) => d !== date),
-    }))
+  const removeHoliday = (date: string) => {
+    setHolidays((prev) => prev.filter((h) => h.date !== date))
   }
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0]
     if (!file) return
     setBusinessInfo((prev) => ({ ...prev, document: file }))
-
     if (file.type === 'application/pdf') {
       setDocumentType('pdf')
       setDocumentPreview(null)
@@ -148,22 +137,26 @@ export default function SettingsPage() {
   }
 
   const handleRemoveDocument = () => {
-    setBusinessInfo((prev) => ({
-      ...prev,
-      document: null,
-      documentUrl: undefined,
-    }))
+    setBusinessInfo((prev) => ({ ...prev, document: null, documentUrl: undefined }))
     setDocumentPreview(null)
     setDocumentType(null)
     if (fileInputRef.current) fileInputRef.current.value = ''
   }
 
   const formatDate = (date: string) =>
-    new Date(date).toLocaleDateString('ko-KR', {
+    new Date(date + 'T00:00:00').toLocaleDateString('ko-KR', {
       year: 'numeric',
       month: 'long',
       day: 'numeric',
     })
+
+  if (isLoading) {
+    return (
+      <div className={styles.pageLoader}>
+        <Spinner />
+      </div>
+    )
+  }
 
   return (
     <div className={styles.page}>
@@ -174,7 +167,6 @@ export default function SettingsPage() {
         </div>
       </div>
 
-      {/* 탭 */}
       <div className={styles.tabs}>
         <button
           className={`${styles.tab} ${activeTab === 'shop' ? styles.tabActive : ''}`}
@@ -197,21 +189,19 @@ export default function SettingsPage() {
             <span className={styles.sectionTitle}>매장 정보</span>
             {shopEditing ? (
               <div className={styles.editActions}>
-                <button
-                  className={styles.cancelBtn}
-                  onClick={() => setShopEditing(false)}
-                >
+                <button className={styles.cancelBtn} onClick={handleShopCancel}>
                   취소
                 </button>
-                <button className={styles.saveBtn} onClick={handleShopSave}>
-                  저장
+                <button
+                  className={styles.saveBtn}
+                  onClick={handleShopSave}
+                  disabled={updateMut.isPending}
+                >
+                  {updateMut.isPending ? '저장 중...' : '저장'}
                 </button>
               </div>
             ) : (
-              <button
-                className={styles.editBtn}
-                onClick={() => setShopEditing(true)}
-              >
+              <button className={styles.editBtn} onClick={() => setShopEditing(true)}>
                 수정
               </button>
             )}
@@ -227,13 +217,11 @@ export default function SettingsPage() {
                   {shopEditing ? (
                     <input
                       className={styles.input}
-                      value={shopInfo.name}
-                      onChange={(e) =>
-                        setShopInfo({ ...shopInfo, name: e.target.value })
-                      }
+                      value={name}
+                      onChange={(e) => setName(e.target.value)}
                     />
                   ) : (
-                    <p className={styles.value}>{shopInfo.name}</p>
+                    <p className={styles.value}>{name || '-'}</p>
                   )}
                 </div>
                 <div className={styles.field}>
@@ -241,13 +229,11 @@ export default function SettingsPage() {
                   {shopEditing ? (
                     <input
                       className={styles.input}
-                      value={shopInfo.phone}
-                      onChange={(e) =>
-                        setShopInfo({ ...shopInfo, phone: e.target.value })
-                      }
+                      value={phone}
+                      onChange={(e) => setPhone(e.target.value)}
                     />
                   ) : (
-                    <p className={styles.value}>{shopInfo.phone}</p>
+                    <p className={styles.value}>{phone || '-'}</p>
                   )}
                 </div>
               </div>
@@ -256,14 +242,32 @@ export default function SettingsPage() {
                 {shopEditing ? (
                   <input
                     className={styles.input}
-                    value={shopInfo.address}
-                    onChange={(e) =>
-                      setShopInfo({ ...shopInfo, address: e.target.value })
-                    }
+                    value={address}
+                    onChange={(e) => setAddress(e.target.value)}
                   />
                 ) : (
-                  <p className={styles.value}>{shopInfo.address}</p>
+                  <p className={styles.value}>{address || '-'}</p>
                 )}
+              </div>
+            </div>
+
+            {/* 예약 슬롯 간격 */}
+            <div className={styles.fieldGroup}>
+              <h3 className={styles.fieldGroupTitle}>예약 슬롯 간격</h3>
+              <div className={styles.field}>
+                <label className={styles.label}>예약 단위 시간</label>
+                <div className={styles.slotChips}>
+                  {[10, 30, 60].map((v) => (
+                    <button
+                      key={v}
+                      className={`${styles.slotChip} ${slotInterval === v ? styles.slotChipActive : ''}`}
+                      onClick={() => shopEditing && setSlotInterval(v)}
+                      disabled={!shopEditing}
+                    >
+                      {v}분
+                    </button>
+                  ))}
+                </div>
               </div>
             </div>
 
@@ -271,43 +275,44 @@ export default function SettingsPage() {
             <div className={styles.fieldGroup}>
               <h3 className={styles.fieldGroupTitle}>영업 시간</h3>
               <div className={styles.hoursTable}>
-                {DAYS.map((day) => {
-                  const hour = shopInfo.businessHours[day]
+                {DAYS_ORDER.map((dow) => {
+                  const hour = hours.find((h) => h.day_of_week === dow)
+                  if (!hour) return null
                   return (
                     <div
-                      key={day}
-                      className={`${styles.hourRow} ${!hour.open ? styles.hourRowClosed : ''}`}
+                      key={dow}
+                      className={`${styles.hourRow} ${!hour.is_open ? styles.hourRowClosed : ''}`}
                     >
-                      <span className={styles.dayLabel}>{day}</span>
+                      <span className={styles.dayLabel}>{DAY_LABELS[dow]}</span>
                       <button
-                        className={`${styles.openToggle} ${hour.open ? styles.openToggleOn : ''}`}
-                        onClick={() => shopEditing && toggleBusinessHour(day)}
+                        className={`${styles.openToggle} ${hour.is_open ? styles.openToggleOn : ''}`}
+                        onClick={() => shopEditing && toggleHour(dow)}
                         disabled={!shopEditing}
                       >
-                        {hour.open ? '영업' : '휴무'}
+                        {hour.is_open ? '영업' : '휴무'}
                       </button>
-                      {hour.open ? (
-                        <div className={styles.timeRange}>
-                          <input
-                            className={styles.timeInput}
-                            type="time"
-                            value={hour.start}
-                            disabled={!shopEditing}
-                            onChange={(e) =>
-                              updateBusinessHour(day, 'start', e.target.value)
-                            }
-                          />
-                          <span className={styles.timeSep}>~</span>
-                          <input
-                            className={styles.timeInput}
-                            type="time"
-                            value={hour.end}
-                            disabled={!shopEditing}
-                            onChange={(e) =>
-                              updateBusinessHour(day, 'end', e.target.value)
-                            }
-                          />
-                        </div>
+                      {hour.is_open ? (
+                        shopEditing ? (
+                          <div className={styles.timeRange}>
+                            <input
+                              className={styles.timeInput}
+                              type="time"
+                              value={hour.open_time}
+                              onChange={(e) => updateHourTime(dow, 'open_time', e.target.value)}
+                            />
+                            <span className={styles.timeSep}>~</span>
+                            <input
+                              className={styles.timeInput}
+                              type="time"
+                              value={hour.close_time}
+                              onChange={(e) => updateHourTime(dow, 'close_time', e.target.value)}
+                            />
+                          </div>
+                        ) : (
+                          <span className={styles.timeText}>
+                            {hour.open_time} ~ {hour.close_time}
+                          </span>
+                        )
                       ) : (
                         <span className={styles.closedLabel}>휴무일</span>
                       )}
@@ -317,68 +322,40 @@ export default function SettingsPage() {
               </div>
             </div>
 
-            {/* 정기 휴무일 */}
-            <div className={styles.fieldGroup}>
-              <h3 className={styles.fieldGroupTitle}>정기 휴무일</h3>
-              <p className={styles.fieldDesc}>
-                매주 정해진 휴무 요일을 선택하세요
-              </p>
-              <div className={styles.dayChips}>
-                {DAYS.map((day) => (
-                  <button
-                    key={day}
-                    className={`${styles.dayChip} ${shopInfo.regularHolidays.includes(day) ? styles.dayChipActive : ''}`}
-                    onClick={() => shopEditing && toggleRegularHoliday(day)}
-                    disabled={!shopEditing}
-                  >
-                    {day}
-                  </button>
-                ))}
-              </div>
-            </div>
-
             {/* 지정 휴무일 */}
             <div className={styles.fieldGroup}>
               <h3 className={styles.fieldGroupTitle}>지정 휴무일</h3>
-              <p className={styles.fieldDesc}>
-                공휴일, 임시 휴무 등 특정 날짜를 지정하세요
-              </p>
-              {shopEditing && (
-                <div className={styles.holidayAdd}>
-                  <input
-                    className={styles.input}
-                    type="date"
-                    value={newHoliday}
-                    onChange={(e) => setNewHoliday(e.target.value)}
-                  />
-                  <button
-                    className={styles.addHolidayBtn}
-                    onClick={addSpecialHoliday}
-                  >
-                    <MdAdd size={18} />
-                    추가
-                  </button>
-                </div>
-              )}
-              <div className={styles.holidayList}>
-                {shopInfo.specialHolidays.length === 0 ? (
+              <p className={styles.fieldDesc}>공휴일, 임시 휴무 등 특정 날짜를 지정하세요</p>
+              <div className={styles.holidayChips}>
+                {holidays.map((h) => (
+                  <div key={h.date} className={styles.holidayChip}>
+                    <span className={styles.holidayChipDate}>{formatDate(h.date)}</span>
+                    {shopEditing && (
+                      <button
+                        className={styles.holidayChipRemove}
+                        onClick={() => removeHoliday(h.date)}
+                      >
+                        <MdClose size={12} />
+                      </button>
+                    )}
+                  </div>
+                ))}
+                {shopEditing && (
+                  <div className={styles.holidayAddChip}>
+                    <input
+                      className={styles.holidayDateInput}
+                      type="date"
+                      value={newHoliday}
+                      onChange={(e) => setNewHoliday(e.target.value)}
+                    />
+                    <button className={styles.holidayAddBtn} onClick={addHoliday} disabled={!newHoliday}>
+                      <MdAdd size={14} />
+                      추가
+                    </button>
+                  </div>
+                )}
+                {!shopEditing && holidays.length === 0 && (
                   <p className={styles.empty}>지정 휴무일이 없습니다</p>
-                ) : (
-                  shopInfo.specialHolidays.map((date) => (
-                    <div key={date} className={styles.holidayItem}>
-                      <span className={styles.holidayDate}>
-                        {formatDate(date)}
-                      </span>
-                      {shopEditing && (
-                        <button
-                          className={styles.holidayRemove}
-                          onClick={() => removeSpecialHoliday(date)}
-                        >
-                          <MdClose size={14} />
-                        </button>
-                      )}
-                    </div>
-                  ))
                 )}
               </div>
             </div>
@@ -393,21 +370,15 @@ export default function SettingsPage() {
             <span className={styles.sectionTitle}>사업자 정보</span>
             {businessEditing ? (
               <div className={styles.editActions}>
-                <button
-                  className={styles.cancelBtn}
-                  onClick={() => setBusinessEditing(false)}
-                >
+                <button className={styles.cancelBtn} onClick={() => setBusinessEditing(false)}>
                   취소
                 </button>
-                <button className={styles.saveBtn} onClick={handleBusinessSave}>
+                <button className={styles.saveBtn} onClick={() => setBusinessEditing(false)}>
                   저장
                 </button>
               </div>
             ) : (
-              <button
-                className={styles.editBtn}
-                onClick={() => setBusinessEditing(true)}
-              >
+              <button className={styles.editBtn} onClick={() => setBusinessEditing(true)}>
                 수정
               </button>
             )}
@@ -425,16 +396,11 @@ export default function SettingsPage() {
                       placeholder="000-00-00000"
                       value={businessInfo.registration_number}
                       onChange={(e) =>
-                        setBusinessInfo({
-                          ...businessInfo,
-                          registration_number: e.target.value,
-                        })
+                        setBusinessInfo({ ...businessInfo, registration_number: e.target.value })
                       }
                     />
                   ) : (
-                    <p className={styles.value}>
-                      {businessInfo.registration_number || '-'}
-                    </p>
+                    <p className={styles.value}>{businessInfo.registration_number || '-'}</p>
                   )}
                 </div>
                 <div className={styles.field}>
@@ -445,16 +411,11 @@ export default function SettingsPage() {
                       placeholder="홍길동"
                       value={businessInfo.owner_name}
                       onChange={(e) =>
-                        setBusinessInfo({
-                          ...businessInfo,
-                          owner_name: e.target.value,
-                        })
+                        setBusinessInfo({ ...businessInfo, owner_name: e.target.value })
                       }
                     />
                   ) : (
-                    <p className={styles.value}>
-                      {businessInfo.owner_name || '-'}
-                    </p>
+                    <p className={styles.value}>{businessInfo.owner_name || '-'}</p>
                   )}
                 </div>
               </div>
@@ -466,10 +427,7 @@ export default function SettingsPage() {
                     placeholder="사업장 주소를 입력하세요"
                     value={businessInfo.address}
                     onChange={(e) =>
-                      setBusinessInfo({
-                        ...businessInfo,
-                        address: e.target.value,
-                      })
+                      setBusinessInfo({ ...businessInfo, address: e.target.value })
                     }
                   />
                 ) : (
@@ -478,24 +436,14 @@ export default function SettingsPage() {
               </div>
             </div>
 
-            {/* 사업자등록증 */}
             <div className={styles.fieldGroup}>
               <h3 className={styles.fieldGroupTitle}>사업자등록증</h3>
-              <p className={styles.fieldDesc}>
-                이미지(JPG, PNG) 또는 PDF 파일을 업로드하세요
-              </p>
+              <p className={styles.fieldDesc}>이미지(JPG, PNG) 또는 PDF 파일을 업로드하세요</p>
 
-              {/* 미리보기 */}
-              {(documentPreview ||
-                businessInfo.documentUrl ||
-                businessInfo.document) && (
+              {(documentPreview || businessInfo.documentUrl || businessInfo.document) && (
                 <div className={styles.documentPreview}>
                   {documentType === 'image' && documentPreview ? (
-                    <img
-                      src={documentPreview}
-                      alt="사업자등록증"
-                      className={styles.documentImage}
-                    />
+                    <img src={documentPreview} alt="사업자등록증" className={styles.documentImage} />
                   ) : (
                     <div className={styles.pdfPreview}>
                       <MdPictureAsPdf size={40} className={styles.pdfIcon} />
@@ -505,37 +453,28 @@ export default function SettingsPage() {
                     </div>
                   )}
                   {businessEditing && (
-                    <button
-                      className={styles.documentRemove}
-                      onClick={handleRemoveDocument}
-                    >
+                    <button className={styles.documentRemove} onClick={handleRemoveDocument}>
                       <MdClose size={16} />
                     </button>
                   )}
                 </div>
               )}
 
-              {/* 업로드 버튼 */}
-              {businessEditing &&
-                !businessInfo.document &&
-                !businessInfo.documentUrl && (
-                  <>
-                    <input
-                      ref={fileInputRef}
-                      type="file"
-                      accept="image/*,.pdf"
-                      className={styles.fileInput}
-                      onChange={handleFileChange}
-                    />
-                    <button
-                      className={styles.uploadBtn}
-                      onClick={() => fileInputRef.current?.click()}
-                    >
-                      <MdUpload size={18} />
-                      파일 업로드
-                    </button>
-                  </>
-                )}
+              {businessEditing && !businessInfo.document && !businessInfo.documentUrl && (
+                <>
+                  <input
+                    ref={fileInputRef}
+                    type="file"
+                    accept="image/*,.pdf"
+                    className={styles.fileInput}
+                    onChange={handleFileChange}
+                  />
+                  <button className={styles.uploadBtn} onClick={() => fileInputRef.current?.click()}>
+                    <MdUpload size={18} />
+                    파일 업로드
+                  </button>
+                </>
+              )}
             </div>
           </div>
         </div>

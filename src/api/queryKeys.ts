@@ -19,6 +19,7 @@ export const qk = {
 
   services: { all: (userId: string) => ['services', userId] as const },
   staff: { all: (userId: string) => ['staff', userId] as const },
+  settings: { all: (userId: string) => ['settings', userId] as const },
   revenues: {
     summary: (shopId: string, period?: string) =>
       ['revenues', shopId, { period }] as const,
