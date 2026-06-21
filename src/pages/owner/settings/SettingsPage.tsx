@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { MdAdd, MdClose, MdPictureAsPdf, MdUpload } from 'react-icons/md'
+import { MdAdd, MdCheck, MdClose, MdDelete, MdEdit, MdPictureAsPdf, MdUpload } from 'react-icons/md'
 import { useDeleteHoliday, useSettings, useUpdateSettings, useUpsertHoliday } from '../../../features/settings/api/useSettings.ts'
 import type { ShopHourItem, ShopSettings } from '../../../features/settings/types.ts'
 import Spinner from '../../../components/ui/loader/Spinner.tsx'
@@ -439,36 +439,34 @@ export default function SettingsPage() {
                     >
                       <span className={styles.dayLabel}>{DAY_LABELS[dow]}</span>
                       <button
-                        className={`${styles.openToggle} ${hour.is_open ? styles.openToggleOn : ''}`}
+                        className={`${styles.openToggle} ${hour.is_open ? styles.openToggleOn : styles.openToggleOff}`}
                         onClick={() => hoursEditing && toggleHour(dow)}
                         disabled={!hoursEditing}
                       >
                         {hour.is_open ? '영업' : '휴무'}
                       </button>
-                      {hour.is_open ? (
-                        hoursEditing ? (
-                          <div className={styles.timeRange}>
-                            <input
-                              className={styles.timeInput}
-                              type="time"
-                              value={hour.open_time}
-                              onChange={(e) => updateHourTime(dow, 'open_time', e.target.value)}
-                            />
-                            <span className={styles.timeSep}>~</span>
-                            <input
-                              className={styles.timeInput}
-                              type="time"
-                              value={hour.close_time}
-                              onChange={(e) => updateHourTime(dow, 'close_time', e.target.value)}
-                            />
-                          </div>
-                        ) : (
-                          <span className={styles.timeText}>
-                            {hour.open_time} ~ {hour.close_time}
-                          </span>
-                        )
+                      {hoursEditing ? (
+                        <div className={styles.timeRange}>
+                          <input
+                            className={styles.timeInput}
+                            type="time"
+                            value={hour.open_time}
+                            onChange={(e) => updateHourTime(dow, 'open_time', e.target.value)}
+                            disabled={!hour.is_open}
+                          />
+                          <span className={styles.timeSep}>~</span>
+                          <input
+                            className={styles.timeInput}
+                            type="time"
+                            value={hour.close_time}
+                            onChange={(e) => updateHourTime(dow, 'close_time', e.target.value)}
+                            disabled={!hour.is_open}
+                          />
+                        </div>
                       ) : (
-                        <span className={styles.closedLabel}>휴무일</span>
+                        <span className={styles.timeText}>
+                          {hour.open_time} ~ {hour.close_time}
+                        </span>
                       )}
                     </div>
                   )
@@ -501,34 +499,57 @@ export default function SettingsPage() {
                     <div key={h.date} className={styles.holidayRow}>
                       <span className={styles.holidayRowDate}>{formatDate(h.date)}</span>
                       {editingReasonDate === h.date ? (
-                        <div className={styles.holidayReasonEdit}>
-                          <input
-                            className={styles.holidayAddReason}
-                            type="text"
-                            value={editingReason}
-                            onChange={(e) => setEditingReason(e.target.value)}
-                            onKeyDown={(e) => e.key === 'Enter' && saveEditReason(h.date)}
-                            autoFocus
-                          />
-                          <button className={styles.holidayConfirmBtn} onClick={() => saveEditReason(h.date)}>확인</button>
-                          <button className={styles.holidayCancelBtn} onClick={() => setEditingReasonDate(null)}>취소</button>
-                        </div>
+                        <input
+                          className={`${styles.holidayAddReason} ${styles.holidayReasonInlineInput}`}
+                          type="text"
+                          value={editingReason}
+                          onChange={(e) => setEditingReason(e.target.value)}
+                          onKeyDown={(e) => e.key === 'Enter' && saveEditReason(h.date)}
+                          autoFocus
+                        />
                       ) : (
-                        <span
-                          className={styles.holidayRowReason}
-                          onClick={() => startEditReason(h.date, h.reason)}
-                          title="클릭하여 사유 수정"
-                        >
-                          {h.reason || <span className={styles.reasonPlaceholder}>사유 없음 (클릭하여 입력)</span>}
+                        <span className={styles.holidayRowReason}>
+                          {h.reason || '-'}
                         </span>
                       )}
-                      <button
-                        className={styles.holidayRowRemove}
-                        onClick={() => removeHoliday(h.date)}
-                        disabled={deleteHolidayMut.isPending}
-                      >
-                        <MdClose size={14} />
-                      </button>
+                      <div className={styles.holidayRowActions}>
+                        {editingReasonDate === h.date ? (
+                          <>
+                            <button
+                              className={`${styles.holidayIconBtn} ${styles.holidayIconBtnConfirm}`}
+                              onClick={() => saveEditReason(h.date)}
+                              title="저장"
+                            >
+                              <MdCheck size={16} />
+                            </button>
+                            <button
+                              className={styles.holidayIconBtn}
+                              onClick={() => setEditingReasonDate(null)}
+                              title="취소"
+                            >
+                              <MdClose size={16} />
+                            </button>
+                          </>
+                        ) : (
+                          <>
+                            <button
+                              className={styles.holidayIconBtn}
+                              onClick={() => startEditReason(h.date, h.reason)}
+                              title="사유 수정"
+                            >
+                              <MdEdit size={16} />
+                            </button>
+                            <button
+                              className={`${styles.holidayIconBtn} ${styles.holidayIconBtnDelete}`}
+                              onClick={() => removeHoliday(h.date)}
+                              disabled={deleteHolidayMut.isPending}
+                              title="삭제"
+                            >
+                              <MdDelete size={16} />
+                            </button>
+                          </>
+                        )}
+                      </div>
                     </div>
                   ))}
                 </div>
@@ -550,12 +571,21 @@ export default function SettingsPage() {
                     onChange={(e) => setNewReason(e.target.value)}
                     onKeyDown={(e) => e.key === 'Enter' && addHoliday()}
                   />
-                  <div className={styles.holidayAddActions}>
-                    <button className={styles.holidayConfirmBtn} onClick={addHoliday} disabled={!newHoliday || upsertHolidayMut.isPending}>
-                      {upsertHolidayMut.isPending ? '저장 중...' : '확인'}
+                  <div className={styles.holidayRowActions}>
+                    <button
+                      className={`${styles.holidayIconBtn} ${styles.holidayIconBtnConfirm}`}
+                      onClick={addHoliday}
+                      disabled={!newHoliday || upsertHolidayMut.isPending}
+                      title="확인"
+                    >
+                      <MdCheck size={16} />
                     </button>
-                    <button className={styles.holidayCancelBtn} onClick={cancelAddHoliday}>
-                      취소
+                    <button
+                      className={styles.holidayIconBtn}
+                      onClick={cancelAddHoliday}
+                      title="취소"
+                    >
+                      <MdClose size={16} />
                     </button>
                   </div>
                 </div>

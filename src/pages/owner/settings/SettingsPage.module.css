@@ -211,7 +211,7 @@
   background: var(--color-bg-secondary);
 }
 .hourRowClosed {
-  opacity: 0.5;
+  opacity: 0.6;
 }
 
 .dayLabel {
@@ -242,6 +242,11 @@
   border-color: var(--color-primary);
   color: #fff;
 }
+.openToggleOff {
+  background: #ef4444;
+  border-color: #ef4444;
+  color: #fff;
+}
 
 .timeRange {
   display: flex;
@@ -259,16 +264,16 @@
 .timeInput::-webkit-calendar-picker-indicator {
   display: none;
 }
+.timeInput:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
 .timeText {
   font-size: 13px;
   font-weight: 500;
   color: var(--color-text-primary);
 }
 .timeSep {
-  font-size: 12px;
-  color: var(--color-text-secondary);
-}
-.closedLabel {
   font-size: 12px;
   color: var(--color-text-secondary);
 }
@@ -341,14 +346,52 @@
 
 .holidayRow {
   display: grid;
-  grid-template-columns: 1fr 1fr auto;
+  grid-template-columns: auto 1fr auto;
   align-items: center;
-  padding: 12px 14px;
+  padding: 12px 14px 12px 18px;
   gap: 12px;
   border-bottom: 0.5px solid var(--color-border);
+  border-left: 5px solid var(--color-primary);
 }
 .holidayRow:last-child {
   border-bottom: none;
+}
+
+.holidayRowActions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.holidayIconBtn {
+  width: 30px;
+  height: 30px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--color-text-secondary);
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s;
+  flex-shrink: 0;
+}
+.holidayIconBtn:hover {
+  background: var(--color-bg-secondary);
+  color: var(--color-text-primary);
+}
+.holidayIconBtnDelete:hover {
+  background: rgba(239, 68, 68, 0.1);
+  color: var(--color-danger);
+}
+.holidayIconBtnConfirm:hover {
+  background: rgba(99, 102, 241, 0.1);
+  color: var(--color-primary);
+}
+
+.holidayReasonInlineInput {
+  width: 100%;
 }
 
 .holidayRowDate {
@@ -360,50 +403,15 @@
 .holidayRowReason {
   font-size: 13px;
   color: var(--color-text-secondary);
-  cursor: pointer;
-  border-radius: 6px;
-  padding: 2px 6px;
-  transition: background 0.15s;
-}
-.holidayRowReason:hover {
-  background: var(--color-bg-secondary);
 }
 
-.reasonPlaceholder {
-  font-style: italic;
-  opacity: 0.5;
-}
-
-.holidayReasonEdit {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  flex: 1;
-}
-
-.holidayRowRemove {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 26px;
-  height: 26px;
-  border: none;
-  border-radius: 6px;
-  background: transparent;
-  color: var(--color-text-secondary);
-  cursor: pointer;
-  flex-shrink: 0;
-  transition: background 0.15s, color 0.15s;
-}
-.holidayRowRemove:hover {
-  background: var(--color-danger);
-  color: #fff;
-}
 
 /* ─── 추가 행 ────────────────────────────────── */
 .holidayAddTrigger {
-  display: inline-flex;
+  display: flex;
   align-items: center;
+  justify-content: center;
+  width: 100%;
   gap: 6px;
   padding: 9px 16px;
   border: 1.5px dashed var(--color-border);
@@ -456,44 +464,6 @@
   border-color: var(--color-primary);
 }
 
-.holidayAddActions {
-  display: flex;
-  gap: 6px;
-  flex-shrink: 0;
-}
-
-.holidayConfirmBtn {
-  padding: 7px 14px;
-  border: none;
-  border-radius: 8px;
-  background: var(--color-primary);
-  color: #fff;
-  font-size: 13px;
-  font-weight: 500;
-  cursor: pointer;
-  transition: background 0.15s;
-}
-.holidayConfirmBtn:disabled {
-  opacity: 0.4;
-  cursor: default;
-}
-.holidayConfirmBtn:not(:disabled):hover {
-  background: var(--color-primary-hover);
-}
-
-.holidayCancelBtn {
-  padding: 7px 14px;
-  border: 0.5px solid var(--color-border);
-  border-radius: 8px;
-  background: transparent;
-  color: var(--color-text-secondary);
-  font-size: 13px;
-  cursor: pointer;
-  transition: background 0.15s;
-}
-.holidayCancelBtn:hover {
-  background: var(--color-bg-secondary);
-}
 
 /* ─── 사업자등록증 ───────────────────────────── */
 .fileInput {
