@@ -71,7 +71,7 @@ export default function StaffDetailModal({
           <p className={styles.confirmText}>
             <strong>{staff.user_name}</strong>을 퇴사 처리하시겠습니까?
             <br />
-            퇴사 처리 후 해당 스태프는 매장에 접근할 수 없습니다.
+            퇴사 처리 후 해당 직원은 매장에 접근할 수 없습니다.
           </p>
         </div>
       ) : (

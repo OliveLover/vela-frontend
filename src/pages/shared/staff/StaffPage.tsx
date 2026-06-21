@@ -204,7 +204,7 @@ export default function StaffPage() {
 
   const renderPendingCards = () =>
     pendingPageItems.length === 0 ? (
-      <p className={styles.empty}>승인 대기 중인 스태프가 없습니다</p>
+      <p className={styles.empty}>승인 대기 중인 직원가 없습니다</p>
     ) : (
       pendingPageItems.map((s) => (
         <div key={s.id} className={styles.card}>
@@ -249,10 +249,10 @@ export default function StaffPage() {
     <div className={styles.page}>
       <div className={styles.pageHeader}>
         <div>
-          <h1 className={styles.title}>스태프 관리</h1>
+          <h1 className={styles.title}>직원 관리</h1>
           <p className={styles.subtitle}>
             {activeTab === 'active'
-              ? `총 ${activeList.length}명의 스태프가 등록되어 있습니다`
+              ? `총 ${activeList.length}명의 직원가 등록되어 있습니다`
               : `${pendingList.length}명이 승인 대기 중입니다`}
           </p>
         </div>
@@ -286,7 +286,7 @@ export default function StaffPage() {
           className={`${styles.tab} ${activeTab === 'active' ? styles.tabActive : ''}`}
           onClick={() => setActiveTab('active')}
         >
-          스태프 목록
+          직원 목록
           <span className={styles.tabCount}>{activeList.length}</span>
         </button>
         <button

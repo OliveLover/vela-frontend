@@ -72,7 +72,7 @@ export default function StaffInviteModal({ isOpen, onClose }: StaffInviteModalPr
         {!inviteUrl ? (
           <>
             <p className={styles.desc}>
-              초대할 스태프의 역할을 선택하고 링크를 생성하세요. 링크를 통해 가입하면 승인 대기
+              초대할 직원의 역할을 선택하고 링크를 생성하세요. 링크를 통해 가입하면 승인 대기
               목록에 추가됩니다.
             </p>
             <div className={styles.field}>
@@ -98,7 +98,7 @@ export default function StaffInviteModal({ isOpen, onClose }: StaffInviteModalPr
         ) : (
           <>
             <p className={styles.desc}>
-              아래 링크를 스태프에게 공유하세요. 링크는 7일간 유효합니다.
+              아래 링크를 직원에게 공유하세요. 링크는 7일간 유효합니다.
             </p>
             <div className={styles.linkBox}>
               <span className={styles.linkText}>{inviteUrl}</span>
