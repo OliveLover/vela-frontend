@@ -79,6 +79,10 @@
   font-weight: 500;
 }
 
+[data-theme='dark'] .tabActive {
+  color: var(--color-text-primary);
+}
+
 .tabBadge {
   background: var(--color-danger);
   color: #fff;
@@ -237,6 +241,29 @@
   border-radius: 20px;
 }
 
-.resignedDate {
-  color: var(--color-danger);
+.desktopPagination {
+  display: flex;
+  justify-content: center;
+}
+
+.mobilePaginationBar {
+  display: none;
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  background: var(--color-bg);
+  border-top: 0.5px solid var(--color-border);
+  padding: 10px 16px;
+  z-index: 100;
+  justify-content: center;
+}
+
+@media (max-width: 1279px) {
+  .desktopPagination {
+    display: none;
+  }
+  .mobilePaginationBar {
+    display: flex;
+  }
 }

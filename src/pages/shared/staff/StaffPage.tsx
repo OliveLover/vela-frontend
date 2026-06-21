@@ -1,9 +1,9 @@
 import type { ColDef } from 'ag-grid-community'
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { MdAdd, MdCheck, MdClose, MdSearch } from 'react-icons/md'
 import DataGrid from '../../../components/grid/DataGrid.tsx'
-import StatusBadge from '../../../components/ui/badge/StatusBadge.tsx'
 import Spinner from '../../../components/ui/loader/Spinner.tsx'
+import Pagination from '../../../components/ui/pagination/Pagination.tsx'
 import {
   useApproveStaff,
   useRejectStaff,
@@ -12,19 +12,27 @@ import {
   useUpdateStaffRole,
 } from '../../../features/staff/api/useStaff.ts'
 import type { StaffMember } from '../../../features/staff/types.ts'
+import { useIsMobile } from '../../../hooks/useIsMobile.ts'
 import { useAuthStore } from '../../../store/authStore.ts'
+import { useUIStore } from '../../../store/uiStore.ts'
 import { formatDate } from '../../../utils/format.ts'
 import { roleLabel } from '../../../utils/roleLabel.ts'
 import StaffDetailModal from './StaffDetailModal.tsx'
 import StaffInviteModal from './StaffInviteModal.tsx'
 import styles from './StaffPage.module.css'
 
-type Tab = 'active' | 'pending' | 'left'
+const PAGE_SIZE = 16
+
+type Tab = 'active' | 'pending'
 
 export default function StaffPage() {
   const { user } = useAuthStore()
   const userId = user?.userId ?? ''
-  const { data: allStaff = [], isLoading } = useStaff(userId)
+  const isMobile = useIsMobile(1279)
+  const isTrulyMobile = useIsMobile(767)
+  const { sidebarOpen } = useUIStore()
+
+  const { data: allStaff = [], isLoading, isFetching } = useStaff(userId)
 
   const approveMut = useApproveStaff(userId)
   const rejectMut = useRejectStaff(userId)
@@ -32,13 +40,26 @@ export default function StaffPage() {
   const removeMut = useRemoveStaff(userId)
 
   const [activeTab, setActiveTab] = useState<Tab>('active')
+  const [activePage, setActivePage] = useState(0)
+  const [pendingPage, setPendingPage] = useState(0)
   const [detailModalOpen, setDetailModalOpen] = useState(false)
   const [inviteModalOpen, setInviteModalOpen] = useState(false)
   const [selectedStaff, setSelectedStaff] = useState<StaffMember | null>(null)
 
   const activeList = allStaff.filter((s) => s.status === 'active')
   const pendingList = allStaff.filter((s) => s.status === 'pending')
-  const leftList = allStaff.filter((s) => s.status === 'left' || s.status === 'rejected')
+
+  const activeTotalPages = Math.max(1, Math.ceil(activeList.length / PAGE_SIZE))
+  const pendingTotalPages = Math.max(1, Math.ceil(pendingList.length / PAGE_SIZE))
+
+  const activePageItems = useMemo(
+    () => activeList.slice(activePage * PAGE_SIZE, (activePage + 1) * PAGE_SIZE),
+    [activeList, activePage]
+  )
+  const pendingPageItems = useMemo(
+    () => pendingList.slice(pendingPage * PAGE_SIZE, (pendingPage + 1) * PAGE_SIZE),
+    [pendingList, pendingPage]
+  )
 
   const openDetail = (staff: StaffMember) => {
     setSelectedStaff(staff)
@@ -98,42 +119,8 @@ export default function StaffPage() {
     },
   ]
 
-  const leftColDefs: ColDef<StaffMember>[] = [
-    { field: 'user_name', headerName: '이름', flex: 1 },
-    { field: 'user_email', headerName: '이메일', flex: 2 },
-    {
-      field: 'role',
-      headerName: '역할',
-      flex: 1,
-      valueFormatter: (p) => roleLabel[p.value] ?? p.value,
-    },
-    {
-      field: 'status',
-      headerName: '상태',
-      width: 100,
-      cellRenderer: (p: { value: string }) => (
-        <StatusBadge
-          label={p.value === 'rejected' ? '거절' : '퇴사'}
-          variant="neutral"
-        />
-      ),
-    },
-    {
-      field: 'joined_at',
-      headerName: '입사일',
-      flex: 1,
-      valueFormatter: (p) => formatDate(p.value),
-    },
-    {
-      field: 'left_at',
-      headerName: '퇴사일',
-      flex: 1,
-      valueFormatter: (p) => formatDate(p.value),
-    },
-  ]
-
   const renderActiveCards = () =>
-    activeList.map((s) => (
+    activePageItems.map((s) => (
       <div key={s.id} className={styles.card}>
         <div className={styles.cardHeader}>
           <div className={styles.cardLeft}>
@@ -158,10 +145,10 @@ export default function StaffPage() {
     ))
 
   const renderPendingCards = () =>
-    pendingList.length === 0 ? (
+    pendingPageItems.length === 0 ? (
       <p className={styles.empty}>승인 대기 중인 스태프가 없습니다</p>
     ) : (
-      pendingList.map((s) => (
+      pendingPageItems.map((s) => (
         <div key={s.id} className={styles.card}>
           <div className={styles.cardHeader}>
             <div className={styles.cardLeft}>
@@ -187,40 +174,6 @@ export default function StaffPage() {
       ))
     )
 
-  const renderLeftCards = () =>
-    leftList.length === 0 ? (
-      <p className={styles.empty}>퇴사자가 없습니다</p>
-    ) : (
-      leftList.map((s) => (
-        <div key={s.id} className={styles.card}>
-          <div className={styles.cardHeader}>
-            <div className={styles.cardLeft}>
-              <span className={styles.cardName}>{s.user_name}</span>
-              <span className={styles.roleBadge}>{roleLabel[s.role] ?? s.role}</span>
-              <StatusBadge
-                label={s.status === 'rejected' ? '거절' : '퇴사'}
-                variant="neutral"
-              />
-            </div>
-          </div>
-          <div className={styles.cardBody}>
-            <div className={styles.cardRow}>
-              <span className={styles.cardLabel}>이메일</span>
-              <span className={styles.cardValue}>{s.user_email}</span>
-            </div>
-            {s.left_at && (
-              <div className={styles.cardRow}>
-                <span className={styles.cardLabel}>퇴사일</span>
-                <span className={`${styles.cardValue} ${styles.resignedDate}`}>
-                  {formatDate(s.left_at)}
-                </span>
-              </div>
-            )}
-          </div>
-        </div>
-      ))
-    )
-
   if (isLoading) {
     return (
       <div className={styles.pageLoader}>
@@ -229,12 +182,21 @@ export default function StaffPage() {
     )
   }
 
+  const currentPage = activeTab === 'active' ? activePage : pendingPage
+  const currentTotalPages = activeTab === 'active' ? activeTotalPages : pendingTotalPages
+  const currentTotal = activeTab === 'active' ? activeList.length : pendingList.length
+  const onPageChange = activeTab === 'active' ? setActivePage : setPendingPage
+
   return (
     <div className={styles.page}>
       <div className={styles.pageHeader}>
         <div>
           <h1 className={styles.title}>스태프 관리</h1>
-          <p className={styles.subtitle}>매장 스태프를 관리합니다</p>
+          <p className={styles.subtitle}>
+            {activeTab === 'active'
+              ? `총 ${activeList.length}명의 스태프가 등록되어 있습니다`
+              : `${pendingList.length}명이 승인 대기 중입니다`}
+          </p>
         </div>
         <button className={styles.addBtn} onClick={() => setInviteModalOpen(true)}>
           <MdAdd size={18} />
@@ -259,36 +221,53 @@ export default function StaffPage() {
             <span className={styles.tabBadge}>{pendingList.length}</span>
           )}
         </button>
-        <button
-          className={`${styles.tab} ${activeTab === 'left' ? styles.tabActive : ''}`}
-          onClick={() => setActiveTab('left')}
-        >
-          퇴사자
-          {leftList.length > 0 && (
-            <span className={styles.tabCount}>{leftList.length}</span>
-          )}
-        </button>
       </div>
 
       {activeTab === 'active' && (
         <>
-          <DataGrid rowData={activeList} columnDefs={staffColDefs} pagination />
+          <DataGrid
+            rowData={activePageItems}
+            columnDefs={staffColDefs}
+            fixedRows={PAGE_SIZE}
+            isFetching={isFetching}
+          />
           <div className={styles.cardList}>{renderActiveCards()}</div>
         </>
       )}
 
       {activeTab === 'pending' && (
         <>
-          <DataGrid rowData={pendingList} columnDefs={pendingColDefs} pagination />
+          <DataGrid
+            rowData={pendingPageItems}
+            columnDefs={pendingColDefs}
+            fixedRows={PAGE_SIZE}
+            isFetching={isFetching}
+          />
           <div className={styles.cardList}>{renderPendingCards()}</div>
         </>
       )}
 
-      {activeTab === 'left' && (
-        <>
-          <DataGrid rowData={leftList} columnDefs={leftColDefs} pagination />
-          <div className={styles.cardList}>{renderLeftCards()}</div>
-        </>
+      <div className={styles.desktopPagination}>
+        <Pagination
+          page={currentPage}
+          totalPages={currentTotalPages}
+          total={currentTotal}
+          onChange={onPageChange}
+        />
+      </div>
+
+      {isMobile && (
+        <div
+          className={styles.mobilePaginationBar}
+          style={isTrulyMobile ? {} : { left: sidebarOpen ? '270px' : '64px' }}
+        >
+          <Pagination
+            page={currentPage}
+            totalPages={currentTotalPages}
+            total={currentTotal}
+            onChange={onPageChange}
+          />
+        </div>
       )}
 
       <StaffDetailModal

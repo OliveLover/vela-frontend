@@ -1,7 +1,7 @@
 import type { ShopPermissions } from '../../types/auth.ts'
 
 export type ShopRole = 'OWNER' | 'MANAGER' | 'STAFF'
-export type MemberStatus = 'pending' | 'active' | 'rejected' | 'left'
+export type MemberStatus = 'pending' | 'active'
 
 export interface StaffMember {
   id: string
@@ -14,7 +14,6 @@ export interface StaffMember {
   status: MemberStatus
   permissions: ShopPermissions
   joined_at: string
-  left_at?: string
 }
 
 export interface InviteInfo {
