@@ -83,14 +83,14 @@ export default function StaffInviteModal({ isOpen, onClose }: StaffInviteModalPr
                   onClick={() => setRole('STAFF')}
                   type="button"
                 >
-                  스태프
+                  Staff
                 </button>
                 <button
                   className={`${styles.roleBtn} ${role === 'MANAGER' ? styles.roleBtnActive : ''}`}
                   onClick={() => setRole('MANAGER')}
                   type="button"
                 >
-                  매니저
+                  Manager
                 </button>
               </div>
             </div>

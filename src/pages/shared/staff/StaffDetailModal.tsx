@@ -98,8 +98,8 @@ export default function StaffDetailModal({
               onChange={(e) => setRole(e.target.value)}
               disabled={!isActive}
             >
-              <option value="MANAGER">매니저</option>
-              <option value="STAFF">스태프</option>
+              <option value="MANAGER">Manager</option>
+              <option value="STAFF">Staff</option>
             </select>
           </div>
           <div className={styles.field}>
