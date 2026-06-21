@@ -241,6 +241,76 @@
   border-radius: 20px;
 }
 
+/* ─── 모바일 인라인 필터 ──────────────────────── */
+.mobileFilter {
+  display: none;
+  flex-direction: column;
+  align-items: center;
+}
+
+.mobileFilterPanel {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 16px;
+  height: 50px;
+  background: var(--color-bg);
+  border: 0.5px solid var(--color-border);
+  border-radius: 16px;
+}
+
+.mobileFilterPanelActive {
+  border-color: var(--color-primary);
+}
+
+.mobileFilterIcon {
+  color: var(--color-text-secondary);
+  flex-shrink: 0;
+}
+
+.mobileFilterInput {
+  flex: 1;
+  border: none;
+  outline: none;
+  font-size: 16px;
+  background: transparent;
+  color: var(--color-text-primary);
+}
+
+.mobileFilterInput::placeholder {
+  color: var(--color-text-secondary);
+}
+
+.mobileResetBtn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 24px;
+  height: 24px;
+  border: none;
+  border-radius: 50%;
+  background: var(--color-bg-secondary);
+  color: var(--color-text-secondary);
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s;
+}
+
+.mobileResetBtn:hover {
+  background: var(--color-danger-bg);
+  color: var(--color-danger);
+}
+
+@media (max-width: 1279px) {
+  .mobileFilter {
+    display: flex;
+    position: sticky;
+    top: 16px;
+    z-index: 10;
+  }
+}
+
 .desktopPagination {
   display: flex;
   justify-content: center;

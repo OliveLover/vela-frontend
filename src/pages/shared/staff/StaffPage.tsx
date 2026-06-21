@@ -1,6 +1,7 @@
 import type { ColDef } from 'ag-grid-community'
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { MdAdd, MdCheck, MdClose, MdSearch } from 'react-icons/md'
+import FilterPanel from '../../../components/admin/FilterPanel.tsx'
 import DataGrid from '../../../components/grid/DataGrid.tsx'
 import Spinner from '../../../components/ui/loader/Spinner.tsx'
 import Pagination from '../../../components/ui/pagination/Pagination.tsx'
@@ -42,12 +43,63 @@ export default function StaffPage() {
   const [activeTab, setActiveTab] = useState<Tab>('active')
   const [activePage, setActivePage] = useState(0)
   const [pendingPage, setPendingPage] = useState(0)
+  const [search, setSearch] = useState<string | undefined>()
+  const [filterModalOpen, setFilterModalOpen] = useState(false)
+  const [mobileSearchInput, setMobileSearchInput] = useState('')
+  const mobileFilterRef = useRef<HTMLDivElement>(null)
+  const mobileDebounceRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const [detailModalOpen, setDetailModalOpen] = useState(false)
   const [inviteModalOpen, setInviteModalOpen] = useState(false)
   const [selectedStaff, setSelectedStaff] = useState<StaffMember | null>(null)
 
-  const activeList = allStaff.filter((s) => s.status === 'active')
-  const pendingList = allStaff.filter((s) => s.status === 'pending')
+  useEffect(() => {
+    const handler = (e: KeyboardEvent) => {
+      const tag = (e.target as HTMLElement).tagName
+      const isTyping = tag === 'INPUT' || tag === 'TEXTAREA' || (e.target as HTMLElement).isContentEditable
+      if ((e.ctrlKey || e.metaKey) && e.key === 'f') {
+        e.preventDefault()
+        if (!isMobile) setFilterModalOpen(true)
+        return
+      }
+      if (e.key === 'Backspace' && !filterModalOpen && !detailModalOpen && !inviteModalOpen && !isTyping) {
+        setSearch(undefined)
+        setActivePage(0)
+        setPendingPage(0)
+      }
+    }
+    window.addEventListener('keydown', handler)
+    return () => window.removeEventListener('keydown', handler)
+  }, [filterModalOpen, detailModalOpen, inviteModalOpen, isMobile])
+
+  const filtered = useMemo(() => {
+    if (!search) return allStaff
+    const q = search.toLowerCase()
+    return allStaff.filter(
+      (s) => s.user_name?.toLowerCase().includes(q) || s.user_email?.toLowerCase().includes(q)
+    )
+  }, [allStaff, search])
+
+  const activeList = filtered.filter((s) => s.status === 'active')
+  const pendingList = filtered.filter((s) => s.status === 'pending')
+
+  const hasFilter = search !== undefined
+
+  const handleMobileSearchChange = (value: string) => {
+    setMobileSearchInput(value)
+    if (mobileDebounceRef.current) clearTimeout(mobileDebounceRef.current)
+    mobileDebounceRef.current = setTimeout(() => {
+      setSearch(value.trim() || undefined)
+      setActivePage(0)
+      setPendingPage(0)
+    }, 300)
+  }
+
+  const resetFilter = () => {
+    setSearch(undefined)
+    setMobileSearchInput('')
+    setActivePage(0)
+    setPendingPage(0)
+  }
 
   const activeTotalPages = Math.max(1, Math.ceil(activeList.length / PAGE_SIZE))
   const pendingTotalPages = Math.max(1, Math.ceil(pendingList.length / PAGE_SIZE))
@@ -204,6 +256,25 @@ export default function StaffPage() {
         </button>
       </div>
 
+      {isMobile && (
+        <div ref={mobileFilterRef} className={styles.mobileFilter}>
+          <div className={`${styles.mobileFilterPanel} ${hasFilter ? styles.mobileFilterPanelActive : ''}`}>
+            <MdSearch size={18} className={styles.mobileFilterIcon} />
+            <input
+              className={styles.mobileFilterInput}
+              placeholder="이름, 이메일로 검색..."
+              value={mobileSearchInput}
+              onChange={(e) => handleMobileSearchChange(e.target.value)}
+            />
+            {hasFilter && (
+              <button className={styles.mobileResetBtn} onClick={resetFilter}>
+                <MdClose size={14} />
+              </button>
+            )}
+          </div>
+        </div>
+      )}
+
       <div className={styles.tabs}>
         <button
           className={`${styles.tab} ${activeTab === 'active' ? styles.tabActive : ''}`}
@@ -288,6 +359,16 @@ export default function StaffPage() {
         isOpen={inviteModalOpen}
         onClose={() => setInviteModalOpen(false)}
       />
+
+      {!isMobile && (
+        <FilterPanel
+          isOpen={filterModalOpen}
+          onClose={() => setFilterModalOpen(false)}
+          searchPlaceholder="이름, 이메일로 검색..."
+          searchValue={search}
+          onSearchChange={(v) => { setSearch(v); setActivePage(0); setPendingPage(0) }}
+        />
+      )}
     </div>
   )
 }
