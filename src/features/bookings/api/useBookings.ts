@@ -1,52 +1,65 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { qk } from '../../../api/queryKeys.ts'
-import {
-  createBooking,
-  deleteBooking,
-  getBookings,
-  updateBooking,
-  type BookingInput,
-} from './bookings.api.ts'
+import type { ApiError } from '../../../api/client.ts'
+import { toast } from '../../../store/toastStore.ts'
+import type { CreateBookingInput, UpdateBookingInput } from '../types.ts'
+import { createBooking, deleteBooking, getBookings, updateBooking } from './bookings.api.ts'
 
-// 목록 조회
-export function useBookings(shopId: string) {
+function apiMsg(err: unknown, fallback: string): string {
+  const e = err as ApiError | undefined
+  return e?.message ? `${fallback}: ${e.message}` : fallback
+}
+
+export function useBookings(shopId: string, from: string, to: string) {
   return useQuery({
-    queryKey: qk.bookings.all(shopId),
-    queryFn: () => getBookings(shopId),
-    enabled: !!shopId, // shopId 없으면 호출 안 함
+    queryKey: qk.bookings.list(shopId, from, to),
+    queryFn: () => getBookings(from, to),
+    enabled: !!shopId && !!from && !!to,
   })
 }
 
-// 생성
 export function useCreateBooking(shopId: string) {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: (input: BookingInput) => createBooking(input),
+    mutationFn: (input: CreateBookingInput) => createBooking(input),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: qk.bookings.all(shopId) })
+      toast.success('예약이 추가됐어요')
+    },
+    onError: (err) => {
+      console.error('[createBooking]', err)
+      toast.error(apiMsg(err, '예약 추가에 실패했어요'))
     },
   })
 }
 
-// 수정
 export function useUpdateBooking(shopId: string) {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: ({ id, patch }: { id: string; patch: Partial<BookingInput> }) =>
-      updateBooking(id, patch),
+    mutationFn: ({ id, req }: { id: string; req: UpdateBookingInput }) =>
+      updateBooking(id, req),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: qk.bookings.all(shopId) })
+      toast.success('예약이 수정됐어요')
+    },
+    onError: (err) => {
+      console.error('[updateBooking]', err)
+      toast.error(apiMsg(err, '예약 수정에 실패했어요'))
     },
   })
 }
 
-// 삭제
 export function useDeleteBooking(shopId: string) {
   const qc = useQueryClient()
   return useMutation({
     mutationFn: (id: string) => deleteBooking(id),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: qk.bookings.all(shopId) })
+      toast.success('예약이 삭제됐어요')
+    },
+    onError: (err) => {
+      console.error('[deleteBooking]', err)
+      toast.error(apiMsg(err, '예약 삭제에 실패했어요'))
     },
   })
 }

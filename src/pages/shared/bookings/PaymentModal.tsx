@@ -30,7 +30,7 @@ export default function PaymentModal({
   booking,
   onConfirm,
 }: PaymentModalProps) {
-  const [amount, setAmount] = useState(String(booking.amount ?? ''))
+  const [amount, setAmount] = useState(String(booking.total_amount ?? ''))
   const [paymentMethod, setPaymentMethod] = useState<
     'cash' | 'card' | 'transfer' | 'unpaid'
   >('card')

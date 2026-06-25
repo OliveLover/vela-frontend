@@ -256,3 +256,32 @@
 .resignBtn:hover {
   background: var(--color-danger-bg);
 }
+
+/* 색상 피커 */
+.colorRow {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.colorSwatch {
+  position: relative;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  border: 2px solid var(--color-border);
+  flex-shrink: 0;
+  display: block;
+  transition: box-shadow 0.15s;
+  overflow: hidden;
+}
+
+.colorSwatch:hover {
+  box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.2);
+}
+
+.colorHex {
+  font-size: 13px;
+  font-family: monospace;
+  color: var(--color-text-secondary);
+}

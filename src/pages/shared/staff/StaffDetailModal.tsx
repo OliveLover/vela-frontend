@@ -3,11 +3,14 @@ import Modal from '../../../components/ui/modal/Modal.tsx'
 import type { StaffMember } from '../../../features/staff/types.ts'
 import styles from './StaffDetailModal.module.css'
 
+const DEFAULT_COLOR = '#6366f1'
+
 interface StaffDetailModalProps {
   isOpen: boolean
   onClose: () => void
   staff: StaffMember | null
-  onSaveRole: (id: string, role: string) => void
+  canEditColor: boolean
+  onSave: (id: string, role: string, color: string) => void
   onRemove: (id: string) => void
 }
 
@@ -15,14 +18,19 @@ export default function StaffDetailModal({
   isOpen,
   onClose,
   staff,
-  onSaveRole,
+  canEditColor,
+  onSave,
   onRemove,
 }: StaffDetailModalProps) {
   const [role, setRole] = useState<string>('STAFF')
+  const [color, setColor] = useState<string>(DEFAULT_COLOR)
   const [confirmRemove, setConfirmRemove] = useState(false)
 
   useEffect(() => {
-    if (staff) setRole(staff.role)
+    if (staff) {
+      setRole(staff.role)
+      setColor(staff.color ?? DEFAULT_COLOR)
+    }
     setConfirmRemove(false)
   }, [staff, isOpen])
 
@@ -58,7 +66,7 @@ export default function StaffDetailModal({
               취소
             </button>
             {isActive && (
-              <button className={styles.saveBtn} onClick={() => onSaveRole(staff.id, role)}>
+              <button className={styles.saveBtn} onClick={() => onSave(staff.id, role, color)}>
                 저장
               </button>
             )}
@@ -101,6 +109,25 @@ export default function StaffDetailModal({
               <option value="MANAGER">Manager</option>
               <option value="STAFF">Staff</option>
             </select>
+          </div>
+          <div className={styles.field}>
+            <label className={styles.label}>예약 색상</label>
+            <div className={styles.colorRow}>
+              <label
+                className={styles.colorSwatch}
+                style={{ background: color, cursor: isActive && canEditColor ? 'pointer' : 'not-allowed' }}
+                title={canEditColor ? '색상 선택' : '관리자/매니저만 변경할 수 있어요'}
+              >
+                <input
+                  type="color"
+                  value={color}
+                  onChange={(e) => setColor(e.target.value)}
+                  disabled={!isActive || !canEditColor}
+                  style={{ position: 'absolute', opacity: 0, width: '1px', height: '1px' }}
+                />
+              </label>
+              <span className={styles.colorHex}>{color.toUpperCase()}</span>
+            </div>
           </div>
           <div className={styles.field}>
             <label className={styles.label}>상태</label>

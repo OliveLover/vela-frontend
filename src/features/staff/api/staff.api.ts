@@ -37,6 +37,11 @@ export async function updateStaffRole(memberId: string, role: string): Promise<S
   return data.data
 }
 
+export async function updateStaffColor(memberId: string, color: string): Promise<StaffMember> {
+  const { data } = await apiClient.patch<ApiResponse<StaffMember>>(`/shop/staff/${memberId}/color`, { color })
+  return data.data
+}
+
 export async function removeStaff(memberId: string): Promise<void> {
   await apiClient.delete(`/shop/staff/${memberId}`)
 }

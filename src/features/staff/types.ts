@@ -15,6 +15,7 @@ export interface StaffMember {
   permissions: ShopPermissions
   joined_at: string
   left_at?: string
+  color?: string
 }
 
 export interface InviteInfo {

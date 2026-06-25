@@ -366,43 +366,161 @@
   color: #ef4444;
 }
 
-/* ─── 스케줄 래퍼 ────────────────────────────── */
-.scheduleWrap {
-  border: 0.5px solid var(--color-border);
-  border-radius: 12px;
+/* ─── 일간 뷰 (컬럼 정렬 보장 구조) ─────────── */
+.daySchedule {
+  overflow-x: auto;
+}
+
+.dayHead {
+  display: flex;
+  min-width: max-content;
+}
+
+.dayTimeHead {
+  width: 64px;
+  flex-shrink: 0;
+  border-right: 0.5px solid var(--color-border);
+}
+
+.dayStaffHead {
+  flex: 1;
+  min-width: 140px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 16px 8px;
+  gap: 8px;
+  border-right: 0.5px solid var(--color-border);
+}
+
+.dayStaffHead:last-child {
+  border-right: none;
+}
+
+.dayBody {
+  display: flex;
+  min-width: max-content;
+}
+
+.dayTimeBody {
+  width: 64px;
+  flex-shrink: 0;
+  position: relative;
+  border-right: 0.5px solid var(--color-border);
+  overflow: visible;
+}
+
+.dayStaffBody {
+  flex: 1;
+  min-width: 140px;
+  position: relative;
   overflow: hidden;
+  border-right: 0.5px solid var(--color-border);
+}
+
+.dayStaffBody:last-child {
+  border-right: none;
+}
+
+.nowDotOnly {
+  position: absolute;
+  right: -4px;
+  transform: translateY(-50%);
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--color-danger);
+  z-index: 10;
+  pointer-events: none;
+}
+
+.nowLineOnly {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 1.5px;
+  background: var(--color-danger);
+  transform: translateY(-50%);
+  z-index: 5;
+  pointer-events: none;
+}
+
+/* ─── 스케줄 래퍼 (주간 뷰용) ───────────────── */
+.scheduleWrap {
+  overflow: hidden;
+  overflow-x: auto;
 }
 
 .staffHeader {
   display: flex;
-  background: var(--color-bg-secondary);
+  background: var(--color-bg);
   border-bottom: 0.5px solid var(--color-border);
+  min-width: max-content;
 }
 
 .timeLabelSpacer {
-  width: 72px;
+  width: 64px;
   flex-shrink: 0;
   border-right: 0.5px solid var(--color-border);
 }
 
 .staffHeaderCell {
   flex: 1;
+  min-width: 140px;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  padding: 10px 0;
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--color-text-secondary);
+  padding: 16px 8px;
   border-right: 0.5px solid var(--color-border);
-  gap: 2px;
+  gap: 8px;
 }
 .staffHeaderCell:last-child {
   border-right: none;
 }
 .staffHeaderCellToday {
   color: var(--color-primary);
+}
+.staffHeaderCellClosed {
+  color: var(--color-text-secondary);
+  opacity: 0.6;
+}
+.closedBadge {
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--color-text-secondary);
+  background: var(--color-bg-secondary);
+  border: 0.5px solid var(--color-border);
+  border-radius: 4px;
+  padding: 1px 5px;
+  letter-spacing: 0.3px;
+}
+
+.staffAvatar {
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 22px;
+  font-weight: 700;
+  color: #fff;
+  flex-shrink: 0;
+  letter-spacing: -0.5px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+}
+
+.staffAvatarName {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--color-text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+  text-align: center;
 }
 
 .dateNum {
@@ -424,30 +542,47 @@
 .dayGridWrap {
   display: flex;
   position: relative;
-  min-height: 600px;
-  height: auto;
   background: var(--color-bg);
-  padding-bottom: 10px;
+  overflow-y: auto;
+  min-width: max-content;
+  padding-bottom: 40px;
 }
 
 .timeLabels {
-  width: 72px;
+  width: 56px;
   flex-shrink: 0;
   position: relative;
   border-right: 0.5px solid var(--color-border);
+  overflow: visible;
 }
 
 .timeLabel {
   position: absolute;
   right: 8px;
   transform: translateY(-50%);
-  font-size: 11px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 1px;
+}
+.timePeriod {
+  font-size: 10px;
+  font-weight: 400;
   color: var(--color-text-secondary);
-  white-space: nowrap;
+  opacity: 0.65;
+  line-height: 1.2;
+}
+.timeHour {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--color-text-secondary);
+  line-height: 1.2;
+  letter-spacing: 0.2px;
 }
 
 .staffColumn {
   flex: 1;
+  min-width: 140px;
   position: relative;
   border-right: 0.5px solid var(--color-border);
   overflow: hidden;
@@ -459,51 +594,114 @@
 .staffColumnToday {
   background: color-mix(in srgb, var(--color-primary) 5%, transparent);
 }
+.staffColumnClosed {
+  background: repeating-linear-gradient(
+    -45deg,
+    transparent,
+    transparent 8px,
+    rgba(0, 0, 0, 0.03) 8px,
+    rgba(0, 0, 0, 0.03) 9px
+  );
+}
+
+.closedDayPanel {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  background: repeating-linear-gradient(
+    -45deg,
+    transparent,
+    transparent 8px,
+    rgba(0, 0, 0, 0.025) 8px,
+    rgba(0, 0, 0, 0.025) 9px
+  );
+}
+
+.closedDayLabel {
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--color-text-secondary);
+  opacity: 0.5;
+}
+
+.closedDayReason {
+  font-size: 13px;
+  color: var(--color-text-secondary);
+  opacity: 0.45;
+}
+
+.weekClosedPanel {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  pointer-events: none;
+}
 
 .gridLine {
   position: absolute;
   left: 0;
   right: 0;
   height: 0.5px;
-  background: var(--color-border);
+  background: color-mix(in srgb, var(--color-border) 60%, transparent);
 }
 
 .bookingBlock {
   position: absolute;
-  left: 3px;
-  right: 3px;
-  border-radius: 6px;
-  padding: 4px 6px;
+  left: 4px;
+  right: 4px;
+  border-radius: 8px;
+  padding: 5px 8px;
   cursor: pointer;
   overflow: hidden;
   display: flex;
   flex-direction: column;
-  gap: 1px;
-  transition: filter 0.15s;
-  min-height: 20px;
+  gap: 2px;
+  transition: filter 0.15s, transform 0.1s;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.15);
 }
 .bookingBlock:hover {
-  filter: brightness(0.9);
+  filter: brightness(0.92);
+  transform: scaleX(0.98);
+}
+
+.blockStatusDot {
+  position: absolute;
+  top: 5px;
+  right: 6px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  border: 1.5px solid rgba(255, 255, 255, 0.6);
+  flex-shrink: 0;
 }
 
 .blockCustomer {
   font-size: 12px;
-  font-weight: 600;
+  font-weight: 700;
   color: #fff;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+  padding-right: 12px;
 }
 .blockService {
   font-size: 11px;
-  color: rgba(255, 255, 255, 0.85);
+  color: rgba(255, 255, 255, 0.88);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 .blockTime {
   font-size: 10px;
-  color: rgba(255, 255, 255, 0.7);
+  color: rgba(255, 255, 255, 0.72);
+  margin-top: 1px;
 }
 
 .nowIndicator {
@@ -521,7 +719,7 @@
   border-radius: 50%;
   background: var(--color-danger);
   flex-shrink: 0;
-  margin-left: 70px;
+  margin-left: 62px;
 }
 .nowLine {
   flex: 1;

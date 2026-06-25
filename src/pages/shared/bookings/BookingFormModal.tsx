@@ -1,37 +1,36 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import Modal from '../../../components/ui/modal/Modal.tsx'
-import {
-  statusColor,
-  statusLabel,
-} from '../../../features/bookings/constants.ts'
-import type {
-  Booking,
-  BookingStatus,
-} from '../../../features/bookings/types.ts'
+import { useCustomers } from '../../../features/customers/api/useCustomers.ts'
+import { useServices } from '../../../features/services/api/useServices.ts'
+import { useStaff } from '../../../features/staff/api/useStaff.ts'
+import { statusColor, statusLabel } from '../../../features/bookings/constants.ts'
+import type { Booking, BookingFormData, BookingStatus } from '../../../features/bookings/types.ts'
+import { useAuthStore } from '../../../store/authStore.ts'
 import styles from './BookingFormModal.module.css'
 
 interface BookingFormModalProps {
   isOpen: boolean
   onClose: () => void
   booking: Booking | null
-  onSave: (data: Omit<Booking, 'booking_id'>) => void
+  onSave: (data: BookingFormData) => void
   onStatusChange: (id: string, status: BookingStatus) => void
   onDelete: (id: string) => void
 }
 
-const defaultForm = {
+const defaultForm: BookingFormData = {
   date: new Date().toISOString().split('T')[0],
   start_time: '10:00',
   end_time: '11:00',
   customer_name: '',
+  customer_id: undefined,
   service_name: '',
+  service_id: undefined,
   staff_name: '',
-  status: 'confirmed' as BookingStatus,
-  memo: '',
+  staff_id: undefined,
+  status: 'confirmed',
+  note: '',
+  total_amount: 0,
 }
-
-const serviceOptions = ['커트', '염색', '파마', '클리닉']
-const staffOptions = ['김매니저', '이스태프']
 
 export default function BookingFormModal({
   isOpen,
@@ -41,8 +40,38 @@ export default function BookingFormModal({
   onStatusChange,
   onDelete,
 }: BookingFormModalProps) {
-  const [form, setForm] = useState(defaultForm)
+  const { user } = useAuthStore()
+  const userId = user?.userId ?? ''
+
+  const { data: staffList = [] } = useStaff(userId)
+  const { data: serviceList = [] } = useServices(userId)
+  const { data: customerList = [] } = useCustomers(userId)
+
+  const activeStaff = useMemo(
+    () => staffList.filter((s) => s.status === 'active'),
+    [staffList]
+  )
+  const activeServices = useMemo(
+    () => serviceList.filter((s) => s.is_active),
+    [serviceList]
+  )
+
+  const [form, setForm] = useState<BookingFormData>(defaultForm)
   const [confirmDelete, setConfirmDelete] = useState(false)
+  const [customerSearch, setCustomerSearch] = useState('')
+  const [showCustomerDropdown, setShowCustomerDropdown] = useState(false)
+  const customerWrapRef = useRef<HTMLDivElement>(null)
+
+  const filteredCustomers = useMemo(() => {
+    const q = customerSearch.trim().toLowerCase()
+    if (!q) return []
+    return customerList
+      .filter(
+        (c) =>
+          c.name.toLowerCase().includes(q) || c.phone.includes(customerSearch.trim())
+      )
+      .slice(0, 8)
+  }, [customerList, customerSearch])
 
   useEffect(() => {
     if (booking) {
@@ -51,23 +80,60 @@ export default function BookingFormModal({
         start_time: booking.start_time,
         end_time: booking.end_time,
         customer_name: booking.customer_name,
+        customer_id: booking.customer_id,
         service_name: booking.service_name,
+        service_id: booking.service_id,
         staff_name: booking.staff_name,
+        staff_id: booking.staff_id,
         status: booking.status,
-        memo: booking.memo ?? '',
+        note: booking.note,
+        total_amount: booking.total_amount,
       })
+      setCustomerSearch(booking.customer_name)
     } else {
       setForm(defaultForm)
+      setCustomerSearch('')
     }
     setConfirmDelete(false)
+    setShowCustomerDropdown(false)
   }, [booking, isOpen])
 
-  const handleSubmit = () => onSave(form)
+  useEffect(() => {
+    if (!showCustomerDropdown) return
+    const handler = (e: MouseEvent) => {
+      if (customerWrapRef.current && !customerWrapRef.current.contains(e.target as Node)) {
+        setShowCustomerDropdown(false)
+      }
+    }
+    document.addEventListener('mousedown', handler)
+    return () => document.removeEventListener('mousedown', handler)
+  }, [showCustomerDropdown])
+
+  const handleServiceChange = (serviceId: string) => {
+    const svc = activeServices.find((s) => s.service_id === serviceId)
+    setForm({
+      ...form,
+      service_id: svc?.service_id,
+      service_name: svc?.name ?? '',
+      total_amount: svc?.price ?? form.total_amount,
+    })
+  }
+
+  const handleStaffChange = (staffId: string) => {
+    const member = activeStaff.find((s) => s.id === staffId)
+    setForm({
+      ...form,
+      staff_id: member?.id,
+      staff_name: member?.user_name ?? '',
+    })
+  }
 
   const handleStatusChange = (status: BookingStatus) => {
     setForm({ ...form, status })
     if (booking) onStatusChange(booking.booking_id, status)
   }
+
+  const handleSubmit = () => onSave(form)
 
   return (
     <Modal
@@ -78,46 +144,25 @@ export default function BookingFormModal({
       footer={
         confirmDelete ? (
           <>
-            <button
-              className={styles.cancelBtn}
-              onClick={() => setConfirmDelete(false)}
-            >
-              취소
-            </button>
+            <button className={styles.cancelBtn} onClick={() => setConfirmDelete(false)}>취소</button>
             <button
               className={styles.confirmDeleteBtn}
-              onClick={() => {
-                onDelete(booking!.booking_id)
-                onClose()
-              }}
+              onClick={() => { onDelete(booking!.booking_id); onClose() }}
             >
               삭제 확인
             </button>
           </>
         ) : booking ? (
           <>
-            <button
-              className={styles.deleteBtn}
-              onClick={() => setConfirmDelete(true)}
-            >
-              삭제
-            </button>
+            <button className={styles.deleteBtn} onClick={() => setConfirmDelete(true)}>삭제</button>
             <div style={{ flex: 1 }} />
-            <button className={styles.cancelBtn} onClick={onClose}>
-              취소
-            </button>
-            <button className={styles.saveBtn} onClick={handleSubmit}>
-              저장
-            </button>
+            <button className={styles.cancelBtn} onClick={onClose}>취소</button>
+            <button className={styles.saveBtn} onClick={handleSubmit}>저장</button>
           </>
         ) : (
           <>
-            <button className={styles.cancelBtn} onClick={onClose}>
-              취소
-            </button>
-            <button className={styles.saveBtn} onClick={handleSubmit}>
-              저장
-            </button>
+            <button className={styles.cancelBtn} onClick={onClose}>취소</button>
+            <button className={styles.saveBtn} onClick={handleSubmit}>저장</button>
           </>
         )
       }
@@ -125,10 +170,8 @@ export default function BookingFormModal({
       {confirmDelete ? (
         <div className={styles.confirmBox}>
           <p className={styles.confirmText}>
-            <strong>{booking?.customer_name}</strong>님의 예약을
-            삭제하시겠습니까?
-            <br />
-            삭제된 예약은 복구할 수 없습니다.
+            <strong>{booking?.customer_name}</strong>님의 예약을 삭제하시겠습니까?
+            <br />삭제된 예약은 복구할 수 없습니다.
           </p>
         </div>
       ) : (
@@ -139,14 +182,7 @@ export default function BookingFormModal({
                 <button
                   key={s}
                   className={`${styles.statusChip} ${form.status === s ? styles.statusChipActive : ''}`}
-                  style={
-                    form.status === s
-                      ? {
-                          background: statusColor[s],
-                          borderColor: statusColor[s],
-                        }
-                      : {}
-                  }
+                  style={form.status === s ? { background: statusColor[s], borderColor: statusColor[s] } : {}}
                   onClick={() => handleStatusChange(s)}
                 >
                   {statusLabel[s]}
@@ -172,9 +208,7 @@ export default function BookingFormModal({
                 className={styles.input}
                 type="time"
                 value={form.start_time}
-                onChange={(e) =>
-                  setForm({ ...form, start_time: e.target.value })
-                }
+                onChange={(e) => setForm({ ...form, start_time: e.target.value })}
               />
             </div>
             <div className={styles.field}>
@@ -189,16 +223,50 @@ export default function BookingFormModal({
           </div>
 
           <div className={styles.field}>
-            <label className={styles.label}>고객명</label>
-            <input
-              className={styles.input}
-              type="text"
-              placeholder="고객 이름"
-              value={form.customer_name}
-              onChange={(e) =>
-                setForm({ ...form, customer_name: e.target.value })
-              }
-            />
+            <label className={styles.label}>
+              고객명
+              {form.customer_id && (
+                <span className={styles.registeredBadge}>등록 고객</span>
+              )}
+            </label>
+            <div className={styles.customerWrap} ref={customerWrapRef}>
+              <input
+                className={styles.input}
+                type="text"
+                placeholder="이름 또는 전화번호로 검색"
+                value={customerSearch}
+                onChange={(e) => {
+                  const val = e.target.value
+                  setCustomerSearch(val)
+                  setForm({ ...form, customer_name: val, customer_id: undefined })
+                  setShowCustomerDropdown(true)
+                }}
+                onFocus={() => {
+                  if (filteredCustomers.length > 0) setShowCustomerDropdown(true)
+                }}
+                autoComplete="off"
+              />
+              {showCustomerDropdown && filteredCustomers.length > 0 && (
+                <div className={styles.customerDropdown}>
+                  {filteredCustomers.map((c) => (
+                    <button
+                      key={c.customer_id}
+                      type="button"
+                      className={styles.customerOption}
+                      onMouseDown={(e) => {
+                        e.preventDefault()
+                        setForm({ ...form, customer_name: c.name, customer_id: c.customer_id })
+                        setCustomerSearch(c.name)
+                        setShowCustomerDropdown(false)
+                      }}
+                    >
+                      <span className={styles.customerOptionName}>{c.name}</span>
+                      <span className={styles.customerOptionPhone}>{c.phone}</span>
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
           </div>
 
           <div className={styles.row2}>
@@ -206,32 +274,28 @@ export default function BookingFormModal({
               <label className={styles.label}>서비스</label>
               <select
                 className={styles.input}
-                value={form.service_name}
-                onChange={(e) =>
-                  setForm({ ...form, service_name: e.target.value })
-                }
+                value={form.service_id ?? ''}
+                onChange={(e) => handleServiceChange(e.target.value)}
               >
                 <option value="">선택</option>
-                {serviceOptions.map((s) => (
-                  <option key={s} value={s}>
-                    {s}
+                {activeServices.map((s) => (
+                  <option key={s.service_id} value={s.service_id}>
+                    {s.name}
                   </option>
                 ))}
               </select>
             </div>
             <div className={styles.field}>
-              <label className={styles.label}>담당 스태프</label>
+              <label className={styles.label}>담당 직원</label>
               <select
                 className={styles.input}
-                value={form.staff_name}
-                onChange={(e) =>
-                  setForm({ ...form, staff_name: e.target.value })
-                }
+                value={form.staff_id ?? ''}
+                onChange={(e) => handleStaffChange(e.target.value)}
               >
                 <option value="">선택</option>
-                {staffOptions.map((s) => (
-                  <option key={s} value={s}>
-                    {s}
+                {activeStaff.map((s) => (
+                  <option key={s.id} value={s.id}>
+                    {s.user_name}
                   </option>
                 ))}
               </select>
@@ -239,12 +303,23 @@ export default function BookingFormModal({
           </div>
 
           <div className={styles.field}>
+            <label className={styles.label}>금액</label>
+            <input
+              className={styles.input}
+              type="number"
+              placeholder="0"
+              value={form.total_amount || ''}
+              onChange={(e) => setForm({ ...form, total_amount: Number(e.target.value) })}
+            />
+          </div>
+
+          <div className={styles.field}>
             <label className={styles.label}>메모</label>
             <textarea
               className={styles.textarea}
               placeholder="요청사항, 특이사항 등"
-              value={form.memo}
-              onChange={(e) => setForm({ ...form, memo: e.target.value })}
+              value={form.note}
+              onChange={(e) => setForm({ ...form, note: e.target.value })}
               rows={3}
             />
           </div>

@@ -3,8 +3,8 @@ export const qk = {
 
   bookings: {
     all: (shopId: string) => ['bookings', shopId] as const,
-    list: (shopId: string, date?: string) =>
-      ['bookings', shopId, { date }] as const,
+    list: (shopId: string, from: string, to: string) =>
+      ['bookings', shopId, { from, to }] as const,
     detail: (id: string) => ['bookings', 'detail', id] as const,
   },
 

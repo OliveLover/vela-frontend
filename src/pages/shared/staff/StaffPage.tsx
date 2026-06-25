@@ -10,11 +10,12 @@ import {
   useRejectStaff,
   useRemoveStaff,
   useStaff,
+  useUpdateStaffColor,
   useUpdateStaffRole,
 } from '../../../features/staff/api/useStaff.ts'
 import type { StaffMember } from '../../../features/staff/types.ts'
 import { useIsMobile } from '../../../hooks/useIsMobile.ts'
-import { useAuthStore } from '../../../store/authStore.ts'
+import { getActiveShop, useAuthStore } from '../../../store/authStore.ts'
 import { useUIStore } from '../../../store/uiStore.ts'
 import { formatDate } from '../../../utils/format.ts'
 import { roleLabel } from '../../../utils/roleLabel.ts'
@@ -33,11 +34,15 @@ export default function StaffPage() {
   const isTrulyMobile = useIsMobile(767)
   const { sidebarOpen } = useUIStore()
 
+  const activeShopRole = user ? getActiveShop(user)?.role : undefined
+  const canEditColor = activeShopRole === 'OWNER' || activeShopRole === 'MANAGER'
+
   const { data: allStaff = [], isLoading, isFetching } = useStaff(userId)
 
   const approveMut = useApproveStaff(userId)
   const rejectMut = useRejectStaff(userId)
   const updateRoleMut = useUpdateStaffRole(userId)
+  const updateColorMut = useUpdateStaffColor(userId)
   const removeMut = useRemoveStaff(userId)
 
   const [activeTab, setActiveTab] = useState<Tab>('active')
@@ -119,7 +124,17 @@ export default function StaffPage() {
   }
 
   const staffColDefs: ColDef<StaffMember>[] = [
-    { field: 'user_name', headerName: '이름', flex: 1 },
+    {
+      field: 'user_name',
+      headerName: '이름',
+      flex: 1,
+      cellRenderer: (p: { data: StaffMember }) => (
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+          <span style={{ width: 10, height: 10, borderRadius: '50%', background: p.data.color ?? '#e5e7eb', display: 'inline-block', flexShrink: 0, border: '1px solid rgba(0,0,0,0.08)' }} />
+          {p.data.user_name}
+        </div>
+      ),
+    },
     { field: 'user_email', headerName: '이메일', flex: 2 },
     {
       field: 'role',
@@ -182,6 +197,7 @@ export default function StaffPage() {
       <div key={s.id} className={styles.card}>
         <div className={styles.cardHeader}>
           <div className={styles.cardLeft}>
+            <span style={{ width: 10, height: 10, borderRadius: '50%', background: s.color ?? '#e5e7eb', display: 'inline-block', flexShrink: 0, border: '1px solid rgba(0,0,0,0.08)' }} />
             <span className={styles.cardName}>{s.user_name}</span>
             <span className={`${styles.roleBadge} ${s.role === 'OWNER' ? styles.roleBadgeOwner : s.role === 'MANAGER' ? styles.roleBadgeManager : styles.roleBadgeStaff}`}>{roleLabel[s.role] ?? s.role}</span>
           </div>
@@ -351,8 +367,12 @@ export default function StaffPage() {
         isOpen={detailModalOpen}
         onClose={() => setDetailModalOpen(false)}
         staff={selectedStaff}
-        onSaveRole={(id, role) => {
+        canEditColor={canEditColor}
+        onSave={(id, role, color) => {
           updateRoleMut.mutate({ id, role })
+          if (color !== (selectedStaff?.color ?? '#6366f1')) {
+            updateColorMut.mutate({ id, color })
+          }
           setDetailModalOpen(false)
         }}
         onRemove={(id) => {

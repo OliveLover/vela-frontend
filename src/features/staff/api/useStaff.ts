@@ -8,6 +8,7 @@ import {
   getStaff,
   rejectStaff,
   removeStaff,
+  updateStaffColor,
   updateStaffRole,
 } from './staff.api.ts'
 
@@ -60,6 +61,19 @@ export function useUpdateStaffRole(userId: string) {
       toast.success('역할이 변경됐어요')
     },
     onError: () => toast.error('역할 변경에 실패했어요'),
+  })
+}
+
+export function useUpdateStaffColor(userId: string) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: ({ id, color }: { id: string; color: string }) =>
+      updateStaffColor(id, color),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: qk.staff.all(userId) })
+      toast.success('색상이 변경됐어요')
+    },
+    onError: () => toast.error('색상 변경에 실패했어요'),
   })
 }
 
