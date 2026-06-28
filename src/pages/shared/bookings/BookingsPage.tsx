@@ -6,7 +6,6 @@ import {
   MdChevronLeft,
   MdChevronRight,
   MdClose,
-  MdFilterList,
   MdKeyboardArrowDown,
 } from 'react-icons/md'
 import Calendar from '../../../components/ui/calendar/Calendar.tsx'
@@ -179,13 +178,11 @@ export default function BookingsPage() {
   const [pcView, setPcView] = useState<PcView>(saved?.pcView ?? 'day')
   const [selectedDate, setSelectedDate] = useState(saved?.selectedDate ?? todayStr())
   const [weekBase, setWeekBase] = useState(saved?.weekBase ?? todayStr())
-  const [selectedStaff, setSelectedStaff] = useState('')
   const [mobileTab, setMobileTab] = useState<MobileTab>('today')
   const [mobileSelectedDate, setMobileSelectedDate] = useState<string | null>(
     null
   )
   const [now, setNow] = useState(new Date())
-  const [showFilter, setShowFilter] = useState(false)
   const [filterStaff, setFilterStaff] = useState(saved?.filterStaff ?? '전체')
   const [filterService, setFilterService] = useState(saved?.filterService ?? '전체')
 
@@ -433,15 +430,6 @@ export default function BookingsPage() {
           <p className={styles.subtitle}>매장 예약을 관리합니다</p>
         </div>
         <div className={styles.headerActions}>
-          {pcView === 'day' && (
-            <button
-              className={`${styles.filterBtn} ${showFilter ? styles.filterBtnActive : ''}`}
-              onClick={() => setShowFilter(!showFilter)}
-            >
-              <MdFilterList size={16} />
-              필터
-            </button>
-          )}
           <button
             className={styles.addBtn}
             onClick={() => {
@@ -454,52 +442,6 @@ export default function BookingsPage() {
           </button>
         </div>
       </div>
-
-      {/* 필터 */}
-      {showFilter && pcView === 'day' && (
-        <div className={styles.filterWrap}>
-          <div className={styles.filterHeader}>
-            <span className={styles.filterTitle}>필터</span>
-            <button
-              className={styles.filterResetBtn}
-              onClick={() => {
-                setPcView('week')
-                setShowFilter(false)
-                setFilterStaff('전체')
-                setFilterService('전체')
-              }}
-            >
-              초기화
-            </button>
-          </div>
-          <div className={styles.filterRow}>
-            <div className={styles.filterField}>
-              <label className={styles.filterLabel}>직원</label>
-              <select
-                className={styles.filterInput}
-                value={filterStaff}
-                onChange={(e) => setFilterStaff(e.target.value)}
-              >
-                {['전체', ...activeStaffNames].map((s) => (
-                  <option key={s}>{s}</option>
-                ))}
-              </select>
-            </div>
-            <div className={styles.filterField}>
-              <label className={styles.filterLabel}>서비스</label>
-              <select
-                className={styles.filterInput}
-                value={filterService}
-                onChange={(e) => setFilterService(e.target.value)}
-              >
-                {['전체', ...activeServiceNames].map((s) => (
-                  <option key={s}>{s}</option>
-                ))}
-              </select>
-            </div>
-          </div>
-        </div>
-      )}
 
       {/* ─── PC ─────────────────────────────────── */}
       <div className={styles.pcOnly}>
@@ -594,20 +536,36 @@ export default function BookingsPage() {
             </button>
           </div>
 
-          {pcView === 'week' && (
+          <div className={styles.inlineFilters}>
             <select
-              className={styles.staffSelect}
-              value={selectedStaff}
-              onChange={(e) => setSelectedStaff(e.target.value)}
+              className={`${styles.inlineFilterSelect} ${filterStaff !== '전체' ? styles.inlineFilterSelectActive : ''}`}
+              value={filterStaff}
+              onChange={(e) => setFilterStaff(e.target.value)}
             >
-                <option value="">전체</option>
+              <option value="전체">직원</option>
               {activeStaffNames.map((s) => (
-                <option key={s} value={s}>
-                  {s}
-                </option>
+                <option key={s} value={s}>{s}</option>
               ))}
             </select>
-          )}
+            <select
+              className={`${styles.inlineFilterSelect} ${filterService !== '전체' ? styles.inlineFilterSelectActive : ''}`}
+              value={filterService}
+              onChange={(e) => setFilterService(e.target.value)}
+            >
+              <option value="전체">서비스</option>
+              {activeServiceNames.map((s) => (
+                <option key={s} value={s}>{s}</option>
+              ))}
+            </select>
+            {(filterStaff !== '전체' || filterService !== '전체') && (
+              <button
+                className={styles.filterResetBtn}
+                onClick={() => { setFilterStaff('전체'); setFilterService('전체') }}
+              >
+                초기화
+              </button>
+            )}
+          </div>
         </div>
 
         {/* 통계 카드 — 일간 뷰에서만 */}
@@ -822,7 +780,7 @@ export default function BookingsPage() {
               </div>
               {weekDates.map((date) => {
                 const staffFilter =
-                  selectedStaff === '' ? undefined : selectedStaff
+                  filterStaff === '전체' ? undefined : filterStaff
                 const dayBookings = applyFilter(
                   bookings.filter(
                     (b) =>

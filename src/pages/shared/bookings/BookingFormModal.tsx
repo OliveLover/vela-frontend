@@ -60,6 +60,7 @@ export default function BookingFormModal({
   const [confirmDelete, setConfirmDelete] = useState(false)
   const [customerSearch, setCustomerSearch] = useState('')
   const [showCustomerDropdown, setShowCustomerDropdown] = useState(false)
+  const [errors, setErrors] = useState<Partial<Record<keyof BookingFormData, string>>>({})
   const customerWrapRef = useRef<HTMLDivElement>(null)
 
   const filteredCustomers = useMemo(() => {
@@ -133,7 +134,15 @@ export default function BookingFormModal({
     if (booking) onStatusChange(booking.booking_id, status)
   }
 
-  const handleSubmit = () => onSave(form)
+  const handleSubmit = () => {
+    const newErrors: Partial<Record<keyof BookingFormData, string>> = {}
+    if (!form.customer_name.trim()) newErrors.customer_name = '고객명을 입력해 주세요'
+    if (!form.start_time) newErrors.start_time = '시작 시간을 입력해 주세요'
+    if (!form.end_time) newErrors.end_time = '종료 시간을 입력해 주세요'
+    if (Object.keys(newErrors).length > 0) { setErrors(newErrors); return }
+    setErrors({})
+    onSave(form)
+  }
 
   return (
     <Modal
@@ -205,20 +214,22 @@ export default function BookingFormModal({
             <div className={styles.field}>
               <label className={styles.label}>시작 시간</label>
               <input
-                className={styles.input}
+                className={`${styles.input} ${errors.start_time ? styles.inputError : ''}`}
                 type="time"
                 value={form.start_time}
-                onChange={(e) => setForm({ ...form, start_time: e.target.value })}
+                onChange={(e) => { setForm({ ...form, start_time: e.target.value }); setErrors((p) => ({ ...p, start_time: undefined })) }}
               />
+              {errors.start_time && <span className={styles.fieldError}>{errors.start_time}</span>}
             </div>
             <div className={styles.field}>
               <label className={styles.label}>종료 시간</label>
               <input
-                className={styles.input}
+                className={`${styles.input} ${errors.end_time ? styles.inputError : ''}`}
                 type="time"
                 value={form.end_time}
-                onChange={(e) => setForm({ ...form, end_time: e.target.value })}
+                onChange={(e) => { setForm({ ...form, end_time: e.target.value }); setErrors((p) => ({ ...p, end_time: undefined })) }}
               />
+              {errors.end_time && <span className={styles.fieldError}>{errors.end_time}</span>}
             </div>
           </div>
 
@@ -231,7 +242,7 @@ export default function BookingFormModal({
             </label>
             <div className={styles.customerWrap} ref={customerWrapRef}>
               <input
-                className={styles.input}
+                className={`${styles.input} ${errors.customer_name ? styles.inputError : ''}`}
                 type="text"
                 placeholder="이름 또는 전화번호로 검색"
                 value={customerSearch}
@@ -239,6 +250,7 @@ export default function BookingFormModal({
                   const val = e.target.value
                   setCustomerSearch(val)
                   setForm({ ...form, customer_name: val, customer_id: undefined })
+                  setErrors((p) => ({ ...p, customer_name: undefined }))
                   setShowCustomerDropdown(true)
                 }}
                 onFocus={() => {
@@ -267,6 +279,7 @@ export default function BookingFormModal({
                 </div>
               )}
             </div>
+            {errors.customer_name && <span className={styles.fieldError}>{errors.customer_name}</span>}
           </div>
 
           <div className={styles.row2}>
