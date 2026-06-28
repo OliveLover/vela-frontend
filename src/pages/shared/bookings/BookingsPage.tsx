@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useLocation } from 'react-router-dom'
 import { createPortal } from 'react-dom'
 import {
@@ -26,7 +26,7 @@ import type {
 } from '../../../features/bookings/types.ts'
 import { useServices } from '../../../features/services/api/useServices.ts'
 import { useStaff } from '../../../features/staff/api/useStaff.ts'
-import { useSettings } from '../../../features/settings/api/useSettings.ts'
+import { useStaffVacations } from '../../../features/settings/api/useStaffVacations.ts'
 import { getActiveShop, useAuthStore } from '../../../store/authStore.ts'
 import { getPageState, savePageState } from '../../../store/pageStateStore.ts'
 import BookingFormModal from './BookingFormModal.tsx'
@@ -37,17 +37,17 @@ import PaymentModal from './PaymentModal.tsx'
 type PcView = 'day' | 'week'
 type MobileTab = 'today' | 'upcoming' | 'all'
 
+import { parseTimeMinutes } from '../../../features/bookings/timeUtils.ts'
+
 const HOUR_HEIGHT = 130
 
 function timeToTopPx(time: string, startHour: number): number {
-  const [h, m] = time.split(':').map(Number)
-  return ((h - startHour) * 60 + m) * (HOUR_HEIGHT / 60)
+  const totalMin = parseTimeMinutes(time)
+  return (totalMin - startHour * 60) * (HOUR_HEIGHT / 60)
 }
 
 function durationToPx(start: string, end: string): number {
-  const [sh, sm] = start.split(':').map(Number)
-  const [eh, em] = end.split(':').map(Number)
-  return ((eh - sh) * 60 + (em - sm)) * (HOUR_HEIGHT / 60)
+  return (parseTimeMinutes(end) - parseTimeMinutes(start)) * (HOUR_HEIGHT / 60)
 }
 
 function getInitial(name: string) {
@@ -55,6 +55,7 @@ function getInitial(name: string) {
 }
 
 function formatTime(time: string) {
+  if (time.startsWith('오전') || time.startsWith('오후')) return time
   const [h, m] = time.split(':')
   const hour = Number(h)
   return `${hour < 12 ? '오전' : '오후'} ${hour % 12 || 12}:${m}`
@@ -140,7 +141,7 @@ function CalendarModal({
   )
 }
 
-type BookingsPageState = { pcView: PcView; selectedDate: string; weekBase: string; filterStaff: string; filterService: string }
+type BookingsPageState = { pcView: PcView; selectedDate: string; weekBase: string; filterStaff: string[] | null; filterService: string[] | null }
 
 export default function BookingsPage() {
   const location = useLocation()
@@ -183,14 +184,40 @@ export default function BookingsPage() {
     null
   )
   const [now, setNow] = useState(new Date())
-  const [filterStaff, setFilterStaff] = useState(saved?.filterStaff ?? '전체')
-  const [filterService, setFilterService] = useState(saved?.filterService ?? '전체')
+  const [filterStaff, setFilterStaff] = useState<string[] | null>(
+    Array.isArray(saved?.filterStaff) ? saved.filterStaff : null
+  )
+  const [filterService, setFilterService] = useState<string[] | null>(
+    Array.isArray(saved?.filterService) ? saved.filterService : null
+  )
+  const [staffFilterOpen, setStaffFilterOpen] = useState(false)
+  const [serviceFilterOpen, setServiceFilterOpen] = useState(false)
+  const staffFilterRef = useRef<HTMLDivElement>(null)
+  const serviceFilterRef = useRef<HTMLDivElement>(null)
 
   const today = todayStr()
 
   useEffect(() => {
     savePageState(location.pathname, { pcView, selectedDate, weekBase, filterStaff, filterService })
   }, [pcView, selectedDate, weekBase, filterStaff, filterService, location.pathname])
+
+  useEffect(() => {
+    const handler = (e: MouseEvent) => {
+      if (staffFilterRef.current && !staffFilterRef.current.contains(e.target as Node))
+        setStaffFilterOpen(false)
+    }
+    document.addEventListener('mousedown', handler)
+    return () => document.removeEventListener('mousedown', handler)
+  }, [])
+
+  useEffect(() => {
+    const handler = (e: MouseEvent) => {
+      if (serviceFilterRef.current && !serviceFilterRef.current.contains(e.target as Node))
+        setServiceFilterOpen(false)
+    }
+    document.addEventListener('mousedown', handler)
+    return () => document.removeEventListener('mousedown', handler)
+  }, [])
 
   useEffect(() => {
     const timer = setInterval(() => setNow(new Date()), 1000)
@@ -201,33 +228,40 @@ export default function BookingsPage() {
   const from = weekDates[0]
   const to = weekDates[6]
   const { data: bookings = [], isLoading } = useBookings(shopId, from, to)
-  const { data: settings } = useSettings(userId)
+  const { data: vacations = [] } = useStaffVacations(userId)
+
+  const vacationSet = useMemo(() => {
+    const s = new Set<string>()
+    for (const v of vacations) s.add(`${v.staff_id}_${v.date}`)
+    return s
+  }, [vacations])
+
+  const staffIdByName = useMemo(
+    () => Object.fromEntries(activeStaff.map((s) => [s.user_name, s.id])),
+    [activeStaff]
+  )
+
+  const vacationsByDate = useMemo(() => {
+    const m: Record<string, string[]> = {}
+    for (const v of vacations) {
+      if (!m[v.date]) m[v.date] = []
+      m[v.date].push(v.staff_name)
+    }
+    return m
+  }, [vacations])
+
+  const vacationReasonMap = useMemo(() => {
+    const m: Record<string, string> = {}
+    for (const v of vacations) m[`${v.staff_id}_${v.date}`] = v.reason
+    return m
+  }, [vacations])
+
   const createMut = useCreateBooking(shopId)
   const updateMut = useUpdateBooking(shopId)
   const deleteMut = useDeleteBooking(shopId)
 
-  const selectedDow = useMemo(() => {
-    const [y, m, d] = selectedDate.split('-').map(Number)
-    return new Date(y, m - 1, d).getDay()
-  }, [selectedDate])
-
-  const { startHour, endHour } = useMemo(() => {
-    const DEFAULT = { startHour: 8, endHour: 23 }
-    if (!settings?.hours?.length) return DEFAULT
-    if (pcView === 'day') {
-      const h = settings.hours.find((h) => h.day_of_week === selectedDow)
-      if (!h || !h.is_open) return DEFAULT
-      return {
-        startHour: parseInt(h.open_time.split(':')[0], 10),
-        endHour: parseInt(h.close_time.split(':')[0], 10),
-      }
-    }
-    const openDays = settings.hours.filter((h) => h.is_open)
-    if (!openDays.length) return DEFAULT
-    const starts = openDays.map((h) => parseInt(h.open_time.split(':')[0], 10))
-    const ends = openDays.map((h) => parseInt(h.close_time.split(':')[0], 10))
-    return { startHour: Math.min(...starts), endHour: Math.max(...ends) }
-  }, [settings, selectedDow, pcView])
+  const startHour = 8
+  const endHour = 23
 
   const hourLabels = useMemo(
     () =>
@@ -244,22 +278,6 @@ export default function BookingsPage() {
   )
   const isNowVisible = now.getHours() >= startHour && now.getHours() < endHour
 
-  const isClosedDay = (dateStr: string): boolean => {
-    if (!settings) return false
-    if (settings.holidays?.some((h) => h.date === dateStr)) return true
-    const [y, m, d] = dateStr.split('-').map(Number)
-    const dow = new Date(y, m - 1, d).getDay()
-    const entry = settings.hours?.find((h) => h.day_of_week === dow)
-    return !entry?.is_open
-  }
-
-  const getClosedReason = (dateStr: string): string => {
-    if (!settings) return '휴무'
-    const holiday = settings.holidays?.find((h) => h.date === dateStr)
-    if (holiday) return holiday.reason || '휴무'
-    return '정기 휴무'
-  }
-
   const calendarEvents = Object.entries(
     bookings.reduce<Record<string, number>>((acc, b) => {
       acc[b.date] = (acc[b.date] ?? 0) + 1
@@ -267,12 +285,25 @@ export default function BookingsPage() {
     }, {})
   ).map(([date, count]) => ({ date, count }))
 
-  // 필터 적용
+  // null = 전체, [] = 아무도 선택 안됨, [a,b] = 일부 선택
+  const toggleStaff = (name: string) =>
+    setFilterStaff((prev) => {
+      const base = prev === null ? activeStaffNames : prev
+      const next = base.includes(name) ? base.filter((n) => n !== name) : [...base, name]
+      return next.length === activeStaffNames.length ? null : next
+    })
+  const toggleService = (name: string) =>
+    setFilterService((prev) => {
+      const base = prev === null ? activeServiceNames : prev
+      const next = base.includes(name) ? base.filter((n) => n !== name) : [...base, name]
+      return next.length === activeServiceNames.length ? null : next
+    })
+
+  // 필터 적용 (null = 전체)
   const applyFilter = (list: Booking[]) =>
     list.filter((b) => {
-      if (filterStaff !== '전체' && b.staff_name !== filterStaff) return false
-      if (filterService !== '전체' && b.service_name !== filterService)
-        return false
+      if (filterStaff !== null && !filterStaff.includes(b.staff_name)) return false
+      if (filterService !== null && !filterService.includes(b.service_name)) return false
       return true
     })
 
@@ -413,7 +444,7 @@ export default function BookingsPage() {
   )
 
   const staffColumnsFiltered = activeStaffNames.filter(
-    (s) => filterStaff === '전체' || s === filterStaff
+    (s) => filterStaff === null || filterStaff.includes(s)
   )
 
   if (isLoading) {
@@ -537,30 +568,76 @@ export default function BookingsPage() {
           </div>
 
           <div className={styles.inlineFilters}>
-            <select
-              className={`${styles.inlineFilterSelect} ${filterStaff !== '전체' ? styles.inlineFilterSelectActive : ''}`}
-              value={filterStaff}
-              onChange={(e) => setFilterStaff(e.target.value)}
-            >
-              <option value="전체">직원</option>
-              {activeStaffNames.map((s) => (
-                <option key={s} value={s}>{s}</option>
-              ))}
-            </select>
-            <select
-              className={`${styles.inlineFilterSelect} ${filterService !== '전체' ? styles.inlineFilterSelectActive : ''}`}
-              value={filterService}
-              onChange={(e) => setFilterService(e.target.value)}
-            >
-              <option value="전체">서비스</option>
-              {activeServiceNames.map((s) => (
-                <option key={s} value={s}>{s}</option>
-              ))}
-            </select>
-            {(filterStaff !== '전체' || filterService !== '전체') && (
+            {/* 직원 필터 */}
+            <div className={styles.filterChipWrap} ref={staffFilterRef}>
+              <button
+                className={`${styles.filterChip} ${filterStaff !== null ? styles.filterChipActive : ''}`}
+                onClick={() => setStaffFilterOpen((p) => !p)}
+              >
+                {filterStaff === null ? '직원' : `직원 ${filterStaff.length}`}
+                <MdKeyboardArrowDown size={14} />
+              </button>
+              {staffFilterOpen && (
+                <div className={styles.filterDropdown}>
+                  <label className={`${styles.filterCheckItem} ${styles.filterCheckAll}`}>
+                    <input
+                      type="checkbox"
+                      checked={filterStaff === null}
+                      onChange={() => setFilterStaff(filterStaff === null ? [] : null)}
+                    />
+                    전체
+                  </label>
+                  <div className={styles.filterDivider} />
+                  {activeStaffNames.map((name) => (
+                    <label key={name} className={styles.filterCheckItem}>
+                      <input
+                        type="checkbox"
+                        checked={filterStaff === null || filterStaff.includes(name)}
+                        onChange={() => toggleStaff(name)}
+                      />
+                      {name}
+                    </label>
+                  ))}
+                </div>
+              )}
+            </div>
+            {/* 서비스 필터 */}
+            <div className={styles.filterChipWrap} ref={serviceFilterRef}>
+              <button
+                className={`${styles.filterChip} ${filterService !== null ? styles.filterChipActive : ''}`}
+                onClick={() => setServiceFilterOpen((p) => !p)}
+              >
+                {filterService === null ? '서비스' : `서비스 ${filterService.length}`}
+                <MdKeyboardArrowDown size={14} />
+              </button>
+              {serviceFilterOpen && (
+                <div className={styles.filterDropdown}>
+                  <label className={`${styles.filterCheckItem} ${styles.filterCheckAll}`}>
+                    <input
+                      type="checkbox"
+                      checked={filterService === null}
+                      onChange={() => setFilterService(filterService === null ? [] : null)}
+                    />
+                    전체
+                  </label>
+                  <div className={styles.filterDivider} />
+                  {activeServiceNames.map((name) => (
+                    <label key={name} className={styles.filterCheckItem}>
+                      <input
+                        type="checkbox"
+                        checked={filterService === null || filterService.includes(name)}
+                        onChange={() => toggleService(name)}
+                      />
+                      {name}
+                    </label>
+                  ))}
+                </div>
+              )}
+            </div>
+            {(filterStaff !== null || filterService !== null) && (
               <button
                 className={styles.filterResetBtn}
-                onClick={() => { setFilterStaff('전체'); setFilterService('전체') }}
+                onClick={() => { setFilterStaff(null); setFilterService(null) }}
               >
                 초기화
               </button>
@@ -651,14 +728,21 @@ export default function BookingsPage() {
             {/* 헤더 행 */}
             <div className={styles.dayHead}>
               <div className={styles.dayTimeHead} />
-              {staffColumnsFiltered.map((staff) => (
-                <div key={staff} className={styles.dayStaffHead}>
-                  <div className={styles.staffAvatar} style={{ background: staffColorMap[staff] ?? '#6366f1' }}>
-                    {getInitial(staff)}
+              {staffColumnsFiltered.map((staff) => {
+                const onVacation = vacationSet.has(`${staffIdByName[staff]}_${selectedDate}`)
+                return (
+                  <div key={staff} className={`${styles.dayStaffHead} ${onVacation ? styles.dayStaffHeadVacation : ''}`}>
+                    <div
+                      className={styles.staffAvatar}
+                      style={{ background: onVacation ? '#9ca3af' : (staffColorMap[staff] ?? '#6366f1') }}
+                    >
+                      {getInitial(staff)}
+                    </div>
+                    <span className={styles.staffAvatarName} style={{ opacity: onVacation ? 0.5 : 1 }}>{staff}</span>
+                    {onVacation && <span className={styles.vacationBadge}>휴가</span>}
                   </div>
-                  <span className={styles.staffAvatarName}>{staff}</span>
-                </div>
-              ))}
+                )
+              })}
             </div>
             {/* 바디 행 */}
             <div className={styles.dayBody}>
@@ -681,30 +765,34 @@ export default function BookingsPage() {
                   <div className={styles.nowDotOnly} style={{ top: `${nowTopPx}px` }} />
                 )}
               </div>
-              {isClosedDay(selectedDate) ? (
-                <div className={styles.closedDayPanel} style={{ height: `${(endHour - startHour) * HOUR_HEIGHT + 48}px` }}>
-                  <span className={styles.closedDayLabel}>휴무</span>
-                  <span className={styles.closedDayReason}>{getClosedReason(selectedDate)}</span>
-                </div>
-              ) : (
-                staffColumnsFiltered.map((staff) => {
-                  const staffBookings = applyFilter(
-                    bookings.filter((b) => b.date === selectedDate && b.staff_name === staff)
-                  )
-                  const staffColor = staffColorMap[staff] ?? '#6366f1'
-                  return (
-                    <div
-                      key={staff}
-                      className={styles.dayStaffBody}
-                      style={{ height: `${(endHour - startHour) * HOUR_HEIGHT + 48}px` }}
-                    >
-                      {hourLabels.map((_, i) => (
-                        <div key={i} className={styles.gridLine} style={{ top: `${i * HOUR_HEIGHT}px` }} />
-                      ))}
-                      {isNowVisible && selectedDate === today && (
-                        <div className={styles.nowLineOnly} style={{ top: `${nowTopPx}px` }} />
-                      )}
-                      {staffBookings.map((b) => (
+              {staffColumnsFiltered.map((staff) => {
+                const onVacation = vacationSet.has(`${staffIdByName[staff]}_${selectedDate}`)
+                const staffBookings = applyFilter(
+                  bookings.filter((b) => b.date === selectedDate && b.staff_name === staff)
+                )
+                const staffColor = staffColorMap[staff] ?? '#6366f1'
+                return (
+                  <div
+                    key={staff}
+                    className={styles.dayStaffBody}
+                    style={{ height: `${(endHour - startHour) * HOUR_HEIGHT + 48}px` }}
+                  >
+                    {hourLabels.map((_, i) => (
+                      <div key={i} className={styles.gridLine} style={{ top: `${i * HOUR_HEIGHT}px` }} />
+                    ))}
+                    {isNowVisible && selectedDate === today && (
+                      <div className={styles.nowLineOnly} style={{ top: `${nowTopPx}px` }} />
+                    )}
+                    {onVacation ? (
+                      <div className={styles.vacationOverlay}>
+                        {vacationReasonMap[`${staffIdByName[staff]}_${selectedDate}`] && (
+                          <span className={styles.vacationOverlayReason}>
+                            {vacationReasonMap[`${staffIdByName[staff]}_${selectedDate}`]}
+                          </span>
+                        )}
+                      </div>
+                    ) : (
+                      staffBookings.map((b) => (
                         <div
                           key={b.booking_id}
                           className={styles.bookingBlock}
@@ -720,11 +808,11 @@ export default function BookingsPage() {
                           <span className={styles.blockService}>{b.service_name}</span>
                           <span className={styles.blockTime}>{b.start_time} ~ {b.end_time}</span>
                         </div>
-                      ))}
-                    </div>
-                  )
-                })
-              )}
+                      ))
+                    )}
+                  </div>
+                )
+              })}
             </div>
           </div>
           </>
@@ -738,11 +826,11 @@ export default function BookingsPage() {
               {weekDates.map((date) => {
                 const d = new Date(date)
                 const isToday = date === today
-                const isClosed = isClosedDay(date)
+                const dayVacNames = vacationsByDate[date] ?? []
                 return (
                   <div
                     key={date}
-                    className={`${styles.staffHeaderCell} ${isToday ? styles.staffHeaderCellToday : ''} ${isClosed ? styles.staffHeaderCellClosed : ''}`}
+                    className={`${styles.staffHeaderCell} ${isToday ? styles.staffHeaderCellToday : ''}`}
                   >
                     <span>
                       {d.toLocaleDateString('ko-KR', { weekday: 'short' })}
@@ -752,7 +840,16 @@ export default function BookingsPage() {
                     >
                       {d.getDate()}
                     </span>
-                    {isClosed && <span className={styles.closedBadge}>휴무</span>}
+                    {dayVacNames.length > 0 && (
+                      <div className={styles.weekVacBadge}>
+                        휴가 {dayVacNames.length}
+                        <div className={styles.weekVacTooltip}>
+                          {dayVacNames.map((name) => (
+                            <span key={name}>{name}</span>
+                          ))}
+                        </div>
+                      </div>
+                    )}
                   </div>
                 )
               })}
@@ -769,7 +866,7 @@ export default function BookingsPage() {
                   return (
                     <div
                       key={i}
-                      className={styles.timeLabel}
+                      className={`${styles.timeLabel} ${i === 0 ? styles.timeLabelFirst : ''}`}
                       style={{ top: `${i * HOUR_HEIGHT}px` }}
                     >
                       <span className={styles.timePeriod}>{period}</span>
@@ -779,21 +876,14 @@ export default function BookingsPage() {
                 })}
               </div>
               {weekDates.map((date) => {
-                const staffFilter =
-                  filterStaff === '전체' ? undefined : filterStaff
                 const dayBookings = applyFilter(
-                  bookings.filter(
-                    (b) =>
-                      b.date === date &&
-                      (!staffFilter || b.staff_name === staffFilter)
-                  )
+                  bookings.filter((b) => b.date === date)
                 )
                 const isToday = date === today
-                const isClosed = isClosedDay(date)
                 return (
                   <div
                     key={date}
-                    className={`${styles.staffColumn} ${isToday ? styles.staffColumnToday : ''} ${isClosed ? styles.staffColumnClosed : ''}`}
+                    className={`${styles.staffColumn} ${isToday ? styles.staffColumnToday : ''}`}
                   >
                     {hourLabels.map((_, i) => (
                       <div
@@ -802,34 +892,36 @@ export default function BookingsPage() {
                         style={{ top: `${i * HOUR_HEIGHT}px` }}
                       />
                     ))}
-                    {isClosed && (
-                      <div className={styles.weekClosedPanel}>
-                        <span className={styles.closedDayLabel}>휴무</span>
-                        <span className={styles.closedDayReason}>{getClosedReason(date)}</span>
-                      </div>
-                    )}
-                    {dayBookings.map((b) => (
-                      <div
-                        key={b.booking_id}
-                        className={styles.bookingBlock}
-                        style={{
-                          top: `${timeToTopPx(b.start_time, startHour)}px`,
-                          height: `${Math.max(durationToPx(b.start_time, b.end_time), 24)}px`,
-                          background: staffColorMap[b.staff_name] ?? statusColor[b.status],
-                        }}
-                        onClick={() => {
-                          setEditingBooking(b)
-                          setFormModalOpen(true)
-                        }}
-                      >
-                        <span className={styles.blockCustomer}>
-                          {b.customer_name}
-                        </span>
-                        <span className={styles.blockService}>
-                          {b.service_name}
-                        </span>
-                      </div>
-                    ))}
+                    {(() => {
+                      const staffInDay = [...new Set(dayBookings.map((b) => b.staff_name))]
+                      const DOT = 12
+                      const SLOT = 16
+                      return dayBookings.map((b) => {
+                        const top = timeToTopPx(b.start_time, startHour)
+                        const rawH = durationToPx(b.start_time, b.end_time)
+                        const height = Math.max(rawH, DOT * 2 + 8)
+                        const color = staffColorMap[b.staff_name] ?? statusColor[b.status]
+                        const si = staffInDay.indexOf(b.staff_name)
+                        return (
+                          <div
+                            key={b.booking_id}
+                            className={styles.weekDumbbell}
+                            style={{ top: `${top}px`, left: `${8 + si * SLOT}px`, height: `${height}px`, '--dot-color': color } as React.CSSProperties}
+                            onClick={() => { setEditingBooking(b); setFormModalOpen(true) }}
+                          >
+                            <div className={styles.weekDumbbellDotTop} style={{ background: color }} />
+                            <div className={styles.weekDumbbellBar} style={{ background: color }} />
+                            <div className={styles.weekDumbbellDotBot} style={{ background: color }} />
+                            <div className={styles.weekDumbbellTooltip}>
+                              <span className={styles.tooltipCustomer}>{b.customer_name}</span>
+                              <span className={styles.tooltipService}>{b.service_name}</span>
+                              <span className={styles.tooltipTime}>{b.start_time} ~ {b.end_time}</span>
+                              <span className={styles.tooltipStaff}>{b.staff_name}</span>
+                            </div>
+                          </div>
+                        )
+                      })
+                    })()}
                   </div>
                 )
               })}

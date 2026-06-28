@@ -1,6 +1,6 @@
 import type { ColDef } from 'ag-grid-community'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { MdAdd, MdCheck, MdClose, MdSearch } from 'react-icons/md'
+import { MdAdd, MdCheck, MdClose, MdDelete, MdEdit, MdSearch } from 'react-icons/md'
 import FilterPanel from '../../../components/admin/FilterPanel.tsx'
 import DataGrid from '../../../components/grid/DataGrid.tsx'
 import Spinner from '../../../components/ui/loader/Spinner.tsx'
@@ -14,6 +14,11 @@ import {
   useUpdateStaffRole,
 } from '../../../features/staff/api/useStaff.ts'
 import type { StaffMember } from '../../../features/staff/types.ts'
+import {
+  useStaffVacations,
+  useUpsertStaffVacation,
+  useDeleteStaffVacation,
+} from '../../../features/settings/api/useStaffVacations.ts'
 import { useIsMobile } from '../../../hooks/useIsMobile.ts'
 import { getActiveShop, useAuthStore } from '../../../store/authStore.ts'
 import { useUIStore } from '../../../store/uiStore.ts'
@@ -25,7 +30,9 @@ import styles from './StaffPage.module.css'
 
 const PAGE_SIZE = 16
 
-type Tab = 'active' | 'pending'
+const DAY_LABELS = ['일', '월', '화', '수', '목', '금', '토'] as const
+
+type Tab = 'active' | 'pending' | 'vacation'
 
 export default function StaffPage() {
   const { user } = useAuthStore()
@@ -56,6 +63,16 @@ export default function StaffPage() {
   const [detailModalOpen, setDetailModalOpen] = useState(false)
   const [inviteModalOpen, setInviteModalOpen] = useState(false)
   const [selectedStaff, setSelectedStaff] = useState<StaffMember | null>(null)
+
+  const { data: vacations = [] } = useStaffVacations(userId)
+  const upsertVacationMut = useUpsertStaffVacation(userId)
+  const deleteVacationMut = useDeleteStaffVacation(userId)
+  const [addingVacation, setAddingVacation] = useState(false)
+  const [newVacStaff, setNewVacStaff] = useState('')
+  const [newVacDate, setNewVacDate] = useState('')
+  const [newVacReason, setNewVacReason] = useState('')
+  const [editingVacId, setEditingVacId] = useState<string | null>(null)
+  const [editingVacReason, setEditingVacReason] = useState('')
 
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {
@@ -272,13 +289,20 @@ export default function StaffPage() {
               : `${pendingList.length}명이 승인 대기 중입니다`}
           </p>
         </div>
-        <button className={styles.addBtn} onClick={() => setInviteModalOpen(true)}>
-          <MdAdd size={18} />
-          초대 링크 생성
-        </button>
+        {activeTab !== 'vacation' ? (
+          <button className={styles.addBtn} onClick={() => setInviteModalOpen(true)}>
+            <MdAdd size={18} />
+            초대 링크 생성
+          </button>
+        ) : (
+          <button className={styles.addBtn} onClick={() => setAddingVacation(true)}>
+            <MdAdd size={18} />
+            휴무일 추가
+          </button>
+        )}
       </div>
 
-      {isMobile && (
+      {isMobile && activeTab !== 'vacation' && (
         <div ref={mobileFilterRef} className={styles.mobileFilter}>
           <div className={`${styles.mobileFilterPanel} ${hasFilter ? styles.mobileFilterPanelActive : ''}`}>
             <MdSearch size={18} className={styles.mobileFilterIcon} />
@@ -314,6 +338,15 @@ export default function StaffPage() {
             <span className={styles.tabBadge}>{pendingList.length}</span>
           )}
         </button>
+        <button
+          className={`${styles.tab} ${activeTab === 'vacation' ? styles.tabActive : ''}`}
+          onClick={() => setActiveTab('vacation')}
+        >
+          직원 휴무일
+          {vacations.length > 0 && (
+            <span className={styles.tabCount}>{vacations.length}</span>
+          )}
+        </button>
       </div>
 
       {activeTab === 'active' && (
@@ -340,16 +373,151 @@ export default function StaffPage() {
         </>
       )}
 
-      <div className={styles.desktopPagination}>
-        <Pagination
-          page={currentPage}
-          totalPages={currentTotalPages}
-          total={currentTotal}
-          onChange={onPageChange}
-        />
-      </div>
+      {activeTab === 'vacation' && (
+        <div className={styles.vacationSection}>
+          <p className={styles.vacationDesc}>직원별 휴무일을 지정합니다. 예약 캘린더에 반영됩니다.</p>
 
-      {isMobile && (
+          {vacations.length === 0 && !addingVacation && (
+            <p className={styles.empty}>등록된 직원 휴무일이 없습니다</p>
+          )}
+
+          {vacations.length > 0 && (
+            <div className={styles.vacationList}>
+              {vacations.map((v) => {
+                const d = new Date(v.date + 'T00:00:00')
+                const dateLabel = `${d.toLocaleDateString('ko-KR', { year: 'numeric', month: 'long', day: 'numeric' })} (${DAY_LABELS[d.getDay()]})`
+                return (
+                  <div key={v.id} className={styles.vacationRow}>
+                    <span className={styles.vacationStaff}>{v.staff_name}</span>
+                    <span className={styles.vacationDate}>{dateLabel}</span>
+                    {editingVacId === v.id ? (
+                      <input
+                        className={styles.vacationReasonInput}
+                        value={editingVacReason}
+                        onChange={(e) => setEditingVacReason(e.target.value)}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter') {
+                            upsertVacationMut.mutate(
+                              { staff_id: v.staff_id, date: v.date, reason: editingVacReason.trim() },
+                              { onSuccess: () => { setEditingVacId(null); setEditingVacReason('') } }
+                            )
+                          }
+                        }}
+                        autoFocus
+                      />
+                    ) : (
+                      <span className={styles.vacationReason}>{v.reason || '-'}</span>
+                    )}
+                    <div className={styles.vacationActions}>
+                      {editingVacId === v.id ? (
+                        <>
+                          <button
+                            className={`${styles.vacationBtn} ${styles.vacationBtnConfirm}`}
+                            onClick={() => upsertVacationMut.mutate(
+                              { staff_id: v.staff_id, date: v.date, reason: editingVacReason.trim() },
+                              { onSuccess: () => { setEditingVacId(null); setEditingVacReason('') } }
+                            )}
+                          >
+                            <MdCheck size={15} />
+                          </button>
+                          <button className={styles.vacationBtn} onClick={() => setEditingVacId(null)}>
+                            <MdClose size={15} />
+                          </button>
+                        </>
+                      ) : (
+                        <>
+                          <button
+                            className={styles.vacationBtn}
+                            onClick={() => { setEditingVacId(v.id); setEditingVacReason(v.reason) }}
+                          >
+                            <MdEdit size={15} />
+                          </button>
+                          <button
+                            className={`${styles.vacationBtn} ${styles.vacationBtnDelete}`}
+                            onClick={() => deleteVacationMut.mutate({ staffId: v.staff_id, date: v.date })}
+                            disabled={deleteVacationMut.isPending}
+                          >
+                            <MdDelete size={15} />
+                          </button>
+                        </>
+                      )}
+                    </div>
+                  </div>
+                )
+              })}
+            </div>
+          )}
+
+          {addingVacation ? (
+            <div className={styles.vacationAddRow}>
+              <select
+                className={styles.vacationAddSelect}
+                value={newVacStaff}
+                onChange={(e) => setNewVacStaff(e.target.value)}
+              >
+                <option value="">직원 선택</option>
+                {activeList.map((s) => (
+                  <option key={s.id} value={s.id}>{s.user_name}</option>
+                ))}
+              </select>
+              <input
+                className={styles.vacationAddDate}
+                type="date"
+                value={newVacDate}
+                onChange={(e) => setNewVacDate(e.target.value)}
+              />
+              <input
+                className={styles.vacationAddReason}
+                type="text"
+                placeholder="사유 (선택)"
+                value={newVacReason}
+                onChange={(e) => setNewVacReason(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' && newVacStaff && newVacDate) {
+                    upsertVacationMut.mutate(
+                      { staff_id: newVacStaff, date: newVacDate, reason: newVacReason.trim() },
+                      { onSuccess: () => { setNewVacStaff(''); setNewVacDate(''); setNewVacReason(''); setAddingVacation(false) } }
+                    )
+                  }
+                }}
+              />
+              <div className={styles.vacationActions}>
+                <button
+                  className={`${styles.vacationBtn} ${styles.vacationBtnConfirm}`}
+                  disabled={!newVacStaff || !newVacDate || upsertVacationMut.isPending}
+                  onClick={() => upsertVacationMut.mutate(
+                    { staff_id: newVacStaff, date: newVacDate, reason: newVacReason.trim() },
+                    { onSuccess: () => { setNewVacStaff(''); setNewVacDate(''); setNewVacReason(''); setAddingVacation(false) } }
+                  )}
+                >
+                  <MdCheck size={15} />
+                </button>
+                <button className={styles.vacationBtn} onClick={() => { setAddingVacation(false); setNewVacStaff(''); setNewVacDate(''); setNewVacReason('') }}>
+                  <MdClose size={15} />
+                </button>
+              </div>
+            </div>
+          ) : (
+            <button className={styles.vacationAddTrigger} onClick={() => setAddingVacation(true)}>
+              <MdAdd size={16} />
+              휴무일 추가
+            </button>
+          )}
+        </div>
+      )}
+
+      {activeTab !== 'vacation' && (
+        <div className={styles.desktopPagination}>
+          <Pagination
+            page={currentPage}
+            totalPages={currentTotalPages}
+            total={currentTotal}
+            onChange={onPageChange}
+          />
+        </div>
+      )}
+
+      {isMobile && activeTab !== 'vacation' && (
         <div
           className={styles.mobilePaginationBar}
           style={isTrulyMobile ? {} : { left: sidebarOpen ? '270px' : '64px' }}

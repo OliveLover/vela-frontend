@@ -5,6 +5,7 @@ import { useServices } from '../../../features/services/api/useServices.ts'
 import { useStaff } from '../../../features/staff/api/useStaff.ts'
 import { statusColor, statusLabel } from '../../../features/bookings/constants.ts'
 import type { Booking, BookingFormData, BookingStatus } from '../../../features/bookings/types.ts'
+import { toHHMM } from '../../../features/bookings/timeUtils.ts'
 import { useAuthStore } from '../../../store/authStore.ts'
 import styles from './BookingFormModal.module.css'
 
@@ -78,8 +79,8 @@ export default function BookingFormModal({
     if (booking) {
       setForm({
         date: booking.date,
-        start_time: booking.start_time,
-        end_time: booking.end_time,
+        start_time: toHHMM(booking.start_time),
+        end_time: toHHMM(booking.end_time),
         customer_name: booking.customer_name,
         customer_id: booking.customer_id,
         service_name: booking.service_name,

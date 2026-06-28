@@ -79,8 +79,15 @@
   gap: 6px;
 }
 
-.inlineFilterSelect {
-  padding: 6px 28px 6px 12px;
+.filterChipWrap {
+  position: relative;
+}
+
+.filterChip {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 12px;
   border: 1px solid var(--color-border);
   border-radius: 20px;
   background: var(--color-bg);
@@ -89,23 +96,65 @@
   font-weight: 500;
   cursor: pointer;
   transition: all 0.15s;
-  appearance: none;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%239ca3af' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
-  background-repeat: no-repeat;
-  background-position: right 10px center;
+  white-space: nowrap;
 }
-.inlineFilterSelect:hover {
+.filterChip:hover {
   border-color: var(--color-text-secondary);
 }
-.inlineFilterSelect:focus {
-  outline: none;
+.filterChipActive {
   border-color: var(--color-primary);
-}
-.inlineFilterSelectActive {
-  border-color: var(--color-primary);
-  background-color: color-mix(in srgb, var(--color-primary) 8%, var(--color-bg));
+  background: color-mix(in srgb, var(--color-primary) 8%, var(--color-bg));
   color: var(--color-primary);
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%236366f1' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+}
+
+.filterDropdown {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  z-index: 200;
+  background: var(--color-bg);
+  border: 0.5px solid var(--color-border);
+  border-radius: 12px;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
+  padding: 6px;
+  display: flex;
+  flex-direction: column;
+  min-width: 140px;
+  max-height: 240px;
+  overflow-y: auto;
+}
+
+.filterCheckItem {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 10px;
+  border-radius: 8px;
+  font-size: 13px;
+  color: var(--color-text-primary);
+  cursor: pointer;
+  transition: background 0.1s;
+}
+.filterCheckItem:hover {
+  background: var(--color-bg-secondary);
+}
+.filterCheckItem input[type='checkbox'] {
+  width: 15px;
+  height: 15px;
+  accent-color: var(--color-primary);
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.filterCheckAll {
+  font-weight: 600;
+  color: var(--color-text-primary);
+}
+
+.filterDivider {
+  height: 0.5px;
+  background: var(--color-border);
+  margin: 4px 6px;
 }
 
 .filterResetBtn {
@@ -341,6 +390,167 @@
   border-right: none;
 }
 
+.dayStaffHeadVacation {
+  background: rgba(239, 68, 68, 0.04);
+  border-bottom: 2px solid rgba(239, 68, 68, 0.2);
+}
+
+.vacationBadge {
+  font-size: 10px;
+  font-weight: 600;
+  color: #ef4444;
+  background: rgba(239, 68, 68, 0.1);
+  border: 0.5px solid rgba(239, 68, 68, 0.3);
+  border-radius: 20px;
+  padding: 2px 8px;
+}
+
+.vacationOverlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  background: repeating-linear-gradient(
+    -45deg,
+    transparent,
+    transparent 8px,
+    rgba(239, 68, 68, 0.06) 8px,
+    rgba(239, 68, 68, 0.06) 16px
+  );
+  border-left: 3px solid rgba(239, 68, 68, 0.25);
+  pointer-events: none;
+  z-index: 1;
+}
+
+.vacationOverlayReason {
+  font-size: 12px;
+  font-weight: 500;
+  color: rgba(239, 68, 68, 0.7);
+  text-align: center;
+  padding: 0 8px;
+  word-break: keep-all;
+}
+
+/* ─── 주간 뷰 덤벨 예약 ─────────────────────── */
+.weekDumbbell {
+  position: absolute;
+  width: 12px;
+  cursor: pointer;
+  z-index: 2;
+  transition: filter 0.15s;
+}
+.weekDumbbell:hover {
+  filter: brightness(1.25);
+  z-index: 10;
+}
+
+.weekDumbbellDotTop,
+.weekDumbbellDotBot {
+  position: absolute;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  z-index: 2;
+}
+.weekDumbbellDotTop { top: 0; }
+.weekDumbbellDotBot { bottom: 0; }
+
+.weekDumbbellBar {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 5px;
+  top: 6px;
+  bottom: 6px;
+  border-radius: 3px;
+  z-index: 1;
+}
+
+.weekDumbbellTooltip {
+  display: none;
+  position: absolute;
+  left: calc(100% + 10px);
+  top: 0;
+  flex-direction: column;
+  gap: 3px;
+  background: var(--color-bg);
+  border: 0.5px solid var(--color-border);
+  border-radius: 10px;
+  padding: 10px 13px;
+  white-space: nowrap;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.12);
+  z-index: 100;
+  pointer-events: none;
+}
+.weekDumbbell:hover .weekDumbbellTooltip {
+  display: flex;
+}
+
+.tooltipCustomer {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--color-text-primary);
+}
+.tooltipService {
+  font-size: 12px;
+  color: var(--color-text-secondary);
+}
+.tooltipTime {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--color-primary);
+  margin-top: 2px;
+}
+.tooltipStaff {
+  font-size: 11px;
+  color: var(--color-text-secondary);
+  margin-top: 1px;
+}
+
+/* ─── 주간 뷰 휴무 배지 ─────────────────────── */
+.weekVacBadge {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  margin-top: 4px;
+  padding: 2px 8px;
+  background: rgba(239, 68, 68, 0.1);
+  color: var(--color-danger);
+  border-radius: 20px;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: default;
+  white-space: nowrap;
+}
+
+.weekVacBadge:hover .weekVacTooltip {
+  display: flex;
+}
+
+.weekVacTooltip {
+  display: none;
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 50%;
+  transform: translateX(-50%);
+  flex-direction: column;
+  gap: 4px;
+  background: var(--color-bg);
+  border: 0.5px solid var(--color-border);
+  border-radius: 8px;
+  padding: 8px 12px;
+  white-space: nowrap;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12);
+  z-index: 100;
+  pointer-events: none;
+  font-size: 12px;
+  color: var(--color-text-primary);
+  font-weight: 400;
+}
+
 .dayBody {
   display: flex;
   min-width: max-content;
@@ -399,6 +609,8 @@
   display: flex;
   background: var(--color-bg);
   min-width: max-content;
+  position: relative;
+  z-index: 2;
 }
 
 .timeLabelSpacer {
@@ -507,6 +719,9 @@
   align-items: flex-end;
   gap: 1px;
 }
+.timeLabelFirst {
+  transform: none;
+}
 .timePeriod {
   font-size: 10px;
   font-weight: 400;
@@ -527,7 +742,7 @@
   min-width: 140px;
   position: relative;
   border-right: 0.5px solid var(--color-border);
-  overflow: hidden;
+  overflow: visible;
 }
 .staffColumn:last-child {
   border-right: none;
