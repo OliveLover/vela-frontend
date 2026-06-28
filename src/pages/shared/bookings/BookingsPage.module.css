@@ -124,6 +124,11 @@
   overflow-y: auto;
 }
 
+.filterDropdownRight {
+  left: auto;
+  right: 0;
+}
+
 .filterCheckItem {
   display: flex;
   align-items: center;

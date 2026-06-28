@@ -574,7 +574,7 @@ export default function BookingsPage() {
                 className={`${styles.filterChip} ${filterStaff !== null ? styles.filterChipActive : ''}`}
                 onClick={() => setStaffFilterOpen((p) => !p)}
               >
-                {filterStaff === null ? '직원' : `직원 ${filterStaff.length}`}
+                {`직원 ${filterStaff === null ? activeStaffNames.length : filterStaff.length}`}
                 <MdKeyboardArrowDown size={14} />
               </button>
               {staffFilterOpen && (
@@ -607,11 +607,11 @@ export default function BookingsPage() {
                 className={`${styles.filterChip} ${filterService !== null ? styles.filterChipActive : ''}`}
                 onClick={() => setServiceFilterOpen((p) => !p)}
               >
-                {filterService === null ? '서비스' : `서비스 ${filterService.length}`}
+                {`서비스 ${filterService === null ? activeServiceNames.length : filterService.length}`}
                 <MdKeyboardArrowDown size={14} />
               </button>
               {serviceFilterOpen && (
-                <div className={styles.filterDropdown}>
+                <div className={`${styles.filterDropdown} ${styles.filterDropdownRight}`}>
                   <label className={`${styles.filterCheckItem} ${styles.filterCheckAll}`}>
                     <input
                       type="checkbox"
@@ -634,14 +634,6 @@ export default function BookingsPage() {
                 </div>
               )}
             </div>
-            {(filterStaff !== null || filterService !== null) && (
-              <button
-                className={styles.filterResetBtn}
-                onClick={() => { setFilterStaff(null); setFilterService(null) }}
-              >
-                초기화
-              </button>
-            )}
           </div>
         </div>
 
@@ -874,6 +866,9 @@ export default function BookingsPage() {
                     </div>
                   )
                 })}
+                {isNowVisible && weekDates.includes(today) && (
+                  <div className={styles.nowDotOnly} style={{ top: `${nowTopPx}px` }} />
+                )}
               </div>
               {weekDates.map((date) => {
                 const dayBookings = applyFilter(
@@ -892,6 +887,9 @@ export default function BookingsPage() {
                         style={{ top: `${i * HOUR_HEIGHT}px` }}
                       />
                     ))}
+                    {isNowVisible && isToday && (
+                      <div className={styles.nowLineOnly} style={{ top: `${nowTopPx}px` }} />
+                    )}
                     {(() => {
                       const staffInDay = [...new Set(dayBookings.map((b) => b.staff_name))]
                       const DOT = 12
@@ -925,15 +923,6 @@ export default function BookingsPage() {
                   </div>
                 )
               })}
-              {isNowVisible && weekDates.includes(today) && (
-                <div
-                  className={styles.nowIndicator}
-                  style={{ top: `${nowTopPx}px` }}
-                >
-                  <div className={styles.nowDot} />
-                  <div className={styles.nowLine} />
-                </div>
-              )}
             </div>
           </div>
         )}
