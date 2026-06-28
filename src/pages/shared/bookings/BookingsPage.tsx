@@ -33,6 +33,7 @@ import BookingFormModal from './BookingFormModal.tsx'
 import Spinner from '../../../components/ui/loader/Spinner.tsx'
 import styles from './BookingsPage.module.css'
 import PaymentModal from './PaymentModal.tsx'
+import { useBookingSocket } from '../../../features/bookings/useBookingSocket.ts'
 
 type PcView = 'day' | 'week'
 type MobileTab = 'today' | 'upcoming' | 'all'
@@ -151,6 +152,7 @@ export default function BookingsPage() {
   const { user } = useAuthStore()
   const userId = user?.userId ?? ''
   const shopId = (user ? getActiveShop(user)?.shop_id : undefined) ?? ''
+  useBookingSocket(shopId || undefined)
 
   const { data: staffList = [] } = useStaff(userId)
   const { data: serviceList = [] } = useServices(userId)
