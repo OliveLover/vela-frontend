@@ -1,30 +1,20 @@
-import {
-  AuthenticationDetails,
-  CognitoUser,
-  CognitoUserAttribute,
-} from 'amazon-cognito-identity-js'
-import { useRef, useState } from 'react'
+import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import apiClient, { type ApiError } from '../../api/client.ts'
-import { setTokens } from '../../lib/auth.ts'
-import userPool from '../../lib/cognito.ts'
+import { setRefreshToken, setTokens } from '../../lib/auth.ts'
 import { useAuthStore } from '../../store/authStore.ts'
-import type { Role } from '../../types/auth.ts'
+import type { ShopMembership } from '../../types/auth.ts'
 import styles from './SignupPage.module.css'
 import VelaConstellation from './VelaConstellation.tsx'
 
-type Phase = 'email' | 'code' | 'password'
-
-import type { ShopMembership } from '../../types/auth.ts'
-
-interface UserResponse {
-  id: string
+interface SignupResponseData {
+  user_id: string
   email: string
   name: string
-  role: string
-  is_new: boolean
-  needs_onboarding: boolean
-  shops: Record<string, ShopMembership>
+  role: 'OWNER' | 'MANAGER' | 'STAFF'
+  shop_id: string
+  access_token: string
+  refresh_token: string
 }
 
 function validatePassword(pw: string): string {
@@ -35,168 +25,62 @@ function validatePassword(pw: string): string {
   return ''
 }
 
-function genTempPassword(): string {
-  const chars = 'abcdefghijklmnopqrstuvwxyz0123456789'
-  let rand = ''
-  for (let i = 0; i < 8; i++)
-    rand += chars[Math.floor(Math.random() * chars.length)]
-  return `Vt${rand}Aa1!`
+// 화면 표시용 하이픈 포맷 — 서버로 보낼 땐 숫자만 남겨서 전송 (DB엔 하이픈 없이 저장)
+function formatPhoneNumber(value: string): string {
+  const digits = value.replace(/\D/g, '').slice(0, 11)
+  if (digits.startsWith('02')) {
+    if (digits.length <= 2) return digits
+    if (digits.length <= 5) return `${digits.slice(0, 2)}-${digits.slice(2)}`
+    if (digits.length <= 9) return `${digits.slice(0, 2)}-${digits.slice(2, 5)}-${digits.slice(5)}`
+    return `${digits.slice(0, 2)}-${digits.slice(2, 6)}-${digits.slice(6, 10)}`
+  }
+  if (digits.length <= 3) return digits
+  if (digits.length <= 7) return `${digits.slice(0, 3)}-${digits.slice(3)}`
+  if (digits.length <= 10) return `${digits.slice(0, 3)}-${digits.slice(3, 6)}-${digits.slice(6)}`
+  return `${digits.slice(0, 3)}-${digits.slice(3, 7)}-${digits.slice(7, 11)}`
 }
 
 export default function SignupPage() {
   const navigate = useNavigate()
   const { setAuth } = useAuthStore()
 
-  const [phase, setPhase] = useState<Phase>('email')
   const [email, setEmail] = useState('')
-  const [code, setCode] = useState('')
+  const [emailStatus, setEmailStatus] = useState<'idle' | 'checking' | 'available' | 'taken'>('idle')
   const [password, setPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
+  const [name, setName] = useState('')
+  const [phone, setPhone] = useState('')
+  const [shopName, setShopName] = useState('')
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
-  const [resendLoading, setResendLoading] = useState(false)
-  const [resendMsg, setResendMsg] = useState('')
-  const [showLoginPrompt, setShowLoginPrompt] = useState(false)
-  const [emailStatus, setEmailStatus] = useState<
-    'idle' | 'checking' | 'available' | 'taken-confirmed' | 'taken-unconfirmed'
-  >('idle')
-
-  const tempPasswordRef = useRef('')
-
-  const routeAfterRegister = async (idToken: string, refreshToken: string) => {
-    setTokens(idToken)
-    const result = await apiClient.post('/auth/register', {
-      refresh_token: refreshToken,
-    })
-    const user = result.data.data as UserResponse
-
-    if (user.is_new || user.needs_onboarding) {
-      navigate('/signup/profile', {
-        replace: true,
-        state: { email: user.email, name: user.name ?? '' },
-      })
-      return
-    }
-
-    const shops = user.shops ?? {}
-    setAuth({
-      userId: user.id,
-      email: user.email,
-      name: user.name,
-      role: user.role as Role,
-      shops,
-    })
-    const activeShop = Object.values(shops).find((s) => s.status === 'active')
-    navigate(
-      activeShop?.role === 'OWNER' ? '/owner/dashboard' : '/shop/dashboard',
-      { replace: true },
-    )
-  }
-
-  const doSignUp = (tempPw: string) =>
-    new Promise<void>((resolve, reject) => {
-      const attrs = [new CognitoUserAttribute({ Name: 'email', Value: email })]
-      userPool.signUp(email, tempPw, attrs, [], (err) =>
-        err ? reject(err) : resolve(),
-      )
-    })
 
   const handleCheckEmail = async () => {
-    if (!email.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
       setError('올바른 이메일 형식을 입력해주세요.')
       return
     }
     setError('')
     setEmailStatus('checking')
     try {
-      const result = await apiClient.get<{
-        data: { exists: boolean; confirmed: boolean }
-      }>(`/auth/signup/check-email?email=${encodeURIComponent(email)}`)
-      const { exists, confirmed } = result.data.data
-      if (!exists) {
-        setEmailStatus('available')
-        setShowLoginPrompt(false)
-      } else if (confirmed) {
-        setEmailStatus('taken-confirmed')
-        setShowLoginPrompt(true)
-      } else {
-        setEmailStatus('taken-unconfirmed')
-        setShowLoginPrompt(false)
-      }
+      const res = await apiClient.get<{ data: { exists: boolean } }>('/auth/check-email', {
+        params: { email },
+      })
+      setEmailStatus(res.data.data.exists ? 'taken' : 'available')
     } catch {
       setEmailStatus('idle')
       setError('이메일 확인 중 오류가 발생했습니다.')
     }
   }
 
-  const handleSendCode = async () => {
-    if (!email.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-      setError('올바른 이메일을 입력해주세요.')
+  const handleSubmit = async () => {
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      setError('올바른 이메일 형식을 입력해주세요.')
       return
     }
-    setError('')
-    setShowLoginPrompt(false)
-    const tempPw = genTempPassword()
-    tempPasswordRef.current = tempPw
-    setLoading(true)
-    try {
-      await doSignUp(tempPw)
-      setPhase('code')
-    } catch (err: unknown) {
-      const cognitoErr = err as { code?: string; message?: string }
-      if (cognitoErr.code === 'UsernameExistsException') {
-        // 이미 존재 → 미완성 계정 삭제 후 재가입 시도
-        try {
-          await apiClient.delete('/auth/signup/pending', { data: { email } })
-          await doSignUp(tempPw)
-          setPhase('code')
-        } catch (deleteErr: unknown) {
-          const apiErr = deleteErr as ApiError
-          if (apiErr.code === 'ALREADY_CONFIRMED') {
-            setError('이미 가입된 이메일입니다.')
-            setShowLoginPrompt(true)
-          } else {
-            setError('가입 처리 중 오류가 발생했습니다.')
-          }
-        }
-      } else {
-        setError(cognitoErr.message ?? '가입 처리 중 오류가 발생했습니다.')
-      }
-    } finally {
-      setLoading(false)
-    }
-  }
-
-  const handleVerifyCode = async () => {
-    if (!code.trim()) {
-      setError('인증 코드를 입력해주세요.')
+    if (emailStatus !== 'available') {
+      setError('이메일 중복확인을 먼저 해주세요.')
       return
     }
-    setError('')
-    setLoading(true)
-    try {
-      await new Promise<void>((resolve, reject) => {
-        const cognitoUser = new CognitoUser({ Username: email, Pool: userPool })
-        cognitoUser.confirmRegistration(code, true, (err) =>
-          err ? reject(err) : resolve(),
-        )
-      })
-      setPhase('password')
-    } catch (err: unknown) {
-      const cognitoErr = err as { code?: string; message?: string }
-      if (cognitoErr.code === 'CodeMismatchException') {
-        setError('인증 코드가 올바르지 않습니다.')
-      } else if (cognitoErr.code === 'ExpiredCodeException') {
-        setError('인증 코드가 만료되었습니다. 코드를 다시 받아주세요.')
-      } else {
-        setError(cognitoErr.message ?? '인증 처리 중 오류가 발생했습니다.')
-      }
-    } finally {
-      setLoading(false)
-    }
-  }
-
-  const handleSetPassword = async () => {
     const pwErr = validatePassword(password)
     if (pwErr) {
       setError(pwErr)
@@ -206,248 +90,205 @@ export default function SignupPage() {
       setError('비밀번호가 일치하지 않습니다.')
       return
     }
+    if (!name.trim()) {
+      setError('이름을 입력해주세요.')
+      return
+    }
+    if (!shopName.trim()) {
+      setError('매장 이름을 입력해주세요.')
+      return
+    }
+
     setError('')
     setLoading(true)
     try {
-      const { idToken, refreshToken } = await new Promise<{
-        idToken: string
-        refreshToken: string
-      }>((resolve, reject) => {
-        const cognitoUser = new CognitoUser({ Username: email, Pool: userPool })
-        const authDetails = new AuthenticationDetails({
-          Username: email,
-          Password: tempPasswordRef.current,
-        })
-        cognitoUser.authenticateUser(authDetails, {
-          onSuccess: (result) => {
-            cognitoUser.changePassword(
-              tempPasswordRef.current,
-              password,
-              (err) => {
-                if (err) { reject(err); return }
-                resolve({
-                  idToken: result.getIdToken().getJwtToken(),
-                  refreshToken: result.getRefreshToken().getToken(),
-                })
+      const res = await apiClient.post<{ data: SignupResponseData }>(
+        '/auth/signup',
+        {
+          email,
+          password,
+          name,
+          phone: phone.replace(/\D/g, '') || undefined,
+          shop_name: shopName,
+        },
+      )
+      const data = res.data.data
+
+      setTokens(data.access_token)
+      setRefreshToken(data.refresh_token)
+
+      // 백엔드는 shop_id만 내려줌(slug는 서버가 자동 생성, 응답에 없음) —
+      // 방금 입력한 매장 이름만 그대로 사용
+      const shopMembership: ShopMembership = {
+        shop_id: data.shop_id,
+        shop_name: shopName,
+        shop_slug: '',
+        role: 'OWNER',
+        status: 'active',
+        permissions: {
+          services: {
+            vela: {
+              permissions: {
+                bookings: ['read', 'write'],
+                customers: ['read', 'write'],
+                revenue: ['read', 'write'],
+                staff: ['read', 'write'],
+                settings: ['read', 'write'],
               },
-            )
+            },
           },
-          onFailure: reject,
-        })
+        },
+      }
+
+      // authStore.User.role은 옛 플랫폼 권한(SUPER_ADMIN/ADMIN/USER) 개념 —
+      // Spring 백엔드엔 없는 값이라 일반 유저로 두고, 실제 OWNER 여부는 shops 맵으로 판단
+      setAuth({
+        userId: data.user_id,
+        email: data.email,
+        name: data.name,
+        role: 'USER',
+        shops: { [data.shop_id]: shopMembership },
       })
-      await routeAfterRegister(idToken, refreshToken)
-    } catch (err: unknown) {
-      const anyErr = err as { message?: string }
-      setError(anyErr.message ?? '비밀번호 설정 중 오류가 발생했습니다.')
+
+      navigate('/owner/dashboard', { replace: true })
+    } catch (err) {
+      const apiErr = err as ApiError
+      setError(apiErr.message ?? '회원가입 중 오류가 발생했습니다.')
     } finally {
       setLoading(false)
     }
   }
 
-  const handleResendCode = async () => {
-    setResendMsg('')
-    setResendLoading(true)
-    try {
-      await new Promise<void>((resolve, reject) => {
-        const cognitoUser = new CognitoUser({ Username: email, Pool: userPool })
-        cognitoUser.resendConfirmationCode((err) =>
-          err ? reject(err) : resolve(),
-        )
-      })
-      setResendMsg('인증 코드를 다시 발송했습니다.')
-    } catch (err: unknown) {
-      const cognitoErr = err as { message?: string }
-      setResendMsg(cognitoErr.message ?? '재발송에 실패했습니다.')
-    } finally {
-      setResendLoading(false)
-    }
-  }
-
-  const progress =
-    phase === 'email' ? 0.1 : phase === 'code' ? 0.35 : 0.6
-
   return (
     <div className={styles.container}>
       <div className={styles.bg}>
-        <VelaConstellation progress={progress} connected={false} />
+        <VelaConstellation progress={0.5} connected={false} />
       </div>
 
       <div className={styles.console}>
         <p className={styles.welcome}>→ welcome to VELA</p>
 
-        {/* ── 이메일 단계 ── */}
-        {phase === 'email' && (
-          <>
-            <p className={styles.question}>이메일로 가입하기</p>
+        <div className={styles.field}>
+          <span className={styles.label}>이메일</span>
+          <div className={styles.inputRow}>
+            <span className={styles.inputMarker}>✦</span>
+            <input
+              className={styles.input}
+              type="email"
+              placeholder="example@email.com"
+              value={email}
+              onChange={(e) => {
+                setEmail(e.target.value)
+                setEmailStatus('idle')
+              }}
+              onKeyDown={(e) => e.key === 'Enter' && handleCheckEmail()}
+              autoFocus
+            />
+            <button
+              className={styles.checkBtn}
+              type="button"
+              onClick={handleCheckEmail}
+              disabled={emailStatus === 'checking'}
+            >
+              {emailStatus === 'checking' ? '확인 중' : '중복확인'}
+            </button>
+          </div>
+          {emailStatus === 'available' && (
+            <p className={styles.matchOk}>✓ 사용 가능한 이메일입니다.</p>
+          )}
+          {emailStatus === 'taken' && (
+            <p className={styles.matchErr}>✗ 이미 사용 중인 이메일입니다.</p>
+          )}
+        </div>
 
-            <div className={styles.field}>
-              <span className={styles.label}>이메일</span>
-              <div className={styles.inputRow}>
-                <span className={styles.inputMarker}>✦</span>
-                <input
-                  className={styles.input}
-                  type="email"
-                  placeholder="example@email.com"
-                  value={email}
-                  onChange={(e) => {
-                    setEmail(e.target.value)
-                    setEmailStatus('idle')
-                    setShowLoginPrompt(false)
-                    setError('')
-                  }}
-                  onKeyDown={(e) => e.key === 'Enter' && handleCheckEmail()}
-                  autoFocus
-                />
-                <button
-                  className={styles.checkBtn}
-                  type="button"
-                  onClick={handleCheckEmail}
-                  disabled={emailStatus === 'checking'}
-                >
-                  {emailStatus === 'checking' ? '확인 중' : '가입 확인'}
-                </button>
-              </div>
-              {emailStatus === 'available' && (
-                <p className={styles.matchOk}>✓ 사용 가능한 이메일입니다.</p>
-              )}
-              {emailStatus === 'taken-confirmed' && (
-                <p className={styles.matchErr}>✗ 이미 가입된 이메일입니다.</p>
-              )}
-              {emailStatus === 'taken-unconfirmed' && (
-                <p className={styles.resendMsg}>
-                  이미 가입 시도한 이메일입니다. 계속 진행할 수 있습니다.
-                </p>
-              )}
-            </div>
+        <div className={styles.field}>
+          <span className={styles.label}>비밀번호</span>
+          <div className={styles.inputRow}>
+            <span className={styles.inputMarker}>✦</span>
+            <input
+              className={styles.input}
+              type="password"
+              placeholder="8자 이상, 대문자·소문자·숫자 포함"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+            />
+          </div>
+        </div>
 
-            {error && <p className={styles.error}>{error}</p>}
-
-            {showLoginPrompt ? (
-              <button
-                className={styles.next}
-                onClick={() => navigate('/login')}
-              >
-                로그인하러 가기 →
-              </button>
+        <div className={styles.field}>
+          <span className={styles.label}>비밀번호 확인</span>
+          <div className={styles.inputRow}>
+            <span className={styles.inputMarker}>✦</span>
+            <input
+              className={styles.input}
+              type="password"
+              placeholder="비밀번호 재입력"
+              value={confirmPassword}
+              onChange={(e) => setConfirmPassword(e.target.value)}
+            />
+          </div>
+          {confirmPassword.length > 0 &&
+            (password === confirmPassword ? (
+              <p className={styles.matchOk}>✓ 비밀번호가 일치합니다.</p>
             ) : (
-              <button
-                className={styles.next}
-                style={{ alignSelf: 'stretch', marginTop: 4 }}
-                onClick={handleSendCode}
-                disabled={
-                  loading ||
-                  (emailStatus !== 'available' &&
-                    emailStatus !== 'taken-unconfirmed')
-                }
-              >
-                {loading ? '코드 발송 중...' : '인증 코드 발송'}
-              </button>
-            )}
-          </>
-        )}
+              <p className={styles.matchErr}>✗ 비밀번호가 일치하지 않습니다.</p>
+            ))}
+        </div>
 
-        {/* ── 인증 코드 단계 ── */}
-        {phase === 'code' && (
-          <>
-            <p className={styles.answered}>✦ {email}</p>
-            <p className={styles.question}>
-              {'인증 코드를 발송했습니다.\n코드를 입력해주세요.'}
-            </p>
+        <div className={styles.field}>
+          <span className={styles.label}>이름</span>
+          <div className={styles.inputRow}>
+            <span className={styles.inputMarker}>✦</span>
+            <input
+              className={styles.input}
+              type="text"
+              placeholder="홍길동"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+            />
+          </div>
+        </div>
 
-            <div className={styles.inputRow}>
-              <span className={styles.inputMarker}>✦</span>
-              <input
-                className={styles.input}
-                type="text"
-                placeholder="인증 코드 6자리"
-                value={code}
-                onChange={(e) => setCode(e.target.value)}
-                onKeyDown={(e) => e.key === 'Enter' && handleVerifyCode()}
-                autoFocus
-              />
-            </div>
+        <div className={styles.field}>
+          <span className={styles.label}>전화번호 (선택)</span>
+          <div className={styles.inputRow}>
+            <span className={styles.inputMarker}>✦</span>
+            <input
+              className={styles.input}
+              type="tel"
+              placeholder="010-1234-5678"
+              value={phone}
+              onChange={(e) => setPhone(formatPhoneNumber(e.target.value))}
+            />
+          </div>
+        </div>
 
-            {error && <p className={styles.error}>{error}</p>}
+        <div className={styles.field}>
+          <span className={styles.label}>매장 이름</span>
+          <div className={styles.inputRow}>
+            <span className={styles.inputMarker}>✦</span>
+            <input
+              className={styles.input}
+              type="text"
+              placeholder="벨라 헤어"
+              value={shopName}
+              onChange={(e) => setShopName(e.target.value)}
+              onKeyDown={(e) => e.key === 'Enter' && handleSubmit()}
+            />
+          </div>
+        </div>
 
-            <button
-              className={styles.resendBtn}
-              onClick={handleResendCode}
-              disabled={resendLoading}
-            >
-              {resendLoading ? '발송 중...' : '코드 다시 받기'}
-            </button>
-            {resendMsg && <p className={styles.resendMsg}>{resendMsg}</p>}
+        {error && <p className={styles.error}>{error}</p>}
 
-            <button
-              className={styles.next}
-              onClick={handleVerifyCode}
-              disabled={loading}
-            >
-              {loading ? '처리 중...' : 'Enter ↵'}
-            </button>
-          </>
-        )}
-
-        {/* ── 비밀번호 설정 단계 ── */}
-        {phase === 'password' && (
-          <>
-            <p className={styles.answered}>✦ {email}</p>
-            <p className={styles.answered}>✦ 인증 완료</p>
-            <p className={styles.question}>비밀번호를 설정해주세요.</p>
-
-            <div className={styles.field}>
-              <span className={styles.label}>비밀번호</span>
-              <div className={styles.inputRow}>
-                <span className={styles.inputMarker}>✦</span>
-                <input
-                  className={styles.input}
-                  type="password"
-                  placeholder="8자 이상, 대문자·소문자·숫자 포함"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  autoFocus
-                />
-              </div>
-            </div>
-
-            <div className={styles.field}>
-              <span className={styles.label}>비밀번호 확인</span>
-              <div className={styles.inputRow}>
-                <span className={styles.inputMarker}>✦</span>
-                <input
-                  className={styles.input}
-                  type="password"
-                  placeholder="비밀번호 재입력"
-                  value={confirmPassword}
-                  onChange={(e) => setConfirmPassword(e.target.value)}
-                  onKeyDown={(e) => e.key === 'Enter' && handleSetPassword()}
-                />
-              </div>
-              {confirmPassword.length > 0 &&
-                (password === confirmPassword ? (
-                  <p className={styles.matchOk}>✓ 비밀번호가 일치합니다.</p>
-                ) : (
-                  <p className={styles.matchErr}>
-                    ✗ 비밀번호가 일치하지 않습니다.
-                  </p>
-                ))}
-            </div>
-
-            {error && <p className={styles.error}>{error}</p>}
-
-            <button
-              className={styles.next}
-              style={{ alignSelf: 'stretch', marginTop: 4 }}
-              onClick={handleSetPassword}
-              disabled={
-                loading ||
-                (confirmPassword.length > 0 && password !== confirmPassword)
-              }
-            >
-              {loading ? '처리 중...' : 'Enter ↵'}
-            </button>
-          </>
-        )}
+        <div className={styles.formActions}>
+          <button
+            className={styles.next}
+            onClick={handleSubmit}
+            disabled={loading || emailStatus !== 'available'}
+          >
+            {loading ? '처리 중...' : '가입하기'}
+          </button>
+        </div>
       </div>
     </div>
   )

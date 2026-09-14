@@ -1,8 +1,9 @@
 import { CognitoUserPool } from 'amazon-cognito-identity-js'
 
+// Cognito 사용 중단 예정 (Java 백엔드 자체 인증으로 전환) - 값이 없어도 앱이 죽지 않도록 임시 placeholder
 const userPool = new CognitoUserPool({
-  UserPoolId: import.meta.env.VITE_COGNITO_USER_POOL_ID,
-  ClientId: import.meta.env.VITE_COGNITO_CLIENT_ID,
+  UserPoolId: import.meta.env.VITE_COGNITO_USER_POOL_ID || 'ap-northeast-2_placeholder',
+  ClientId: import.meta.env.VITE_COGNITO_CLIENT_ID || 'placeholder',
 })
 
 export default userPool

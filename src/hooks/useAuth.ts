@@ -1,42 +1,68 @@
-import { AuthenticationDetails, CognitoUser } from 'amazon-cognito-identity-js'
-import userPool, { clearSession } from '../lib/cognito.ts'
-import { logout } from '../lib/auth.ts'
+import apiClient from '../api/client.ts'
+import { logout, setRefreshToken, setTokens } from '../lib/auth.ts'
 import { useAuthStore } from '../store/authStore.ts'
+import type { ShopMembership, ShopRole } from '../types/auth.ts'
+
+interface LoginResponseData {
+  user_id: string
+  name: string
+  email: string
+  role: ShopRole
+  shop_id: string
+  shop_name: string
+  access_token: string
+  refresh_token: string
+}
 
 export const useAuth = () => {
   const { setAuth, clearAuth } = useAuthStore()
 
-  const signIn = (email: string, password: string): Promise<void> => {
-    return new Promise((resolve, reject) => {
-      const user = new CognitoUser({ Username: email, Pool: userPool })
-      const authDetails = new AuthenticationDetails({
-        Username: email,
-        Password: password,
-      })
-
-      user.authenticateUser(authDetails, {
-        onSuccess: (result) => {
-          const payload = result.getIdToken().decodePayload()
-          setAuth({
-            userId: payload.sub,
-            email: payload.email,
-            name: payload.name,
-            role: payload['custom:role'] ?? 'USER',
-            shops: {},
-            picture: payload.picture,
-          })
-          resolve()
-        },
-        onFailure: (err) => reject(err),
-        newPasswordRequired: () => reject(new Error('NEW_PASSWORD_REQUIRED')),
-      })
+  const signIn = async (email: string, password: string): Promise<LoginResponseData> => {
+    const res = await apiClient.post<{ data: LoginResponseData }>('/auth/login', {
+      email,
+      password,
     })
+    const data = res.data.data
+
+    setTokens(data.access_token)
+    setRefreshToken(data.refresh_token)
+
+    // 로그인 응답엔 shop_slug가 없음 — 필요해지면 /shops/me에서 보강
+    const shopMembership: ShopMembership = {
+      shop_id: data.shop_id,
+      shop_name: data.shop_name,
+      shop_slug: '',
+      role: data.role,
+      status: 'active',
+      permissions: {
+        services: {
+          vela: {
+            permissions: {
+              bookings: ['read', 'write'],
+              customers: ['read', 'write'],
+              revenue: ['read', 'write'],
+              staff: ['read', 'write'],
+              settings: ['read', 'write'],
+            },
+          },
+        },
+      },
+    }
+
+    setAuth({
+      userId: data.user_id,
+      email: data.email,
+      name: data.name,
+      role: 'USER',
+      shops: { [data.shop_id]: shopMembership },
+    })
+
+    return data
   }
 
   const signOut = async () => {
-    clearSession() // Cognito SDK 세션 + vela-social-tokens 삭제
-    clearAuth()    // authStore 초기화
-    await logout() // vela_id_token 삭제 + 백엔드 쿠키 삭제 + /login 이동
+    clearAuth() // authStore 초기화
+    await logout() // 토큰 삭제 + /login 이동
   }
 
   return { signIn, signOut }

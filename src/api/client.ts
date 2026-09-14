@@ -12,8 +12,18 @@ const apiClient = axios.create({
   withCredentials: true, // HttpOnly 쿠키(vela_refresh) 자동 전송
 })
 
+// 인증 없이 호출되는 엔드포인트 — 401이 나도 "로그인 실패" 자체 응답이지
+// "세션 만료"가 아니므로 토큰 첨부/refresh 재시도 대상에서 제외
+const PUBLIC_AUTH_PATHS = ['/auth/login', '/auth/signup', '/auth/reissue']
+
+function isPublicAuthRequest(url?: string): boolean {
+  return !!url && PUBLIC_AUTH_PATHS.some((path) => url.includes(path))
+}
+
 // 요청: idToken 첨부 (만료됐으면 선제 갱신)
 apiClient.interceptors.request.use(async (config) => {
+  if (isPublicAuthRequest(config.url)) return config
+
   let token = getIdToken()
   if (token && isTokenExpired(token)) {
     try {
@@ -33,7 +43,9 @@ apiClient.interceptors.response.use(
     const original = error.config as
       | (InternalAxiosRequestConfig & { _retry?: boolean })
       | undefined
-    if (error.response?.status === 401 && original && !original._retry) {
+    const isAuthEndpoint = isPublicAuthRequest(original?.url)
+
+    if (error.response?.status === 401 && original && !original._retry && !isAuthEndpoint) {
       original._retry = true
       try {
         const token = await refreshTokens()
@@ -42,7 +54,7 @@ apiClient.interceptors.response.use(
       } catch {
         clearTokens()
         window.location.href = '/login'
-        return Promise.reject(error)
+        return Promise.reject(normalizeError(error))
       }
     }
     return Promise.reject(normalizeError(error))
