@@ -28,3 +28,6 @@ dist-ssr
 .env.development
 .env.production
 .env.local
+
+# Claude Code local runtime state
+.claude/

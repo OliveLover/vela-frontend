@@ -49,7 +49,7 @@ export default function BookingFormModal({
   const { data: customerList = [] } = useCustomers(userId)
 
   const activeStaff = useMemo(
-    () => staffList.filter((s) => s.status === 'active'),
+    () => staffList.filter((s) => s.is_active),
     [staffList]
   )
   const activeServices = useMemo(
@@ -122,11 +122,11 @@ export default function BookingFormModal({
   }
 
   const handleStaffChange = (staffId: string) => {
-    const member = activeStaff.find((s) => s.id === staffId)
+    const member = activeStaff.find((s) => s.shop_user_id === staffId)
     setForm({
       ...form,
-      staff_id: member?.id,
-      staff_name: member?.user_name ?? '',
+      staff_id: member?.shop_user_id,
+      staff_name: member?.name ?? '',
     })
   }
 
@@ -308,8 +308,8 @@ export default function BookingFormModal({
               >
                 <option value="">선택</option>
                 {activeStaff.map((s) => (
-                  <option key={s.id} value={s.id}>
-                    {s.user_name}
+                  <option key={s.shop_user_id} value={s.shop_user_id}>
+                    {s.name}
                   </option>
                 ))}
               </select>

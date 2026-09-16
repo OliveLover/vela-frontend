@@ -29,6 +29,7 @@ import { useStaff } from '../../../features/staff/api/useStaff.ts'
 import { useStaffVacations } from '../../../features/settings/api/useStaffVacations.ts'
 import { getActiveShop, useAuthStore } from '../../../store/authStore.ts'
 import { getPageState, savePageState } from '../../../store/pageStateStore.ts'
+import { staffColor } from '../../../utils/staffColor.ts'
 import BookingFormModal from './BookingFormModal.tsx'
 import Spinner from '../../../components/ui/loader/Spinner.tsx'
 import styles from './BookingsPage.module.css'
@@ -41,6 +42,7 @@ type MobileTab = 'today' | 'upcoming' | 'all'
 import { parseTimeMinutes } from '../../../features/bookings/timeUtils.ts'
 
 const HOUR_HEIGHT = 130
+const MAX_VISIBLE_STAFF_PER_DAY = 4
 
 function timeToTopPx(time: string, startHour: number): number {
   const totalMin = parseTimeMinutes(time)
@@ -158,15 +160,15 @@ export default function BookingsPage() {
   const { data: serviceList = [] } = useServices(userId)
 
   const activeStaff = useMemo(
-    () => staffList.filter((s) => s.status === 'active'),
+    () => staffList.filter((s) => s.is_active),
     [staffList]
   )
   const activeStaffNames = useMemo(
-    () => activeStaff.map((s) => s.user_name),
+    () => activeStaff.map((s) => s.name),
     [activeStaff]
   )
   const staffColorMap = useMemo(
-    () => Object.fromEntries(activeStaff.map((s) => [s.user_name, s.color ?? '#6366f1'])),
+    () => Object.fromEntries(activeStaff.map((s) => [s.name, staffColor(s.shop_user_id)])),
     [activeStaff]
   )
   const activeServiceNames = useMemo(
@@ -196,6 +198,7 @@ export default function BookingsPage() {
   const [serviceFilterOpen, setServiceFilterOpen] = useState(false)
   const staffFilterRef = useRef<HTMLDivElement>(null)
   const serviceFilterRef = useRef<HTMLDivElement>(null)
+  const [overflowOpenDate, setOverflowOpenDate] = useState<string | null>(null)
 
   const today = todayStr()
 
@@ -222,6 +225,17 @@ export default function BookingsPage() {
   }, [])
 
   useEffect(() => {
+    if (!overflowOpenDate) return
+    const handler = (e: MouseEvent) => {
+      if (!(e.target as Element).closest(`.${styles.weekOverflowWrap}`)) {
+        setOverflowOpenDate(null)
+      }
+    }
+    document.addEventListener('mousedown', handler)
+    return () => document.removeEventListener('mousedown', handler)
+  }, [overflowOpenDate])
+
+  useEffect(() => {
     const timer = setInterval(() => setNow(new Date()), 1000)
     return () => clearInterval(timer)
   }, [])
@@ -239,7 +253,7 @@ export default function BookingsPage() {
   }, [vacations])
 
   const staffIdByName = useMemo(
-    () => Object.fromEntries(activeStaff.map((s) => [s.user_name, s.id])),
+    () => Object.fromEntries(activeStaff.map((s) => [s.name, s.shop_user_id])),
     [activeStaff]
   )
 
@@ -821,6 +835,10 @@ export default function BookingsPage() {
                 const d = new Date(date)
                 const isToday = date === today
                 const dayVacNames = vacationsByDate[date] ?? []
+                const dayStaffInDay = [
+                  ...new Set(applyFilter(bookings.filter((b) => b.date === date)).map((b) => b.staff_name)),
+                ]
+                const hiddenStaff = dayStaffInDay.slice(MAX_VISIBLE_STAFF_PER_DAY)
                 return (
                   <div
                     key={date}
@@ -842,6 +860,40 @@ export default function BookingsPage() {
                             <span key={name}>{name}</span>
                           ))}
                         </div>
+                      </div>
+                    )}
+                    {hiddenStaff.length > 0 && (
+                      <div className={styles.weekOverflowWrap}>
+                        <button
+                          type="button"
+                          className={styles.weekOverflowBadge}
+                          onClick={() =>
+                            setOverflowOpenDate((prev) => (prev === date ? null : date))
+                          }
+                        >
+                          +{hiddenStaff.length}명
+                        </button>
+                        {overflowOpenDate === date && (
+                          <div className={styles.weekOverflowPopover}>
+                            {hiddenStaff.map((name) => (
+                              <button
+                                key={name}
+                                type="button"
+                                className={styles.weekOverflowItem}
+                                onClick={() => {
+                                  setFilterStaff([name])
+                                  setOverflowOpenDate(null)
+                                }}
+                              >
+                                <span
+                                  className={styles.weekOverflowDot}
+                                  style={{ background: staffColorMap[name] }}
+                                />
+                                {name}
+                              </button>
+                            ))}
+                          </div>
+                        )}
                       </div>
                     )}
                   </div>
@@ -894,9 +946,10 @@ export default function BookingsPage() {
                     )}
                     {(() => {
                       const staffInDay = [...new Set(dayBookings.map((b) => b.staff_name))]
+                      const visibleStaff = new Set(staffInDay.slice(0, MAX_VISIBLE_STAFF_PER_DAY))
                       const DOT = 12
                       const SLOT = 16
-                      return dayBookings.map((b) => {
+                      return dayBookings.filter((b) => visibleStaff.has(b.staff_name)).map((b) => {
                         const top = timeToTopPx(b.start_time, startHour)
                         const rawH = durationToPx(b.start_time, b.end_time)
                         const height = Math.max(rawH, DOT * 2 + 8)

@@ -1,15 +1,13 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { qk } from '../../../api/queryKeys.ts'
+import type { ApiError } from '../../../api/client.ts'
 import { toast } from '../../../store/toastStore.ts'
-import type { CreateInviteRequest } from '../types.ts'
+import type { CreateInviteRequest, CreateStaffRequest, CreateStaffResult } from '../types.ts'
 import {
-  approveStaff,
   createInvite,
+  createStaff,
   getStaff,
-  rejectStaff,
-  removeStaff,
-  updateStaffColor,
-  updateStaffRole,
+  updateStaff,
 } from './staff.api.ts'
 
 export function useStaff(userId: string) {
@@ -27,64 +25,30 @@ export function useCreateInvite() {
   })
 }
 
-export function useApproveStaff(userId: string) {
+export function useCreateStaff(userId: string) {
   const qc = useQueryClient()
-  return useMutation({
-    mutationFn: (memberId: string) => approveStaff(memberId),
+  return useMutation<CreateStaffResult, ApiError, CreateStaffRequest>({
+    mutationFn: (req: CreateStaffRequest) => createStaff(req),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: qk.staff.all(userId) })
-      toast.success('승인됐어요')
+      toast.success('직원 계정이 생성됐어요')
     },
-    onError: () => toast.error('승인에 실패했어요'),
+    onError: (err) => {
+      const apiErr = err as ApiError
+      toast.error(apiErr.message ?? '직원 계정 생성에 실패했어요')
+    },
   })
 }
 
-export function useRejectStaff(userId: string) {
+export function useUpdateStaff(userId: string) {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: (memberId: string) => rejectStaff(memberId),
+    mutationFn: ({ id, role, phone, isActive }: { id: string; role: string; phone: string; isActive: boolean }) =>
+      updateStaff(id, role, phone, isActive),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: qk.staff.all(userId) })
-      toast.success('거절됐어요')
+      toast.success('직원 정보가 변경됐어요')
     },
-    onError: () => toast.error('거절에 실패했어요'),
-  })
-}
-
-export function useUpdateStaffRole(userId: string) {
-  const qc = useQueryClient()
-  return useMutation({
-    mutationFn: ({ id, role }: { id: string; role: string }) =>
-      updateStaffRole(id, role),
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: qk.staff.all(userId) })
-      toast.success('역할이 변경됐어요')
-    },
-    onError: () => toast.error('역할 변경에 실패했어요'),
-  })
-}
-
-export function useUpdateStaffColor(userId: string) {
-  const qc = useQueryClient()
-  return useMutation({
-    mutationFn: ({ id, color }: { id: string; color: string }) =>
-      updateStaffColor(id, color),
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: qk.staff.all(userId) })
-      toast.success('색상이 변경됐어요')
-    },
-    onError: () => toast.error('색상 변경에 실패했어요'),
-  })
-}
-
-export function useRemoveStaff(userId: string) {
-  const qc = useQueryClient()
-  return useMutation({
-    mutationFn: (memberId: string) => removeStaff(memberId),
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: qk.staff.all(userId) })
-      toast.success('퇴사 처리됐어요')
-    },
-    onError: () => toast.error('퇴사 처리에 실패했어요'),
+    onError: () => toast.error('직원 정보 변경에 실패했어요'),
   })
 }

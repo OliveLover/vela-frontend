@@ -143,7 +143,12 @@ function Sidebar({ drawerOpen, onDrawerChange }: SidebarProps) {
   const activeShop = user && user.role !== 'SUPER_ADMIN' && user.role !== 'ADMIN'
     ? getActiveShop(user)
     : undefined
-  const menus: MenuItem[] = menuByRole[effectiveRole] ?? []
+  // 마이그레이션 중이라 핵심 로직(예약/고객/서비스/직원)에만 집중하려고 나머지 메뉴는 잠깐 숨김.
+  // 다시 다 보이게 하려면 .filter(...) 줄만 지우면 됨.
+  const VISIBLE_MENU_LABELS = new Set(['예약', '고객 관리', '서비스 관리', '직원 관리'])
+  const menus: MenuItem[] = (menuByRole[effectiveRole] ?? []).filter((m) =>
+    VISIBLE_MENU_LABELS.has(m.label)
+  )
 
   menus.forEach((menu) => {
     if (!menuRefs.current[menu.path]) {

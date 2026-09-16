@@ -4,6 +4,7 @@ import apiClient, { type ApiError } from '../../api/client.ts'
 import { setRefreshToken, setTokens } from '../../lib/auth.ts'
 import { useAuthStore } from '../../store/authStore.ts'
 import type { ShopMembership } from '../../types/auth.ts'
+import { formatPhoneNumber } from '../../utils/format.ts'
 import styles from './SignupPage.module.css'
 import VelaConstellation from './VelaConstellation.tsx'
 
@@ -23,21 +24,6 @@ function validatePassword(pw: string): string {
   if (!/[a-z]/.test(pw)) return '소문자를 포함해주세요.'
   if (!/[0-9]/.test(pw)) return '숫자를 포함해주세요.'
   return ''
-}
-
-// 화면 표시용 하이픈 포맷 — 서버로 보낼 땐 숫자만 남겨서 전송 (DB엔 하이픈 없이 저장)
-function formatPhoneNumber(value: string): string {
-  const digits = value.replace(/\D/g, '').slice(0, 11)
-  if (digits.startsWith('02')) {
-    if (digits.length <= 2) return digits
-    if (digits.length <= 5) return `${digits.slice(0, 2)}-${digits.slice(2)}`
-    if (digits.length <= 9) return `${digits.slice(0, 2)}-${digits.slice(2, 5)}-${digits.slice(5)}`
-    return `${digits.slice(0, 2)}-${digits.slice(2, 6)}-${digits.slice(6, 10)}`
-  }
-  if (digits.length <= 3) return digits
-  if (digits.length <= 7) return `${digits.slice(0, 3)}-${digits.slice(3)}`
-  if (digits.length <= 10) return `${digits.slice(0, 3)}-${digits.slice(3, 6)}-${digits.slice(6)}`
-  return `${digits.slice(0, 3)}-${digits.slice(3, 7)}-${digits.slice(7, 11)}`
 }
 
 export default function SignupPage() {

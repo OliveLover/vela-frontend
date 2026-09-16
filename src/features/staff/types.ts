@@ -1,21 +1,15 @@
-import type { ShopPermissions } from '../../types/auth.ts'
-
 export type ShopRole = 'OWNER' | 'MANAGER' | 'STAFF'
-export type MemberStatus = 'pending' | 'active' | 'rejected' | 'resigned'
 
 export interface StaffMember {
-  id: string
+  shop_user_id: string
   user_id: string
-  shop_id: string
-  user_name: string
-  user_email: string
-  user_phone: string
+  name: string
+  email: string
+  phone?: string | null
   role: ShopRole
-  status: MemberStatus
-  permissions: ShopPermissions
-  joined_at: string
-  left_at?: string
-  color?: string
+  is_active: boolean
+  created_at: string
+  left_at?: string | null
 }
 
 export interface InviteInfo {
@@ -31,6 +25,23 @@ export interface InviteInfo {
 
 export interface CreateInviteRequest {
   role: 'MANAGER' | 'STAFF'
+}
+
+export interface CreateStaffRequest {
+  email: string
+  password: string
+  name: string
+  phone?: string
+  role: 'MANAGER' | 'STAFF'
+}
+
+export interface CreateStaffResult {
+  shop_user_id: string
+  user_id: string
+  name: string
+  email: string
+  role: ShopRole
+  is_active: boolean
 }
 
 export interface StaffHistory {
