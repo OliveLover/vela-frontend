@@ -14,10 +14,7 @@ const PLATFORM_ROLES: string[] = ['SUPER_ADMIN', 'ADMIN', 'USER']
 function getDefaultPath(user: { role: Role; shops: Record<string, any> }): string {
   if (user.role === 'SUPER_ADMIN' || user.role === 'ADMIN') return '/admin/dashboard'
   const activeShop = getActiveShop(user as any)
-  if (!activeShop) {
-    const hasPending = Object.values(user.shops ?? {}).some((s: any) => s.status === 'pending')
-    return hasPending ? '/pending' : '/signup/profile'
-  }
+  if (!activeShop) return '/login'
   if (activeShop.role === 'OWNER') return '/owner/dashboard'
   return '/shop/dashboard'
 }

@@ -26,7 +26,6 @@ import type {
 } from '../../../features/bookings/types.ts'
 import { useServices } from '../../../features/services/api/useServices.ts'
 import { useStaff } from '../../../features/staff/api/useStaff.ts'
-import { useStaffVacations } from '../../../features/settings/api/useStaffVacations.ts'
 import { getActiveShop, useAuthStore } from '../../../store/authStore.ts'
 import { getPageState, savePageState } from '../../../store/pageStateStore.ts'
 import { staffColor } from '../../../utils/staffColor.ts'
@@ -244,33 +243,6 @@ export default function BookingsPage() {
   const from = weekDates[0]
   const to = weekDates[6]
   const { data: bookings = [], isLoading } = useBookings(shopId, from, to)
-  const { data: vacations = [] } = useStaffVacations(userId)
-
-  const vacationSet = useMemo(() => {
-    const s = new Set<string>()
-    for (const v of vacations) s.add(`${v.staff_id}_${v.date}`)
-    return s
-  }, [vacations])
-
-  const staffIdByName = useMemo(
-    () => Object.fromEntries(activeStaff.map((s) => [s.name, s.shop_user_id])),
-    [activeStaff]
-  )
-
-  const vacationsByDate = useMemo(() => {
-    const m: Record<string, string[]> = {}
-    for (const v of vacations) {
-      if (!m[v.date]) m[v.date] = []
-      m[v.date].push(v.staff_name)
-    }
-    return m
-  }, [vacations])
-
-  const vacationReasonMap = useMemo(() => {
-    const m: Record<string, string> = {}
-    for (const v of vacations) m[`${v.staff_id}_${v.date}`] = v.reason
-    return m
-  }, [vacations])
 
   const createMut = useCreateBooking(shopId)
   const updateMut = useUpdateBooking(shopId)
@@ -736,21 +708,17 @@ export default function BookingsPage() {
             {/* 헤더 행 */}
             <div className={styles.dayHead}>
               <div className={styles.dayTimeHead} />
-              {staffColumnsFiltered.map((staff) => {
-                const onVacation = vacationSet.has(`${staffIdByName[staff]}_${selectedDate}`)
-                return (
-                  <div key={staff} className={`${styles.dayStaffHead} ${onVacation ? styles.dayStaffHeadVacation : ''}`}>
-                    <div
-                      className={styles.staffAvatar}
-                      style={{ background: onVacation ? '#9ca3af' : (staffColorMap[staff] ?? '#6366f1') }}
-                    >
-                      {getInitial(staff)}
-                    </div>
-                    <span className={styles.staffAvatarName} style={{ opacity: onVacation ? 0.5 : 1 }}>{staff}</span>
-                    {onVacation && <span className={styles.vacationBadge}>휴가</span>}
+              {staffColumnsFiltered.map((staff) => (
+                <div key={staff} className={styles.dayStaffHead}>
+                  <div
+                    className={styles.staffAvatar}
+                    style={{ background: staffColorMap[staff] ?? '#6366f1' }}
+                  >
+                    {getInitial(staff)}
                   </div>
-                )
-              })}
+                  <span className={styles.staffAvatarName}>{staff}</span>
+                </div>
+              ))}
             </div>
             {/* 바디 행 */}
             <div className={styles.dayBody}>
@@ -774,7 +742,6 @@ export default function BookingsPage() {
                 )}
               </div>
               {staffColumnsFiltered.map((staff) => {
-                const onVacation = vacationSet.has(`${staffIdByName[staff]}_${selectedDate}`)
                 const staffBookings = applyFilter(
                   bookings.filter((b) => b.date === selectedDate && b.staff_name === staff)
                 )
@@ -791,33 +758,23 @@ export default function BookingsPage() {
                     {isNowVisible && selectedDate === today && (
                       <div className={styles.nowLineOnly} style={{ top: `${nowTopPx}px` }} />
                     )}
-                    {onVacation ? (
-                      <div className={styles.vacationOverlay}>
-                        {vacationReasonMap[`${staffIdByName[staff]}_${selectedDate}`] && (
-                          <span className={styles.vacationOverlayReason}>
-                            {vacationReasonMap[`${staffIdByName[staff]}_${selectedDate}`]}
-                          </span>
-                        )}
+                    {staffBookings.map((b) => (
+                      <div
+                        key={b.booking_id}
+                        className={styles.bookingBlock}
+                        style={{
+                          top: `${timeToTopPx(b.start_time, startHour)}px`,
+                          height: `${Math.max(durationToPx(b.start_time, b.end_time), 24)}px`,
+                          background: staffColor,
+                        }}
+                        onClick={() => { setEditingBooking(b); setFormModalOpen(true) }}
+                      >
+                        <div className={styles.blockStatusDot} style={{ background: statusColor[b.status] }} />
+                        <span className={styles.blockCustomer}>{b.customer_name}</span>
+                        <span className={styles.blockService}>{b.service_name}</span>
+                        <span className={styles.blockTime}>{b.start_time} ~ {b.end_time}</span>
                       </div>
-                    ) : (
-                      staffBookings.map((b) => (
-                        <div
-                          key={b.booking_id}
-                          className={styles.bookingBlock}
-                          style={{
-                            top: `${timeToTopPx(b.start_time, startHour)}px`,
-                            height: `${Math.max(durationToPx(b.start_time, b.end_time), 24)}px`,
-                            background: staffColor,
-                          }}
-                          onClick={() => { setEditingBooking(b); setFormModalOpen(true) }}
-                        >
-                          <div className={styles.blockStatusDot} style={{ background: statusColor[b.status] }} />
-                          <span className={styles.blockCustomer}>{b.customer_name}</span>
-                          <span className={styles.blockService}>{b.service_name}</span>
-                          <span className={styles.blockTime}>{b.start_time} ~ {b.end_time}</span>
-                        </div>
-                      ))
-                    )}
+                    ))}
                   </div>
                 )
               })}
@@ -834,7 +791,6 @@ export default function BookingsPage() {
               {weekDates.map((date) => {
                 const d = new Date(date)
                 const isToday = date === today
-                const dayVacNames = vacationsByDate[date] ?? []
                 const dayStaffInDay = [
                   ...new Set(applyFilter(bookings.filter((b) => b.date === date)).map((b) => b.staff_name)),
                 ]
@@ -852,16 +808,6 @@ export default function BookingsPage() {
                     >
                       {d.getDate()}
                     </span>
-                    {dayVacNames.length > 0 && (
-                      <div className={styles.weekVacBadge}>
-                        휴가 {dayVacNames.length}
-                        <div className={styles.weekVacTooltip}>
-                          {dayVacNames.map((name) => (
-                            <span key={name}>{name}</span>
-                          ))}
-                        </div>
-                      </div>
-                    )}
                     {hiddenStaff.length > 0 && (
                       <div className={styles.weekOverflowWrap}>
                         <button

@@ -12,11 +12,3 @@ export interface UpdateShopSettingsRequest {
   address: string
   slot_interval: number
 }
-
-export interface StaffVacationItem {
-  id: string
-  staff_id: string
-  staff_name: string
-  date: string
-  reason: string
-}

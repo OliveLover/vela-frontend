@@ -6,12 +6,8 @@ import AdminShopsPage from '../pages/admin/shops/ShopsPage.tsx'
 import AdminStatsPage from '../pages/admin/stats/StatsPage.tsx'
 import AdminSubscriptionsPage from '../pages/admin/subscriptions/SubscriptionsPage.tsx'
 import AdminUsersPage from '../pages/admin/users/UsersPage.tsx'
-import AuthCallbackPage from '../pages/auth/AuthCallbackPage.tsx'
-import InvitePage from '../pages/auth/InvitePage.tsx'
-import PendingApprovalPage from '../pages/auth/PendingApprovalPage.tsx'
 import LoginPage from '../pages/auth/LoginPage.tsx'
 import SignupPage from '../pages/auth/SignupPage.tsx'
-import SignupProfilePage from '../pages/auth/SignupProfilePage.tsx'
 import OwnerDashboardPage from '../pages/owner/dashboard/DashboardPage.tsx'
 import SettingsPage from '../pages/owner/settings/SettingsPage.tsx'
 import OwnerStatsPage from '../pages/owner/stats/StatsPage.tsx'
@@ -28,18 +24,7 @@ import PrivateRoute from './PrivateRoute.tsx'
 export const router = createBrowserRouter([
   { path: '/', element: <PlansPage /> },
   { path: '/login', element: <LoginPage /> },
-  { path: '/auth/callback', element: <AuthCallbackPage /> },
   { path: '/signup', element: <SignupPage /> },
-  { path: '/signup/profile', element: <SignupProfilePage /> },
-  { path: '/invite/:token', element: <InvitePage /> },
-  {
-    path: '/pending',
-    element: (
-      <PrivateRoute>
-        <PendingApprovalPage />
-      </PrivateRoute>
-    ),
-  },
 
   // ─── SUPER_ADMIN ──────────────────────────
   {

@@ -2,9 +2,8 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { qk } from '../../../api/queryKeys.ts'
 import type { ApiError } from '../../../api/client.ts'
 import { toast } from '../../../store/toastStore.ts'
-import type { CreateInviteRequest, CreateStaffRequest, CreateStaffResult } from '../types.ts'
+import type { CreateStaffRequest, CreateStaffResult } from '../types.ts'
 import {
-  createInvite,
   createStaff,
   getStaff,
   updateStaff,
@@ -15,13 +14,6 @@ export function useStaff(userId: string) {
     queryKey: qk.staff.all(userId),
     queryFn: getStaff,
     enabled: !!userId,
-  })
-}
-
-export function useCreateInvite() {
-  return useMutation({
-    mutationFn: (req: CreateInviteRequest) => createInvite(req),
-    onError: () => toast.error('초대 링크 생성에 실패했어요'),
   })
 }
 

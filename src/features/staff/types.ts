@@ -12,21 +12,6 @@ export interface StaffMember {
   left_at?: string | null
 }
 
-export interface InviteInfo {
-  id: string
-  token: string
-  shop_id: string
-  shop_name: string
-  role: ShopRole
-  status: string
-  expires_at: string
-  invite_url?: string
-}
-
-export interface CreateInviteRequest {
-  role: 'MANAGER' | 'STAFF'
-}
-
 export interface CreateStaffRequest {
   email: string
   password: string

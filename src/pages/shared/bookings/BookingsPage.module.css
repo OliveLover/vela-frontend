@@ -395,50 +395,6 @@
   border-right: none;
 }
 
-.dayStaffHeadVacation {
-  background: rgba(239, 68, 68, 0.04);
-  border-bottom: 2px solid rgba(239, 68, 68, 0.2);
-}
-
-.vacationBadge {
-  font-size: 10px;
-  font-weight: 600;
-  color: #ef4444;
-  background: rgba(239, 68, 68, 0.1);
-  border: 0.5px solid rgba(239, 68, 68, 0.3);
-  border-radius: 20px;
-  padding: 2px 8px;
-}
-
-.vacationOverlay {
-  position: absolute;
-  inset: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  background: repeating-linear-gradient(
-    -45deg,
-    transparent,
-    transparent 8px,
-    rgba(239, 68, 68, 0.06) 8px,
-    rgba(239, 68, 68, 0.06) 16px
-  );
-  border-left: 3px solid rgba(239, 68, 68, 0.25);
-  pointer-events: none;
-  z-index: 1;
-}
-
-.vacationOverlayReason {
-  font-size: 12px;
-  font-weight: 500;
-  color: rgba(239, 68, 68, 0.7);
-  text-align: center;
-  padding: 0 8px;
-  word-break: keep-all;
-}
-
 /* ─── 주간 뷰 덤벨 예약 ─────────────────────── */
 .weekDumbbell {
   position: absolute;
@@ -516,46 +472,6 @@
 }
 
 /* ─── 주간 뷰 휴무 배지 ─────────────────────── */
-.weekVacBadge {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  margin-top: 4px;
-  padding: 2px 8px;
-  background: rgba(239, 68, 68, 0.1);
-  color: var(--color-danger);
-  border-radius: 20px;
-  font-size: 11px;
-  font-weight: 600;
-  cursor: default;
-  white-space: nowrap;
-}
-
-.weekVacBadge:hover .weekVacTooltip {
-  display: flex;
-}
-
-.weekVacTooltip {
-  display: none;
-  position: absolute;
-  top: calc(100% + 6px);
-  left: 50%;
-  transform: translateX(-50%);
-  flex-direction: column;
-  gap: 4px;
-  background: var(--color-bg);
-  border: 0.5px solid var(--color-border);
-  border-radius: 8px;
-  padding: 8px 12px;
-  white-space: nowrap;
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12);
-  z-index: 100;
-  pointer-events: none;
-  font-size: 12px;
-  color: var(--color-text-primary);
-  font-weight: 400;
-}
-
 /* ─── 주간 뷰 직원 오버플로 뱃지 ────────────────── */
 .weekOverflowWrap {
   position: relative;
