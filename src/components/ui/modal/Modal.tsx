@@ -36,14 +36,27 @@ function Modal({
 
   useEffect(() => {
     if (isOpen) {
+      // 스크롤바가 사라지는 만큼 오른쪽 여백/고정요소를 보정해서 배경이 옆으로 밀리는 걸 방지
+      const scrollbarWidth = window.innerWidth - document.documentElement.clientWidth
       document.body.style.overflow = 'hidden'
+      if (scrollbarWidth > 0) {
+        document.body.style.paddingRight = `${scrollbarWidth}px`
+        document.documentElement.style.setProperty('--scrollbar-width', `${scrollbarWidth}px`)
+      }
       setPos(null)
-    } else {
-      document.body.style.overflow = ''
+      // 모달을 연 버튼에 포커스 링이 남아있는 것처럼 보이는 걸 방지하기 위해 포커스를 모달로 옮김
+      const previouslyFocused = document.activeElement as HTMLElement | null
+      modalRef.current?.focus()
+      return () => {
+        document.body.style.overflow = ''
+        document.body.style.paddingRight = ''
+        document.documentElement.style.removeProperty('--scrollbar-width')
+        previouslyFocused?.focus?.()
+      }
     }
-    return () => {
-      document.body.style.overflow = ''
-    }
+    document.body.style.overflow = ''
+    document.body.style.paddingRight = ''
+    document.documentElement.style.removeProperty('--scrollbar-width')
   }, [isOpen])
 
   const handleHeaderMouseDown = (e: React.MouseEvent<HTMLDivElement>) => {
@@ -96,14 +109,15 @@ function Modal({
       <div
         className={`${styles.modal} ${styles[size]}`}
         ref={modalRef}
-        style={pos ? { position: 'fixed', left: pos.x, top: pos.y, margin: 0 } : undefined}
+        tabIndex={-1}
+        style={pos ? { position: 'fixed', left: pos.x, top: pos.y, margin: 0, outline: 'none' } : { outline: 'none' }}
       >
         <div className={styles.header} onMouseDown={handleHeaderMouseDown}>
+          <h2 className={styles.title}>{title}</h2>
           <button className={styles.closeBtn} onClick={onClose}>
             <MdArrowBack className={styles.backIcon} size={20} />
             <MdClose className={styles.closeIcon} size={20} />
           </button>
-          <h2 className={styles.title}>{title}</h2>
         </div>
 
         <div className={styles.body}>{children}</div>

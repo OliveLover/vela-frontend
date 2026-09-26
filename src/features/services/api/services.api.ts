@@ -55,7 +55,7 @@ export async function getServices(shopId: string): Promise<Service[]> {
     await delay()
     return mockServices.filter((s) => s.shop_id === shopId)
   }
-  const { data } = await apiClient.get<ApiResponse<Service[]>>('/shop/services')
+  const { data } = await apiClient.get<ApiResponse<Service[]>>('/services')
   return data.data
 }
 
@@ -70,9 +70,10 @@ export async function createService(input: ServiceInput): Promise<Service> {
     mockServices = [...mockServices, created]
     return created
   }
-  const { name, price, duration_minutes, is_active } = input
-  const { data } = await apiClient.post<ApiResponse<Service>>('/shop/services', {
-    name, price, duration_minutes, is_active,
+  // 백엔드는 생성 시 name/price/duration_minutes만 받음 (is_active는 항상 true로 시작)
+  const { name, price, duration_minutes } = input
+  const { data } = await apiClient.post<ApiResponse<Service>>('/services', {
+    name, price, duration_minutes,
   })
   return data.data
 }
@@ -88,7 +89,10 @@ export async function updateService(
     )
     return mockServices.find((s) => s.service_id === id)!
   }
-  const { data } = await apiClient.patch<ApiResponse<Service>>(`/shop/services/${id}`, patch)
+  const { name, price, duration_minutes, is_active } = patch
+  const { data } = await apiClient.patch<ApiResponse<Service>>(`/services/${id}`, {
+    name, price, duration_minutes, is_active,
+  })
   return data.data
 }
 
@@ -98,5 +102,5 @@ export async function deleteService(id: string): Promise<void> {
     mockServices = mockServices.filter((s) => s.service_id !== id)
     return
   }
-  await apiClient.delete(`/shop/services/${id}`)
+  await apiClient.delete(`/services/${id}`)
 }

@@ -1,5 +1,6 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { qk } from '../../../api/queryKeys.ts'
+import type { ApiError } from '../../../api/client.ts'
 import { toast } from '../../../store/toastStore.ts'
 import type { Service, ServiceInput } from '../types.ts'
 import {
@@ -45,12 +46,14 @@ export function useUpdateService(userId: string) {
 
 export function useDeleteService(userId: string) {
   const qc = useQueryClient()
-  return useMutation({
+  return useMutation<void, ApiError, string>({
     mutationFn: (id: string) => deleteService(id),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: qk.services.all(userId) })
       toast.success('서비스가 삭제됐어요')
     },
-    onError: () => toast.error('삭제에 실패했어요'),
+    onError: (apiErr) => {
+      toast.error(apiErr.message ?? '삭제에 실패했어요')
+    },
   })
 }

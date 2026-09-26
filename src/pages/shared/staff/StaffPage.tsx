@@ -8,6 +8,7 @@ import StatusBadge from '../../../components/ui/badge/StatusBadge.tsx'
 import Spinner from '../../../components/ui/loader/Spinner.tsx'
 import Pagination from '../../../components/ui/pagination/Pagination.tsx'
 import {
+  useDeleteStaff,
   useStaff,
   useUpdateStaff,
 } from '../../../features/staff/api/useStaff.ts'
@@ -18,6 +19,7 @@ import { useUIStore } from '../../../store/uiStore.ts'
 import { formatDate } from '../../../utils/format.ts'
 import { roleLabel } from '../../../utils/roleLabel.ts'
 import AddStaffModal from './AddStaffModal.tsx'
+import StaffDeleteModal from './StaffDeleteModal.tsx'
 import StaffDetailModal from './StaffDetailModal.tsx'
 import styles from './StaffPage.module.css'
 
@@ -45,6 +47,7 @@ export default function StaffPage() {
   const { data: allStaff = [], isLoading, isFetching } = useStaff(userId)
 
   const updateMut = useUpdateStaff(userId)
+  const deleteMut = useDeleteStaff(userId)
 
   const [page, setPage] = useState(0)
   const [search, setSearch] = useState<string | undefined>()
@@ -57,7 +60,9 @@ export default function StaffPage() {
   const mobileDebounceRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const [detailModalOpen, setDetailModalOpen] = useState(false)
   const [addStaffModalOpen, setAddStaffModalOpen] = useState(false)
+  const [staffDeleteModalOpen, setStaffDeleteModalOpen] = useState(false)
   const [selectedStaff, setSelectedStaff] = useState<StaffMember | null>(null)
+  const [pendingDelete, setPendingDelete] = useState<{ role: string; phone: string } | null>(null)
 
   useEffect(() => {
     if (!mobileExpanded) return
@@ -328,12 +333,37 @@ export default function StaffPage() {
             { onSuccess: () => setDetailModalOpen(false) }
           )
         }}
+        onRequestDelete={(role, phone) => {
+          setPendingDelete({ role, phone })
+          setDetailModalOpen(false)
+          setStaffDeleteModalOpen(true)
+        }}
       />
 
       <AddStaffModal
         isOpen={addStaffModalOpen}
         onClose={() => setAddStaffModalOpen(false)}
         userId={userId}
+      />
+
+      <StaffDeleteModal
+        isOpen={staffDeleteModalOpen}
+        onClose={() => setStaffDeleteModalOpen(false)}
+        staffName={selectedStaff?.name}
+        onConfirm={() => {
+          if (!selectedStaff || !pendingDelete) return
+          const { shop_user_id: id } = selectedStaff
+          const { role, phone } = pendingDelete
+          // 삭제는 비활성 상태여야만 가능 -> 토글만 하고 아직 저장 안 했어도 여기서 같이 처리
+          updateMut.mutate(
+            { id, role, phone, isActive: false },
+            {
+              onSuccess: () => {
+                deleteMut.mutate(id, { onSuccess: () => setStaffDeleteModalOpen(false) })
+              },
+            }
+          )
+        }}
       />
 
       {!isMobile && (

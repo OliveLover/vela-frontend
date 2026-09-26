@@ -3,7 +3,8 @@
 .header {
   position: fixed;
   top: 0;
-  right: 0;
+  /* 모달 열릴 때 스크롤바가 사라지며 뷰포트가 넓어지는 만큼 보정 (Modal.tsx가 설정) */
+  right: var(--scrollbar-width, 0px);
   height: 64px;
   background: var(--color-bg-header);
   display: flex;

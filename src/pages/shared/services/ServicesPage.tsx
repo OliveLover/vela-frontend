@@ -16,6 +16,7 @@ import {
 import type { Service, ServiceInput } from '../../../features/services/types.ts'
 import { useIsMobile } from '../../../hooks/useIsMobile.ts'
 import { useAuthStore } from '../../../store/authStore.ts'
+import { toast } from '../../../store/toastStore.ts'
 import { useUIStore } from '../../../store/uiStore.ts'
 import { formatDuration, formatPrice } from '../../../utils/format.ts'
 import ServiceDeleteModal from './ServiceDeleteModal.tsx'
@@ -196,6 +197,15 @@ export default function ServicesPage() {
     if (deletingService) {
       deleteMut.mutate(deletingService.service_id)
     } else {
+      // 선택한 것 중 활성 서비스가 하나라도 있으면 전체를 막음 (일부만 삭제되는 혼란 방지)
+      const hasActive = selectedIds.some(
+        (id) => services.find((s) => s.service_id === id)?.is_active
+      )
+      if (hasActive) {
+        toast.error('선택한 서비스 중 활성 상태가 있어요. 먼저 모두 비활성화해주세요.')
+        setDeleteModalOpen(false)
+        return
+      }
       selectedIds.forEach((id) => deleteMut.mutate(id))
       setSelectedIds([])
     }

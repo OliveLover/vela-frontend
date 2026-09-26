@@ -21,7 +21,7 @@ export async function createStaff(req: CreateStaffRequest): Promise<CreateStaffR
   return data.data
 }
 
-// 역할/연락처/활성상태를 한번에 처리 (퇴사·재입사도 isActive 토글로 여기서 같이 됨, 별도 DELETE 없음)
+// 역할/연락처/활성상태를 한번에 처리 (퇴사·재입사는 isActive 토글로 여기서 같이 됨)
 export async function updateStaff(
   memberId: string,
   role: string,
@@ -34,4 +34,9 @@ export async function updateStaff(
     is_active: isActive,
   })
   return data.data
+}
+
+// 완전 삭제 — 비활성 상태인 직원만 가능 (활성 상태면 백엔드가 거부)
+export async function deleteStaff(memberId: string): Promise<void> {
+  await apiClient.delete(`/staff/${memberId}`)
 }

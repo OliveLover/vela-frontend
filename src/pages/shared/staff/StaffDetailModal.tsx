@@ -10,6 +10,7 @@ interface StaffDetailModalProps {
   onClose: () => void
   staff: StaffMember | null
   onSave: (id: string, role: string, phone: string, isActive: boolean) => void
+  onRequestDelete: (role: string, phone: string) => void
 }
 
 export default function StaffDetailModal({
@@ -17,6 +18,7 @@ export default function StaffDetailModal({
   onClose,
   staff,
   onSave,
+  onRequestDelete,
 }: StaffDetailModalProps) {
   const [role, setRole] = useState<string>('STAFF')
   const [phone, setPhone] = useState('')
@@ -42,6 +44,14 @@ export default function StaffDetailModal({
       size="md"
       footer={
         <>
+          {!active && (
+            <button
+              className={styles.resignBtn}
+              onClick={() => onRequestDelete(role, phone.replace(/\D/g, ''))}
+            >
+              삭제
+            </button>
+          )}
           <button className={styles.cancelBtn} onClick={onClose}>
             취소
           </button>

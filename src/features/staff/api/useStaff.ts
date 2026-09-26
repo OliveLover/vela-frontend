@@ -5,6 +5,7 @@ import { toast } from '../../../store/toastStore.ts'
 import type { CreateStaffRequest, CreateStaffResult } from '../types.ts'
 import {
   createStaff,
+  deleteStaff,
   getStaff,
   updateStaff,
 } from './staff.api.ts'
@@ -42,5 +43,19 @@ export function useUpdateStaff(userId: string) {
       toast.success('직원 정보가 변경됐어요')
     },
     onError: () => toast.error('직원 정보 변경에 실패했어요'),
+  })
+}
+
+export function useDeleteStaff(userId: string) {
+  const qc = useQueryClient()
+  return useMutation<void, ApiError, string>({
+    mutationFn: (id: string) => deleteStaff(id),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: qk.staff.all(userId) })
+      toast.success('직원이 삭제됐어요')
+    },
+    onError: (apiErr) => {
+      toast.error(apiErr.message ?? '삭제에 실패했어요')
+    },
   })
 }
