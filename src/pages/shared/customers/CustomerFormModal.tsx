@@ -24,6 +24,7 @@ interface CustomerFormModalProps {
   isOpen: boolean
   onClose: () => void
   customer: Customer | null
+  canManage: boolean
   onSave: (data: CustomerInput) => void
 }
 
@@ -140,6 +141,7 @@ export default function CustomerFormModal({
   isOpen,
   onClose,
   customer,
+  canManage,
   onSave,
 }: CustomerFormModalProps) {
   const [activeTab, setActiveTab] = useState<Tab>('basic')
@@ -326,29 +328,33 @@ export default function CustomerFormModal({
               </div>
             )}
 
-            <div className={styles.toggleRow}>
-              <span className={styles.label}>블랙리스트</span>
-              <button
-                className={`${styles.toggle} ${form.is_blacklisted ? styles.toggleDanger : ''}`}
-                onClick={() =>
-                  setForm({ ...form, is_blacklisted: !form.is_blacklisted })
-                }
-              />
-            </div>
+            {customer && canManage && (
+              <>
+                <div className={styles.toggleRow}>
+                  <span className={styles.label}>블랙리스트</span>
+                  <button
+                    className={`${styles.toggle} ${form.is_blacklisted ? styles.toggleDanger : ''}`}
+                    onClick={() =>
+                      setForm({ ...form, is_blacklisted: !form.is_blacklisted })
+                    }
+                  />
+                </div>
 
-            {form.is_blacklisted && (
-              <div className={styles.field}>
-                <label className={styles.label}>블랙리스트 사유</label>
-                <input
-                  className={styles.input}
-                  type="text"
-                  placeholder="사유를 입력하세요"
-                  value={form.blacklist_reason}
-                  onChange={(e) =>
-                    setForm({ ...form, blacklist_reason: e.target.value })
-                  }
-                />
-              </div>
+                {form.is_blacklisted && (
+                  <div className={styles.field}>
+                    <label className={styles.label}>블랙리스트 사유</label>
+                    <input
+                      className={styles.input}
+                      type="text"
+                      placeholder="사유를 입력하세요"
+                      value={form.blacklist_reason}
+                      onChange={(e) =>
+                        setForm({ ...form, blacklist_reason: e.target.value })
+                      }
+                    />
+                  </div>
+                )}
+              </>
             )}
           </div>
         )}

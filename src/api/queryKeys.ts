@@ -10,8 +10,6 @@ export const qk = {
 
   customers: {
     all: (userId: string) => ['customers', userId] as const,
-    list: (userId: string, search?: string, isBlacklisted?: boolean) =>
-      ['customers', userId, { search, isBlacklisted }] as const,
     detail: (id: string) => ['customers', 'detail', id] as const,
     histories: (customerId: string) => ['customers', 'histories', customerId] as const,
     payments: (customerId: string) => ['customers', 'payments', customerId] as const,

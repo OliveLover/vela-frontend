@@ -60,25 +60,13 @@ let mockCustomers: Customer[] = [
 
 const delay = (ms = 300) => new Promise((r) => setTimeout(r, ms))
 
-export async function getCustomers(search?: string, isBlacklisted?: boolean): Promise<Customer[]> {
+// 백엔드가 아직 검색/필터 파라미터를 지원하지 않아 전체 목록만 받아옴 (필터링은 프론트에서 처리)
+export async function getCustomers(): Promise<Customer[]> {
   if (USE_MOCK) {
     await delay()
-    let result = [...mockCustomers]
-    if (search) {
-      const q = search.toLowerCase()
-      result = result.filter(
-        (c) => c.name.toLowerCase().includes(q) || c.phone.includes(q)
-      )
-    }
-    if (isBlacklisted !== undefined) {
-      result = result.filter((c) => c.is_blacklisted === isBlacklisted)
-    }
-    return result
+    return [...mockCustomers]
   }
-  const params: Record<string, string> = {}
-  if (search) params.search = search
-  if (isBlacklisted !== undefined) params.is_blacklisted = String(isBlacklisted)
-  const { data } = await apiClient.get<ApiResponse<Customer[]>>('/shop/customers', { params })
+  const { data } = await apiClient.get<ApiResponse<Customer[]>>('/customers')
   return data.data
 }
 
@@ -98,9 +86,10 @@ export async function createCustomer(input: CustomerInput): Promise<Customer> {
     mockCustomers = [...mockCustomers, created]
     return created
   }
-  const { name, phone, memo, is_blacklisted, blacklist_reason } = input
-  const { data } = await apiClient.post<ApiResponse<Customer>>('/shop/customers', {
-    name, phone, memo, is_blacklisted, blacklist_reason,
+  // 백엔드는 생성 시 name/phone/memo만 받음 (블랙리스트는 별도 API 예정)
+  const { name, phone, memo } = input
+  const { data } = await apiClient.post<ApiResponse<Customer>>('/customers', {
+    name, phone, memo,
   })
   return data.data
 }
@@ -116,7 +105,11 @@ export async function updateCustomer(
     )
     return mockCustomers.find((c) => c.customer_id === id)!
   }
-  const { data } = await apiClient.patch<ApiResponse<Customer>>(`/shop/customers/${id}`, patch)
+  // 백엔드는 프로필 수정 시 name/phone/memo만 받음 (블랙리스트는 별도 API)
+  const { name, phone, memo } = patch
+  const { data } = await apiClient.patch<ApiResponse<Customer>>(`/customers/${id}`, {
+    name, phone, memo,
+  })
   return data.data
 }
 
@@ -126,5 +119,25 @@ export async function deleteCustomer(id: string): Promise<void> {
     mockCustomers = mockCustomers.filter((c) => c.customer_id !== id)
     return
   }
-  await apiClient.delete(`/shop/customers/${id}`)
+  await apiClient.delete(`/customers/${id}`)
+}
+
+// 블랙리스트 처리는 OWNER/MANAGER 권한만 필요해서 프로필 수정과 분리된 엔드포인트
+export async function blacklistCustomer(
+  id: string,
+  isBlacklisted: boolean,
+  reason?: string
+): Promise<Customer> {
+  if (USE_MOCK) {
+    await delay()
+    mockCustomers = mockCustomers.map((c) =>
+      c.customer_id === id ? { ...c, is_blacklisted: isBlacklisted, blacklist_reason: reason } : c
+    )
+    return mockCustomers.find((c) => c.customer_id === id)!
+  }
+  const { data } = await apiClient.patch<ApiResponse<Customer>>(`/customers/${id}/blacklist`, {
+    is_blacklisted: isBlacklisted,
+    reason,
+  })
+  return data.data
 }

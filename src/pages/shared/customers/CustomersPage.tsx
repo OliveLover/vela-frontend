@@ -8,6 +8,7 @@ import StatusBadge from '../../../components/ui/badge/StatusBadge.tsx'
 import Spinner from '../../../components/ui/loader/Spinner.tsx'
 import Pagination from '../../../components/ui/pagination/Pagination.tsx'
 import {
+  useBlacklistCustomer,
   useCreateCustomer,
   useCustomers,
   useDeleteCustomer,
@@ -17,7 +18,7 @@ import type {
   Customer,
   CustomerInput,
 } from '../../../features/customers/types.ts'
-import { useAuthStore } from '../../../store/authStore.ts'
+import { getActiveShop, useAuthStore } from '../../../store/authStore.ts'
 import { useIsMobile } from '../../../hooks/useIsMobile.ts'
 import { useUIStore } from '../../../store/uiStore.ts'
 import CustomerDeleteModal from './CustomerDeleteModal.tsx'
@@ -44,6 +45,7 @@ const BLACKLIST_OPTIONS = [
 export default function CustomersPage() {
   const { user } = useAuthStore()
   const userId = user?.userId ?? ''
+  const canManage = user ? getActiveShop(user)?.role !== 'STAFF' : false
   const isMobile = useIsMobile(1279)
   const isTrulyMobile = useIsMobile(767)
   const { sidebarOpen } = useUIStore()
@@ -57,10 +59,11 @@ export default function CustomersPage() {
   const mobileFilterRef = useRef<HTMLDivElement>(null)
   const mobileDebounceRef = useRef<ReturnType<typeof setTimeout> | null>(null)
 
-  const { data: customers = [], isLoading, isFetching } = useCustomers(userId, search, isBlacklisted)
+  const { data: customers = [], isLoading, isFetching } = useCustomers(userId)
   const createMut = useCreateCustomer(userId)
   const updateMut = useUpdateCustomer(userId)
   const deleteMut = useDeleteCustomer(userId)
+  const blacklistMut = useBlacklistCustomer(userId)
 
   const [selectedIds, setSelectedIds] = useState<string[]>([])
   const [formModalOpen, setFormModalOpen] = useState(false)
@@ -118,10 +121,24 @@ export default function CustomersPage() {
 
   const hasFilter = search !== undefined || isBlacklisted !== undefined
 
-  const totalPages = Math.max(1, Math.ceil(customers.length / PAGE_SIZE))
+  const filtered = useMemo(() => {
+    let result = customers
+    if (search) {
+      const q = search.toLowerCase()
+      result = result.filter(
+        (c) => c.name.toLowerCase().includes(q) || c.phone.includes(q)
+      )
+    }
+    if (isBlacklisted !== undefined) {
+      result = result.filter((c) => c.is_blacklisted === isBlacklisted)
+    }
+    return result
+  }, [customers, search, isBlacklisted])
+
+  const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE))
   const pageCustomers = useMemo(
-    () => customers.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE),
-    [customers, page]
+    () => filtered.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE),
+    [filtered, page]
   )
 
   const colDefs = useMemo<ColDef<Customer>[]>(() => [
@@ -208,21 +225,27 @@ export default function CustomersPage() {
   }
 
   const handleBlacklist = (customer: Customer) => {
-    updateMut.mutate({
+    blacklistMut.mutate({
       id: customer.customer_id,
-      patch: {
-        name: customer.name,
-        phone: customer.phone,
-        memo: customer.memo,
-        is_blacklisted: !customer.is_blacklisted,
-        blacklist_reason: customer.blacklist_reason,
-      },
+      isBlacklisted: !customer.is_blacklisted,
+      reason: customer.blacklist_reason,
     })
   }
 
   const handleFormSave = (data: CustomerInput) => {
     if (editingCustomer) {
       updateMut.mutate({ id: editingCustomer.customer_id, patch: data })
+      if (
+        canManage &&
+        (data.is_blacklisted !== editingCustomer.is_blacklisted ||
+          data.blacklist_reason !== editingCustomer.blacklist_reason)
+      ) {
+        blacklistMut.mutate({
+          id: editingCustomer.customer_id,
+          isBlacklisted: data.is_blacklisted,
+          reason: data.blacklist_reason,
+        })
+      }
     } else {
       createMut.mutate(data)
     }
@@ -249,7 +272,7 @@ export default function CustomersPage() {
     <div className={styles.page}>
       <AdminPageHeader
         title="고객 관리"
-        subtitle={`총 ${customers.length}명의 고객이 등록되어 있습니다`}
+        subtitle={`총 ${filtered.length}명의 고객이 등록되어 있습니다`}
         hasFilter={hasFilter}
         onFilterOpen={() => setFilterModalOpen(true)}
         onFilterReset={resetFilter}
@@ -326,7 +349,7 @@ export default function CustomersPage() {
       <DataGrid
         rowData={pageCustomers}
         columnDefs={colDefs}
-        selectable
+        selectable={canManage}
         fixedRows={PAGE_SIZE}
         isFetching={isFetching}
         onRowSelected={(rows) => setSelectedIds(rows.map((r) => r.customer_id))}
@@ -337,7 +360,7 @@ export default function CustomersPage() {
         <Pagination
           page={page}
           totalPages={totalPages}
-          total={customers.length}
+          total={filtered.length}
           onChange={setPage}
         />
       </div>
@@ -351,7 +374,7 @@ export default function CustomersPage() {
           <Pagination
             page={page}
             totalPages={totalPages}
-            total={customers.length}
+            total={filtered.length}
             onChange={setPage}
           />
         </div>
@@ -359,7 +382,7 @@ export default function CustomersPage() {
 
       {/* 모바일: 카드 */}
       <div className={`${styles.cardList}${isFetching ? ` ${styles.contentFading}` : ''}`}>
-        {customers.map((customer) => (
+        {pageCustomers.map((customer) => (
           <div
             key={customer.customer_id}
             className={`${styles.card} ${customer.is_blacklisted ? styles.cardBlacklisted : ''}`}
@@ -385,18 +408,22 @@ export default function CustomersPage() {
                 >
                   <MdSearch size={16} />
                 </button>
-                <button
-                  className={`${styles.blacklistBtn} ${customer.is_blacklisted ? styles.blacklistBtnActive : ''}`}
-                  onClick={() => handleBlacklist(customer)}
-                >
-                  <MdBlock size={16} />
-                </button>
-                <button
-                  className={styles.deleteBtnSm}
-                  onClick={() => handleMobileDelete(customer)}
-                >
-                  <MdDelete size={16} />
-                </button>
+                {canManage && (
+                  <button
+                    className={`${styles.blacklistBtn} ${customer.is_blacklisted ? styles.blacklistBtnActive : ''}`}
+                    onClick={() => handleBlacklist(customer)}
+                  >
+                    <MdBlock size={16} />
+                  </button>
+                )}
+                {canManage && (
+                  <button
+                    className={styles.deleteBtnSm}
+                    onClick={() => handleMobileDelete(customer)}
+                  >
+                    <MdDelete size={16} />
+                  </button>
+                )}
               </div>
             </div>
             <div className={styles.cardBody}>
@@ -464,6 +491,7 @@ export default function CustomersPage() {
         isOpen={formModalOpen}
         onClose={() => setFormModalOpen(false)}
         customer={editingCustomer}
+        canManage={canManage}
         onSave={handleFormSave}
       />
       <CustomerDeleteModal

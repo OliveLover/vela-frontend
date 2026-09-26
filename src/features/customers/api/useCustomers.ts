@@ -3,16 +3,18 @@ import { qk } from '../../../api/queryKeys.ts'
 import { toast } from '../../../store/toastStore.ts'
 import type { Customer, CustomerInput } from '../types.ts'
 import {
+  blacklistCustomer,
   createCustomer,
   deleteCustomer,
   getCustomers,
   updateCustomer,
 } from './customers.api.ts'
 
-export function useCustomers(userId: string, search?: string, isBlacklisted?: boolean) {
+// 백엔드가 아직 검색/필터 파라미터를 지원하지 않아 전체 목록을 받아 프론트에서 필터링함
+export function useCustomers(userId: string) {
   return useQuery({
-    queryKey: qk.customers.list(userId, search, isBlacklisted),
-    queryFn: () => getCustomers(search, isBlacklisted),
+    queryKey: qk.customers.all(userId),
+    queryFn: () => getCustomers(),
     enabled: !!userId,
     placeholderData: keepPreviousData,
   })
@@ -52,5 +54,18 @@ export function useDeleteCustomer(userId: string) {
       toast.success('고객이 삭제됐어요')
     },
     onError: () => toast.error('삭제에 실패했어요'),
+  })
+}
+
+export function useBlacklistCustomer(userId: string) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: ({ id, isBlacklisted, reason }: { id: string; isBlacklisted: boolean; reason?: string }) =>
+      blacklistCustomer(id, isBlacklisted, reason),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: qk.customers.all(userId) })
+      toast.success('블랙리스트 상태가 변경됐어요')
+    },
+    onError: () => toast.error('권한이 없거나 처리에 실패했어요'),
   })
 }
