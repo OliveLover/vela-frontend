@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import Calendar from '../../../components/ui/calendar/Calendar.tsx'
 import Modal from '../../../components/ui/modal/Modal.tsx'
 import Spinner from '../../../components/ui/loader/Spinner.tsx'
+import SearchSelectField from '../../../components/ui/searchSelect/SearchSelectField.tsx'
 import { useCustomerHistories } from '../../../features/customers/api/useCustomerHistory.ts'
 import { useCustomerPayments, useSettlePayment } from '../../../features/customers/api/useCustomerPayments.ts'
 import { useAuthStore } from '../../../store/authStore.ts'
@@ -294,24 +295,35 @@ export default function CustomerFormModal({
                 <input
                   className={styles.input}
                   type="date"
+                  min="1900-01-01"
+                  max={new Date().toISOString().split('T')[0]}
                   value={form.birth_date ?? ''}
-                  onChange={(e) => setForm({ ...form, birth_date: e.target.value || undefined })}
+                  onChange={(e) => {
+                    const raw = e.target.value
+                    if (!raw) {
+                      setForm({ ...form, birth_date: undefined })
+                      return
+                    }
+                    // 브라우저 연도 입력칸이 4자리 넘게 받아버리는 경우가 있어 앞 4자리로 잘라줌
+                    const [year, month, day] = raw.split('-')
+                    const clamped = year.length > 4 ? `${year.slice(0, 4)}-${month}-${day}` : raw
+                    setForm({ ...form, birth_date: clamped })
+                  }}
                 />
               </div>
-              <div className={styles.field}>
-                <label className={styles.label}>성별</label>
-                <select
-                  className={styles.input}
-                  value={form.gender ?? ''}
-                  onChange={(e) =>
-                    setForm({ ...form, gender: (e.target.value || undefined) as Gender | undefined })
-                  }
-                >
-                  <option value="">선택 안함</option>
-                  <option value="MALE">남성</option>
-                  <option value="FEMALE">여성</option>
-                </select>
-              </div>
+              <SearchSelectField
+                label="성별"
+                searchable={false}
+                value={form.gender ?? ''}
+                options={[
+                  { id: '', name: '선택 안함' },
+                  { id: 'MALE', name: '남성' },
+                  { id: 'FEMALE', name: '여성' },
+                ]}
+                onSelect={(id) =>
+                  setForm({ ...form, gender: (id || undefined) as Gender | undefined })
+                }
+              />
             </div>
 
             <div className={styles.field}>

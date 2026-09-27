@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import Modal from '../../../components/ui/modal/Modal.tsx'
 import StatusBadge from '../../../components/ui/badge/StatusBadge.tsx'
+import SearchSelectField from '../../../components/ui/searchSelect/SearchSelectField.tsx'
 import { useCreateCustomer, useCustomers } from '../../../features/customers/api/useCustomers.ts'
 import type { CustomerInput } from '../../../features/customers/types.ts'
 import CustomerFormModal from '../customers/CustomerFormModal.tsx'
@@ -78,7 +80,9 @@ export default function BookingFormModal({
   const [showCustomerDropdown, setShowCustomerDropdown] = useState(false)
   const [customerModalOpen, setCustomerModalOpen] = useState(false)
   const [errors, setErrors] = useState<Partial<Record<keyof BookingFormData, string>>>({})
+  const [dropdownPos, setDropdownPos] = useState<{ top: number; left: number; width: number } | null>(null)
   const customerWrapRef = useRef<HTMLDivElement>(null)
+  const dropdownRef = useRef<HTMLDivElement>(null)
 
   const handleCreateCustomer = async (data: CustomerInput) => {
     try {
@@ -132,12 +136,33 @@ export default function BookingFormModal({
   useEffect(() => {
     if (!showCustomerDropdown) return
     const handler = (e: MouseEvent) => {
-      if (customerWrapRef.current && !customerWrapRef.current.contains(e.target as Node)) {
+      const target = e.target as Node
+      const insideInput = customerWrapRef.current?.contains(target)
+      const insideDropdown = dropdownRef.current?.contains(target)
+      if (!insideInput && !insideDropdown) {
         setShowCustomerDropdown(false)
       }
     }
     document.addEventListener('mousedown', handler)
     return () => document.removeEventListener('mousedown', handler)
+  }, [showCustomerDropdown])
+
+  // 드롭다운을 모달 밖(document.body)으로 포털링해서 모달 자체 스크롤과 별개로 동작하게 함
+  useEffect(() => {
+    if (!showCustomerDropdown) return
+    const updatePos = () => {
+      const el = customerWrapRef.current
+      if (!el) return
+      const rect = el.getBoundingClientRect()
+      setDropdownPos({ top: rect.bottom + 4, left: rect.left, width: rect.width })
+    }
+    updatePos()
+    window.addEventListener('resize', updatePos)
+    window.addEventListener('scroll', updatePos, true)
+    return () => {
+      window.removeEventListener('resize', updatePos)
+      window.removeEventListener('scroll', updatePos, true)
+    }
   }, [showCustomerDropdown])
 
   const handleServiceChange = (serviceId: string) => {
@@ -245,36 +270,20 @@ export default function BookingFormModal({
           )}
 
           <div className={styles.row2}>
-            <div className={styles.field}>
-              <label className={styles.label}>서비스</label>
-              <select
-                className={styles.input}
-                value={form.service_id ?? ''}
-                onChange={(e) => handleServiceChange(e.target.value)}
-              >
-                <option value="">선택</option>
-                {activeServices.map((s) => (
-                  <option key={s.service_id} value={s.service_id}>
-                    {s.name}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div className={styles.field}>
-              <label className={styles.label}>담당 직원</label>
-              <select
-                className={styles.input}
-                value={form.staff_id ?? ''}
-                onChange={(e) => handleStaffChange(e.target.value)}
-              >
-                <option value="">선택</option>
-                {activeStaff.map((s) => (
-                  <option key={s.shop_user_id} value={s.shop_user_id}>
-                    {s.name}
-                  </option>
-                ))}
-              </select>
-            </div>
+            <SearchSelectField
+              label="서비스"
+              placeholder="시술명으로 검색"
+              value={form.service_id}
+              options={activeServices.map((s) => ({ id: s.service_id, name: s.name }))}
+              onSelect={handleServiceChange}
+            />
+            <SearchSelectField
+              label="담당 직원"
+              placeholder="이름으로 검색"
+              value={form.staff_id}
+              options={activeStaff.map((s) => ({ id: s.shop_user_id, name: s.name }))}
+              onSelect={handleStaffChange}
+            />
           </div>
 
           <div className={styles.field}>
@@ -335,8 +344,12 @@ export default function BookingFormModal({
                 }}
                 autoComplete="off"
               />
-              {showCustomerDropdown && filteredCustomers.length > 0 && (
-                <div className={styles.customerDropdown}>
+              {showCustomerDropdown && filteredCustomers.length > 0 && dropdownPos && createPortal(
+                <div
+                  ref={dropdownRef}
+                  className={styles.customerDropdown}
+                  style={{ top: dropdownPos.top, left: dropdownPos.left, width: dropdownPos.width }}
+                >
                   {filteredCustomers.map((c) => (
                     <button
                       key={c.customer_id}
@@ -364,10 +377,15 @@ export default function BookingFormModal({
                       <span className={styles.customerOptionPhone}>{c.phone}</span>
                     </button>
                   ))}
-                </div>
+                </div>,
+                document.body
               )}
-              {showCustomerDropdown && customerSearch.trim() && filteredCustomers.length === 0 && (
-                <div className={styles.customerDropdown}>
+              {showCustomerDropdown && customerSearch.trim() && filteredCustomers.length === 0 && dropdownPos && createPortal(
+                <div
+                  ref={dropdownRef}
+                  className={styles.customerDropdown}
+                  style={{ top: dropdownPos.top, left: dropdownPos.left, width: dropdownPos.width }}
+                >
                   <button
                     type="button"
                     className={styles.customerAddOption}
@@ -379,7 +397,8 @@ export default function BookingFormModal({
                   >
                     '{customerSearch.trim()}' 새 고객으로 추가
                   </button>
-                </div>
+                </div>,
+                document.body
               )}
             </div>
             {errors.customer_name && <span className={styles.fieldError}>{errors.customer_name}</span>}

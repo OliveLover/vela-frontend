@@ -37,6 +37,9 @@ type MobileTab = 'today' | 'upcoming' | 'all'
 import { parseTimeMinutes } from '../../../features/bookings/timeUtils.ts'
 
 const HOUR_HEIGHT = 42
+const MIN_LANE_WIDTH = 64
+const MAX_LANE_WIDTH = 380
+const LANE_GAP = 4
 
 function timeToTopPx(time: string, startHour: number): number {
   const totalMin = parseTimeMinutes(time)
@@ -192,6 +195,20 @@ export default function BookingsPage() {
       return acc
     }, {})
   ).map(([date, count]) => ({ date, count }))
+
+  // 겹치는 예약 블록의 폭 계산을 위해 실제 트랙 픽셀 폭을 측정
+  // (isLoading일 땐 이 엘리먼트가 아직 마운트 전이라, 콜백 ref로 실제 붙는 시점을 잡아야 함)
+  const [trackEl, setTrackEl] = useState<HTMLDivElement | null>(null)
+  const [trackWidth, setTrackWidth] = useState(0)
+
+  useEffect(() => {
+    if (!trackEl) return
+    const update = () => setTrackWidth(trackEl.clientWidth)
+    update()
+    const ro = new ResizeObserver(update)
+    ro.observe(trackEl)
+    return () => ro.disconnect()
+  }, [trackEl])
 
   // 통계 (선택 날짜 기준)
   const dayBookingsAll = bookings.filter((b) => b.date === selectedDate)
@@ -475,7 +492,7 @@ export default function BookingsPage() {
                 </div>
               </div>
 
-              <div className={styles.timelineTrack}>
+              <div className={styles.timelineTrack} ref={setTrackEl}>
                 <div
                   className={styles.timelineTrackInner}
                   style={{ height: `${(endHour - startHour) * HOUR_HEIGHT}px` }}
@@ -486,15 +503,20 @@ export default function BookingsPage() {
                   {isNowVisible && selectedDate === today && (
                     <div className={styles.nowLineOnly} style={{ top: `${nowTopPx}px` }} />
                   )}
-                  {laidOutBookings.map(({ booking: b, lane, laneCount }) => (
+                  {laidOutBookings.map(({ booking: b, lane, laneCount }) => {
+                    const laneWidth = Math.min(
+                      MAX_LANE_WIDTH,
+                      Math.max(MIN_LANE_WIDTH, trackWidth / laneCount)
+                    )
+                    return (
                     <div
                       key={b.booking_id}
                       className={styles.bookingBlock}
                       style={{
                         top: `${timeToTopPx(b.start_time, startHour)}px`,
                         height: `${Math.max(durationToPx(b.start_time, b.end_time), 24)}px`,
-                        left: `${(lane / laneCount) * 100}%`,
-                        width: `calc(${100 / laneCount}% - 4px)`,
+                        left: `${lane * laneWidth}px`,
+                        width: `${laneWidth - LANE_GAP}px`,
                         background: statusColor[b.status],
                       }}
                       onClick={() => {
@@ -504,7 +526,8 @@ export default function BookingsPage() {
                     >
                       <span className={styles.blockCustomer}>{b.customer_name}</span>
                     </div>
-                  ))}
+                    )
+                  })}
                   {dayBookingsAll.length === 0 && (
                     <p className={styles.timelineEmpty}>예약이 없습니다</p>
                   )}

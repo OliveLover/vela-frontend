@@ -20,8 +20,11 @@ function useIsDesktop() {
   return isDesktop
 }
 
-const ROW_HEIGHT = 42
-const HEADER_HEIGHT = 48
+const ROW_HEIGHT = 40
+const HEADER_HEIGHT = 46
+// 그리드 래퍼/헤더의 border(1px씩 겹겹이)로 실제 렌더 높이가 계산값보다 미세하게 커져서
+// 마지막 행이 overflow:hidden에 잘리는 걸 막기 위한 보정값
+const BORDER_BUFFER = 5
 
 interface DataGridProps<T> {
   rowData: T[]
@@ -50,7 +53,9 @@ export default function DataGrid<T>({
   if (!isDesktop) return null
 
   const effectiveFixedRows = fixedRows ?? (pagination ? pageSize : undefined)
-  const fixedHeight = effectiveFixedRows ? effectiveFixedRows * ROW_HEIGHT + HEADER_HEIGHT : undefined
+  const fixedHeight = effectiveFixedRows
+    ? effectiveFixedRows * ROW_HEIGHT + HEADER_HEIGHT + BORDER_BUFFER
+    : undefined
 
   return (
     <div
@@ -73,6 +78,7 @@ export default function DataGrid<T>({
             ? { mode: 'multiRow', enableClickSelection: false }
             : undefined
         }
+        selectionColumnDef={selectable ? { pinned: 'left', width: 44 } : undefined}
         onRowSelected={
           onRowSelected
             ? (e) => onRowSelected(e.api.getSelectedRows())

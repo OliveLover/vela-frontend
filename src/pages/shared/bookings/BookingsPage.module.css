@@ -367,9 +367,6 @@
 
 .bookingBlock {
   position: absolute;
-  left: 4px;
-  right: 4px;
-  max-width: 380px;
   border-radius: 8px;
   padding: 5px 8px;
   cursor: pointer;

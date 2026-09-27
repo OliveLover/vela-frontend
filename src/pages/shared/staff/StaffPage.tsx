@@ -23,7 +23,7 @@ import StaffDeleteModal from './StaffDeleteModal.tsx'
 import StaffDetailModal from './StaffDetailModal.tsx'
 import styles from './StaffPage.module.css'
 
-const PAGE_SIZE = 16
+const PAGE_SIZE = 15
 
 const ROLE_OPTIONS = [
   { label: '전체', value: undefined },
@@ -144,6 +144,14 @@ export default function StaffPage() {
   }
 
   const staffColDefs: ColDef<StaffMember>[] = [
+    {
+      headerName: '#',
+      width: 56,
+      pinned: 'left',
+      resizable: false,
+      sortable: false,
+      valueGetter: (p) => (p.node?.rowIndex ?? 0) + 1 + page * PAGE_SIZE,
+    },
     {
       field: 'name',
       headerName: '이름',

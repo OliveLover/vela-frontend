@@ -25,7 +25,7 @@ import CustomerDeleteModal from './CustomerDeleteModal.tsx'
 import CustomerFormModal from './CustomerFormModal.tsx'
 import styles from './CustomersPage.module.css'
 
-const PAGE_SIZE = 16
+const PAGE_SIZE = 15
 
 function formatDate(date?: string) {
   if (!date) return '-'
@@ -147,6 +147,14 @@ export default function CustomersPage() {
   )
 
   const colDefs = useMemo<ColDef<Customer>[]>(() => [
+    {
+      headerName: '#',
+      width: 56,
+      pinned: 'left',
+      resizable: false,
+      sortable: false,
+      valueGetter: (p) => (p.node?.rowIndex ?? 0) + 1 + page * PAGE_SIZE,
+    },
     { field: 'name', headerName: '이름', flex: 1 },
     { field: 'phone', headerName: '전화번호', flex: 1 },
     {
@@ -234,7 +242,7 @@ export default function CustomersPage() {
         </button>
       ),
     },
-  ], [])
+  ], [page])
 
   const handleAdd = () => {
     setEditingCustomer(null)

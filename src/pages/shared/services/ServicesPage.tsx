@@ -23,7 +23,7 @@ import ServiceDeleteModal from './ServiceDeleteModal.tsx'
 import ServiceFormModal from './ServiceFormModal.tsx'
 import styles from './ServicesPage.module.css'
 
-const PAGE_SIZE = 16
+const PAGE_SIZE = 15
 
 const STATUS_OPTIONS = [
   { label: '전체', value: undefined },
@@ -127,6 +127,14 @@ export default function ServicesPage() {
   )
 
   const colDefs: ColDef<Service>[] = [
+    {
+      headerName: '#',
+      width: 56,
+      pinned: 'left',
+      resizable: false,
+      sortable: false,
+      valueGetter: (p) => (p.node?.rowIndex ?? 0) + 1 + page * PAGE_SIZE,
+    },
     { field: 'name', headerName: '서비스명', flex: 2 },
     {
       field: 'price',

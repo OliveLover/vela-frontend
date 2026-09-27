@@ -14,3 +14,11 @@
 .gridWrap :global(.ag-body-viewport) {
   overflow-y: hidden;
 }
+.gridWrap :global(.ag-body-vertical-scroll) {
+  display: none;
+}
+
+/* 컬럼이 flex로 항상 컨테이너 너비에 맞춰지므로 가로 스크롤바용 예약 공간 제거 (안그러면 마지막 행이 그만큼 잘림) */
+.gridWrap :global(.ag-body-horizontal-scroll) {
+  display: none;
+}

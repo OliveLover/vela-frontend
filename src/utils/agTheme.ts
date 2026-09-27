@@ -13,6 +13,8 @@ export function useAgTheme() {
         borderColor: '#334155',
         rowHoverColor: '#1e293b',
         oddRowBackgroundColor: '#0f172a',
+        pinnedColumnBorder: 'none',
+        rangeSelectionBorderColor: 'transparent',
       })
     : themeQuartz.withParams({
         backgroundColor: '#ffffff',
@@ -22,5 +24,7 @@ export function useAgTheme() {
         borderColor: '#e5e7eb',
         rowHoverColor: '#f9fafb',
         oddRowBackgroundColor: '#ffffff',
+        pinnedColumnBorder: 'none',
+        rangeSelectionBorderColor: 'transparent',
       })
 }
