@@ -51,3 +51,16 @@ export interface UpdateBookingInput {
   total_amount: number
   paid_amount: number
 }
+
+export type PaymentMethod = 'card' | 'cash' | 'transfer'
+
+export interface PaymentLineItem {
+  method: PaymentMethod
+  amount: number
+}
+
+export interface ProcessPaymentInput {
+  total_amount: number
+  payments: PaymentLineItem[]
+  note: string
+}

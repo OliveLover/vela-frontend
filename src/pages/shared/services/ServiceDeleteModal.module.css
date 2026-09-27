@@ -39,3 +39,8 @@
 .confirmBtn:hover {
   background: #dc2626;
 }
+.confirmBtn:disabled {
+  background: var(--color-border);
+  color: var(--color-text-secondary);
+  cursor: not-allowed;
+}

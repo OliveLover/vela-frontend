@@ -242,3 +242,8 @@
 .confirmDeleteBtn:hover {
   background: #dc2626;
 }
+.confirmDeleteBtn:disabled {
+  background: var(--color-border);
+  color: var(--color-text-secondary);
+  cursor: not-allowed;
+}

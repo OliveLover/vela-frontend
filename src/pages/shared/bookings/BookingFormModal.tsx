@@ -3,12 +3,13 @@ import { createPortal } from 'react-dom'
 import Modal from '../../../components/ui/modal/Modal.tsx'
 import StatusBadge from '../../../components/ui/badge/StatusBadge.tsx'
 import SearchSelectField from '../../../components/ui/searchSelect/SearchSelectField.tsx'
+import DeleteConfirmInput from '../../../components/ui/deleteConfirmInput/DeleteConfirmInput.tsx'
 import { useCreateCustomer, useCustomers } from '../../../features/customers/api/useCustomers.ts'
 import type { CustomerInput } from '../../../features/customers/types.ts'
 import CustomerFormModal from '../customers/CustomerFormModal.tsx'
 import { useServices } from '../../../features/services/api/useServices.ts'
 import { useBookableStaff } from '../../../features/staff/api/useStaff.ts'
-import { statusColor, statusLabel } from '../../../features/bookings/constants.ts'
+import { statusChipOrder, statusColor, statusLabel } from '../../../features/bookings/constants.ts'
 import type { Booking, BookingFormData, BookingStatus } from '../../../features/bookings/types.ts'
 import { addMinutesToTime, toHHMM } from '../../../features/bookings/timeUtils.ts'
 import { getActiveShop, useAuthStore } from '../../../store/authStore.ts'
@@ -76,6 +77,7 @@ export default function BookingFormModal({
 
   const [form, setForm] = useState<BookingFormData>(defaultForm)
   const [confirmDelete, setConfirmDelete] = useState(false)
+  const [confirmDeleteText, setConfirmDeleteText] = useState('')
   const [customerSearch, setCustomerSearch] = useState('')
   const [showCustomerDropdown, setShowCustomerDropdown] = useState(false)
   const [customerModalOpen, setCustomerModalOpen] = useState(false)
@@ -130,6 +132,7 @@ export default function BookingFormModal({
       setCustomerSearch('')
     }
     setConfirmDelete(false)
+    setConfirmDeleteText('')
     setShowCustomerDropdown(false)
   }, [booking, isOpen])
 
@@ -222,9 +225,15 @@ export default function BookingFormModal({
       footer={
         confirmDelete ? (
           <>
-            <button className={styles.cancelBtn} onClick={() => setConfirmDelete(false)}>취소</button>
+            <button
+              className={styles.cancelBtn}
+              onClick={() => { setConfirmDelete(false); setConfirmDeleteText('') }}
+            >
+              취소
+            </button>
             <button
               className={styles.confirmDeleteBtn}
+              disabled={confirmDeleteText.trim() !== booking?.customer_name}
               onClick={() => { onDelete(booking!.booking_id); onClose() }}
             >
               삭제 확인
@@ -251,12 +260,17 @@ export default function BookingFormModal({
             <strong>{booking?.customer_name}</strong>님의 예약을 삭제하시겠습니까?
             <br />삭제된 예약은 복구할 수 없습니다.
           </p>
+          <DeleteConfirmInput
+            expected={booking?.customer_name ?? '삭제'}
+            value={confirmDeleteText}
+            onChange={setConfirmDeleteText}
+          />
         </div>
       ) : (
         <div className={styles.form}>
           {booking && (
             <div className={styles.statusRow}>
-              {(Object.keys(statusLabel) as BookingStatus[]).map((s) => (
+              {statusChipOrder.map((s) => (
                 <button
                   key={s}
                   className={`${styles.statusChip} ${form.status === s ? styles.statusChipActive : ''}`}

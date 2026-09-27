@@ -15,3 +15,6 @@ export const statusColor: Record<BookingStatus, string> = {
   cancelled: '#9ca3af',
   noshow: '#ef4444',
 }
+
+// 미수금은 별도 버튼이 아니라 결제 처리(PaymentModal)에서 남은 금액이 있을 때 자동으로 결정됨
+export const statusChipOrder: BookingStatus[] = ['confirmed', 'paid', 'cancelled', 'noshow']

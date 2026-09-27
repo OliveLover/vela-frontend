@@ -206,7 +206,7 @@ export default function CustomersPage() {
             variant="warning"
           />
         ) : (
-          <span>-</span>
+          <span>{formatPrice(p.data.unpaid_amount)}</span>
         ),
     },
     {

@@ -1,7 +1,29 @@
+.layout {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 20px;
+}
+@media (max-width: 560px) {
+  .layout {
+    grid-template-columns: 1fr;
+  }
+}
+
 .form {
   display: flex;
   flex-direction: column;
   gap: 16px;
+  min-width: 0;
+  height: 100%;
+}
+
+.memoField {
+  flex: 1;
+}
+
+.memoTextarea {
+  flex: 1;
+  min-height: 80px;
 }
 
 .bookingInfo {
@@ -26,6 +48,17 @@
   font-size: 13px;
   font-weight: 500;
   color: var(--color-text-primary);
+}
+
+.unpaidDeltaDanger {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--color-danger);
+}
+.unpaidDeltaGood {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--color-success);
 }
 
 .field {
@@ -53,9 +86,63 @@
   border-color: var(--color-primary);
 }
 
+.inputUnitWrap {
+  position: relative;
+}
+.inputUnitWrap .input {
+  padding-right: 36px;
+}
+.inputUnit {
+  position: absolute;
+  right: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 14px;
+  color: var(--color-text-secondary);
+  pointer-events: none;
+}
+
+.helper {
+  font-size: 12px;
+  color: var(--color-text-secondary);
+}
+
+.summaryBox {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: var(--color-bg-secondary);
+}
+
+.summaryRow {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.summaryRowTotal {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding-top: 8px;
+  border-top: 0.5px solid var(--color-border);
+}
+
+.summaryLabel {
+  font-size: 13px;
+  color: var(--color-text-secondary);
+}
+.summaryValue {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--color-text-primary);
+}
+
 .methodGrid {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(3, 1fr);
   gap: 8px;
 }
 
@@ -70,12 +157,128 @@
   transition: all 0.15s;
   text-align: center;
 }
-
-.methodBtnActive {
+.methodBtn:hover {
   border-color: var(--color-primary);
-  background: var(--color-primary-light);
   color: var(--color-primary);
-  font-weight: 600;
+}
+
+.methodBtnDisabled {
+  opacity: 0.4;
+}
+.methodBtnDisabled:hover {
+  border-color: var(--color-border);
+  color: var(--color-text-secondary);
+}
+
+.lineList {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.lineBox {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 12px;
+  border: 0.5px solid var(--color-border);
+  border-radius: 10px;
+  min-height: 158px;
+  max-height: 158px;
+  overflow-y: auto;
+}
+
+.lineEmpty {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 12px;
+  font-size: 13px;
+  color: var(--color-text-secondary);
+}
+
+.lineRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.lineMethod {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--color-text-primary);
+  min-width: 56px;
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+.lineAmountWrap {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+}
+
+.lineInput {
+  padding: 2px 0;
+  border: none;
+  border-bottom: 0.5px solid var(--color-border);
+  border-radius: 0;
+  font-size: 14px;
+  text-align: right;
+  background: transparent;
+  color: var(--color-text-primary);
+  width: 90px;
+}
+.lineInput:focus {
+  outline: none;
+  border-color: var(--color-primary);
+}
+
+.lineUnit {
+  font-size: 14px;
+  color: var(--color-text-secondary);
+}
+
+.lineRemoveBtn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  flex-shrink: 0;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--color-text-secondary);
+  cursor: pointer;
+  transition: background 0.15s;
+}
+.lineRemoveBtn:hover {
+  background: var(--color-danger-bg);
+  color: var(--color-danger);
+}
+
+
+.textarea {
+  padding: 10px 12px;
+  border: 0.5px solid var(--color-border);
+  border-radius: 8px;
+  font-size: 14px;
+  background: var(--color-bg);
+  color: var(--color-text-primary);
+  width: 100%;
+  resize: none;
+  font-family: inherit;
+  line-height: 1.5;
+}
+.textarea:focus {
+  outline: none;
+  border-color: var(--color-primary);
 }
 
 .cancelBtn {

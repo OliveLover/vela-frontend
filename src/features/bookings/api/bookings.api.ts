@@ -1,5 +1,5 @@
 import apiClient from '../../../api/client.ts'
-import type { Booking, BookingStatus, CreateBookingInput, UpdateBookingInput } from '../types.ts'
+import type { Booking, BookingStatus, CreateBookingInput, ProcessPaymentInput, UpdateBookingInput } from '../types.ts'
 
 interface ApiResponse<T> {
   success: boolean
@@ -81,6 +81,15 @@ export async function updateBooking(id: string, req: UpdateBookingInput): Promis
     note: req.note,
     total_amount: req.total_amount,
     paid_amount: req.paid_amount,
+  })
+  return toBooking(data.data, '')
+}
+
+export async function processPayment(id: string, req: ProcessPaymentInput): Promise<Booking> {
+  const { data } = await apiClient.post<ApiResponse<BookingResponseDto>>(`/bookings/${id}/payments`, {
+    total_amount: req.total_amount,
+    payments: req.payments.map((p) => ({ method: p.method.toUpperCase(), amount: p.amount })),
+    note: req.note,
   })
   return toBooking(data.data, '')
 }

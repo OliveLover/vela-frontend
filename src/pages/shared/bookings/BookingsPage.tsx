@@ -13,9 +13,11 @@ import {
   useBookings,
   useCreateBooking,
   useDeleteBooking,
+  useProcessPayment,
   useUpdateBooking,
 } from '../../../features/bookings/api/useBookings.ts'
 import {
+  statusChipOrder,
   statusColor,
   statusLabel,
 } from '../../../features/bookings/constants.ts'
@@ -23,6 +25,7 @@ import type {
   Booking,
   BookingFormData,
   BookingStatus,
+  PaymentLineItem,
 } from '../../../features/bookings/types.ts'
 import { getActiveShop, useAuthStore } from '../../../store/authStore.ts'
 import { getPageState, savePageState } from '../../../store/pageStateStore.ts'
@@ -170,6 +173,7 @@ export default function BookingsPage() {
   const createMut = useCreateBooking(shopId)
   const updateMut = useUpdateBooking(shopId)
   const deleteMut = useDeleteBooking(shopId)
+  const paymentMut = useProcessPayment(shopId)
 
   const startHour = 8
   const endHour = 23
@@ -322,31 +326,11 @@ export default function BookingsPage() {
 
   const handlePaymentConfirm = (
     bookingId: string,
-    data: {
-      amount: number
-      paid_amount: number
-      payment_method: 'cash' | 'card' | 'transfer' | 'unpaid'
-    }
+    data: { total_amount: number; payments: PaymentLineItem[]; note: string }
   ) => {
-    const booking = bookings.find((b) => b.booking_id === bookingId)
-    if (!booking) return
-    const status: BookingStatus =
-      data.payment_method === 'unpaid' ? 'unpaid' : 'paid'
-    updateMut.mutate({
+    paymentMut.mutate({
       id: bookingId,
-      req: {
-        date: booking.date,
-        start_time: booking.start_time,
-        end_time: booking.end_time,
-        service_name: booking.service_name,
-        service_id: booking.service_id,
-        staff_name: booking.staff_name,
-        staff_id: booking.staff_id,
-        status,
-        note: booking.note,
-        total_amount: data.amount,
-        paid_amount: data.paid_amount,
-      },
+      req: data,
     })
     setPaymentModalOpen(false)
     setEditingBooking(null)
@@ -781,7 +765,7 @@ function BookingCard({ booking, onEdit, onStatusChange }: BookingCardProps) {
         </span>
         {showStatus && (
           <div className={styles.statusDropdown}>
-            {(Object.keys(statusLabel) as BookingStatus[]).map((s) => (
+            {statusChipOrder.map((s) => (
               <button
                 key={s}
                 className={styles.statusOption}

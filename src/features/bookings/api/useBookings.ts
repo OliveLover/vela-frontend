@@ -2,8 +2,8 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { qk } from '../../../api/queryKeys.ts'
 import type { ApiError } from '../../../api/client.ts'
 import { toast } from '../../../store/toastStore.ts'
-import type { CreateBookingInput, UpdateBookingInput } from '../types.ts'
-import { createBooking, deleteBooking, getBookings, updateBooking } from './bookings.api.ts'
+import type { CreateBookingInput, ProcessPaymentInput, UpdateBookingInput } from '../types.ts'
+import { createBooking, deleteBooking, getBookings, processPayment, updateBooking } from './bookings.api.ts'
 
 function apiMsg(err: unknown, fallback: string): string {
   const e = err as ApiError | undefined
@@ -45,6 +45,22 @@ export function useUpdateBooking(shopId: string) {
     onError: (err) => {
       console.error('[updateBooking]', err)
       toast.error(apiMsg(err, '예약 수정에 실패했어요'))
+    },
+  })
+}
+
+export function useProcessPayment(shopId: string) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: ({ id, req }: { id: string; req: ProcessPaymentInput }) =>
+      processPayment(id, req),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: qk.bookings.all(shopId) })
+      toast.success('결제가 처리됐어요')
+    },
+    onError: (err) => {
+      console.error('[processPayment]', err)
+      toast.error(apiMsg(err, '결제 처리에 실패했어요'))
     },
   })
 }
