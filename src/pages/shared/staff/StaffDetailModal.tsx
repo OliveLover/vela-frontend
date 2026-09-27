@@ -9,7 +9,7 @@ interface StaffDetailModalProps {
   isOpen: boolean
   onClose: () => void
   staff: StaffMember | null
-  onSave: (id: string, role: string, phone: string, isActive: boolean) => void
+  onSave: (id: string, name: string, role: string, phone: string, isActive: boolean) => void
   onRequestDelete: (role: string, phone: string) => void
 }
 
@@ -20,12 +20,14 @@ export default function StaffDetailModal({
   onSave,
   onRequestDelete,
 }: StaffDetailModalProps) {
+  const [name, setName] = useState('')
   const [role, setRole] = useState<string>('STAFF')
   const [phone, setPhone] = useState('')
   const [active, setActive] = useState(true)
 
   useEffect(() => {
     if (staff) {
+      setName(staff.name)
       setRole(staff.role)
       setPhone(staff.phone ? formatPhoneNumber(staff.phone) : '')
       setActive(staff.is_active)
@@ -40,7 +42,7 @@ export default function StaffDetailModal({
     <Modal
       isOpen={isOpen}
       onClose={onClose}
-      title={staff.name}
+      title={name || staff.name}
       size="md"
       footer={
         <>
@@ -57,7 +59,8 @@ export default function StaffDetailModal({
           </button>
           <button
             className={isDeactivating ? styles.confirmResignBtn : styles.saveBtn}
-            onClick={() => onSave(staff.shop_user_id, role, phone.replace(/\D/g, ''), active)}
+            onClick={() => onSave(staff.shop_user_id, name.trim(), role, phone.replace(/\D/g, ''), active)}
+            disabled={!name.trim()}
           >
             {isDeactivating ? '비활성화' : '저장'}
           </button>
@@ -67,7 +70,12 @@ export default function StaffDetailModal({
       <div className={styles.form}>
         <div className={styles.field}>
           <label className={styles.label}>이름</label>
-          <input className={styles.input} type="text" value={staff.name} disabled />
+          <input
+            className={styles.input}
+            type="text"
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+          />
         </div>
         <div className={styles.field}>
           <label className={styles.label}>이메일</label>

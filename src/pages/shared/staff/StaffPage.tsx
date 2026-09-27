@@ -327,9 +327,9 @@ export default function StaffPage() {
         isOpen={detailModalOpen}
         onClose={() => setDetailModalOpen(false)}
         staff={selectedStaff}
-        onSave={(id, newRole, newPhone, newIsActive) => {
+        onSave={(id, newName, newRole, newPhone, newIsActive) => {
           updateMut.mutate(
-            { id, role: newRole, phone: newPhone, isActive: newIsActive },
+            { id, name: newName, role: newRole, phone: newPhone, isActive: newIsActive },
             { onSuccess: () => setDetailModalOpen(false) }
           )
         }}
@@ -356,7 +356,7 @@ export default function StaffPage() {
           const { role, phone } = pendingDelete
           // 삭제는 비활성 상태여야만 가능 -> 토글만 하고 아직 저장 안 했어도 여기서 같이 처리
           updateMut.mutate(
-            { id, role, phone, isActive: false },
+            { id, name: selectedStaff.name, role, phone, isActive: false },
             {
               onSuccess: () => {
                 deleteMut.mutate(id, { onSuccess: () => setStaffDeleteModalOpen(false) })

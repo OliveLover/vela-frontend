@@ -86,10 +86,10 @@ export async function createCustomer(input: CustomerInput): Promise<Customer> {
     mockCustomers = [...mockCustomers, created]
     return created
   }
-  // 백엔드는 생성 시 name/phone/memo만 받음 (블랙리스트는 별도 API 예정)
-  const { name, phone, memo } = input
+  // 백엔드는 생성 시 name/phone/memo/birth_date/gender만 받음 (블랙리스트는 별도 API)
+  const { name, phone, memo, birth_date, gender } = input
   const { data } = await apiClient.post<ApiResponse<Customer>>('/customers', {
-    name, phone, memo,
+    name, phone, memo, birth_date, gender,
   })
   return data.data
 }
@@ -105,10 +105,10 @@ export async function updateCustomer(
     )
     return mockCustomers.find((c) => c.customer_id === id)!
   }
-  // 백엔드는 프로필 수정 시 name/phone/memo만 받음 (블랙리스트는 별도 API)
-  const { name, phone, memo } = patch
+  // 백엔드는 프로필 수정 시 name/phone/memo/birth_date/gender만 받음 (블랙리스트는 별도 API)
+  const { name, phone, memo, birth_date, gender } = patch
   const { data } = await apiClient.patch<ApiResponse<Customer>>(`/customers/${id}`, {
-    name, phone, memo,
+    name, phone, memo, birth_date, gender,
   })
   return data.data
 }

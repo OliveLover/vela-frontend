@@ -8,6 +8,7 @@ import { useAuthStore } from '../../../store/authStore.ts'
 import type {
   Customer,
   CustomerInput,
+  Gender,
   PaymentHistory,
 } from '../../../features/customers/types.ts'
 import styles from './CustomerFormModal.module.css'
@@ -26,6 +27,7 @@ interface CustomerFormModalProps {
   customer: Customer | null
   canManage: boolean
   onSave: (data: CustomerInput) => void
+  initialName?: string
 }
 
 type Tab = 'basic' | 'history' | 'payment'
@@ -34,6 +36,8 @@ const defaultForm = {
   name: '',
   phone: '',
   memo: '',
+  birth_date: undefined as string | undefined,
+  gender: undefined as Gender | undefined,
   last_visited_at: undefined as string | undefined,
   is_blacklisted: false,
   blacklist_reason: '',
@@ -143,6 +147,7 @@ export default function CustomerFormModal({
   customer,
   canManage,
   onSave,
+  initialName,
 }: CustomerFormModalProps) {
   const [activeTab, setActiveTab] = useState<Tab>('basic')
   const [form, setForm] = useState(defaultForm)
@@ -178,15 +183,17 @@ export default function CustomerFormModal({
         name: customer.name,
         phone: customer.phone,
         memo: customer.memo ?? '',
+        birth_date: customer.birth_date,
+        gender: customer.gender,
         last_visited_at: customer.last_visited_at,
         is_blacklisted: customer.is_blacklisted,
         blacklist_reason: customer.blacklist_reason ?? '',
       })
     } else {
-      setForm(defaultForm)
+      setForm({ ...defaultForm, name: initialName ?? '' })
     }
     setActiveTab('basic')
-  }, [customer, isOpen])
+  }, [customer, isOpen, initialName])
 
   const handleDateClick = (date: string) => {
     if (historiesByDate[date]) {
@@ -278,6 +285,32 @@ export default function CustomerFormModal({
                   value={form.phone}
                   onChange={(e) => setForm({ ...form, phone: formatPhone(e.target.value) })}
                 />
+              </div>
+            </div>
+
+            <div className={styles.row2}>
+              <div className={styles.field}>
+                <label className={styles.label}>생년월일</label>
+                <input
+                  className={styles.input}
+                  type="date"
+                  value={form.birth_date ?? ''}
+                  onChange={(e) => setForm({ ...form, birth_date: e.target.value || undefined })}
+                />
+              </div>
+              <div className={styles.field}>
+                <label className={styles.label}>성별</label>
+                <select
+                  className={styles.input}
+                  value={form.gender ?? ''}
+                  onChange={(e) =>
+                    setForm({ ...form, gender: (e.target.value || undefined) as Gender | undefined })
+                  }
+                >
+                  <option value="">선택 안함</option>
+                  <option value="MALE">남성</option>
+                  <option value="FEMALE">여성</option>
+                </select>
               </div>
             </div>
 

@@ -153,10 +153,10 @@ export default function Calendar({
             className={styles.headerTitle}
             onClick={() => setShowPicker(!showPicker)}
           >
+            <span className={styles.yearName}>{currentYear}</span>
             <span className={styles.monthName}>
               {MONTH_NAMES[currentMonth]}
             </span>
-            <span className={styles.yearName}>{currentYear}</span>
             <MdExpandMore
               size={18}
               className={`${styles.expandIcon} ${showPicker ? styles.expandIconOpen : ''}`}
@@ -239,14 +239,11 @@ export default function Calendar({
                   ${styles.dayNum}
                   ${isSunday && cell.currentMonth ? styles.daySunday : ''}
                   ${isSaturday && cell.currentMonth ? styles.daySaturday : ''}
-                  ${hasEvent ? styles.dayHasEvent : ''}
                 `}
               >
                 {cell.day}
               </span>
-              {hasEvent && (
-                <span className={styles.eventBadge}>{event.count ?? 1}</span>
-              )}
+              {hasEvent && <span className={styles.eventDot} />}
             </button>
           )
         })}

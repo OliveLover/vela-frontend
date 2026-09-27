@@ -1,9 +1,13 @@
+export type Gender = 'MALE' | 'FEMALE'
+
 export interface Customer {
   customer_id: string
   shop_id?: string
   name: string
   phone: string
   memo?: string
+  birth_date?: string
+  gender?: Gender
   visit_count: number
   no_show_count: number
   cancel_count: number

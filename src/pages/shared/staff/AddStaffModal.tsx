@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import Modal from '../../../components/ui/modal/Modal.tsx'
+import apiClient from '../../../api/client.ts'
 import { useCreateStaff } from '../../../features/staff/api/useStaff.ts'
 import type { ShopRole } from '../../../features/staff/types.ts'
 import { formatPhoneNumber } from '../../../utils/format.ts'
@@ -13,6 +14,7 @@ interface AddStaffModalProps {
 
 export default function AddStaffModal({ isOpen, onClose, userId }: AddStaffModalProps) {
   const [email, setEmail] = useState('')
+  const [emailStatus, setEmailStatus] = useState<'idle' | 'checking' | 'available' | 'taken'>('idle')
   const [password, setPassword] = useState('')
   const [name, setName] = useState('')
   const [phone, setPhone] = useState('')
@@ -23,11 +25,30 @@ export default function AddStaffModal({ isOpen, onClose, userId }: AddStaffModal
 
   const reset = () => {
     setEmail('')
+    setEmailStatus('idle')
     setPassword('')
     setName('')
     setPhone('')
     setRole('STAFF')
     setError('')
+  }
+
+  const handleCheckEmail = async () => {
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      setError('올바른 이메일 형식을 입력해주세요.')
+      return
+    }
+    setError('')
+    setEmailStatus('checking')
+    try {
+      const res = await apiClient.get<{ data: { exists: boolean } }>('/auth/check-email', {
+        params: { email },
+      })
+      setEmailStatus(res.data.data.exists ? 'taken' : 'available')
+    } catch {
+      setEmailStatus('idle')
+      setError('이메일 확인 중 오류가 발생했습니다.')
+    }
   }
 
   const handleClose = () => {
@@ -38,6 +59,10 @@ export default function AddStaffModal({ isOpen, onClose, userId }: AddStaffModal
   const handleSubmit = () => {
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
       setError('올바른 이메일 형식을 입력해주세요.')
+      return
+    }
+    if (emailStatus !== 'available') {
+      setError('이메일 중복확인을 먼저 해주세요.')
       return
     }
     if (password.length < 8) {
@@ -90,14 +115,34 @@ export default function AddStaffModal({ isOpen, onClose, userId }: AddStaffModal
 
         <div className={styles.field}>
           <label className={styles.label}>이메일</label>
-          <input
-            className={styles.input}
-            type="email"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            placeholder="staff@example.com"
-            autoFocus
-          />
+          <div className={styles.emailRow}>
+            <input
+              className={styles.input}
+              type="email"
+              value={email}
+              onChange={(e) => {
+                setEmail(e.target.value)
+                setEmailStatus('idle')
+              }}
+              onKeyDown={(e) => e.key === 'Enter' && handleCheckEmail()}
+              placeholder="staff@example.com"
+              autoFocus
+            />
+            <button
+              type="button"
+              className={styles.checkBtn}
+              onClick={handleCheckEmail}
+              disabled={emailStatus === 'checking'}
+            >
+              {emailStatus === 'checking' ? '확인 중' : '중복확인'}
+            </button>
+          </div>
+          {emailStatus === 'available' && (
+            <p className={styles.matchOk}>✓ 사용 가능한 이메일입니다.</p>
+          )}
+          {emailStatus === 'taken' && (
+            <p className={styles.matchErr}>✗ 이미 사용 중인 이메일입니다.</p>
+          )}
         </div>
 
         <div className={styles.field}>

@@ -3,6 +3,9 @@ import { createPortal } from 'react-dom'
 import { MdArrowBack, MdClose } from 'react-icons/md'
 import styles from './Modal.module.css'
 
+// 모달이 겹쳐 열렸을 때 Esc가 가장 위(마지막에 열린) 모달만 닫도록 관리하는 스택
+let modalStack: symbol[] = []
+
 interface ModalProps {
   isOpen: boolean
   onClose: () => void
@@ -24,11 +27,23 @@ function Modal({
   const modalRef = useRef<HTMLDivElement>(null)
   const mouseDownTargetRef = useRef<EventTarget | null>(null)
   const [pos, setPos] = useState<{ x: number; y: number } | null>(null)
+  const stackIdRef = useRef(Symbol('modal'))
+
+  useEffect(() => {
+    if (!isOpen) return
+    const id = stackIdRef.current
+    modalStack.push(id)
+    return () => {
+      modalStack = modalStack.filter((stackId) => stackId !== id)
+    }
+  }, [isOpen])
 
   useEffect(() => {
     if (!isOpen) return
     const handler = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose()
+      if (e.key === 'Escape' && modalStack[modalStack.length - 1] === stackIdRef.current) {
+        onClose()
+      }
     }
     document.addEventListener('keydown', handler)
     return () => document.removeEventListener('keydown', handler)

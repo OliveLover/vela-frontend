@@ -36,6 +36,11 @@ function formatPrice(amount: number) {
   return `₩${amount.toLocaleString()}`
 }
 
+const genderLabel: Record<string, string> = {
+  MALE: '남성',
+  FEMALE: '여성',
+}
+
 const BLACKLIST_OPTIONS = [
   { label: '전체', value: undefined },
   { label: '정상', value: false },
@@ -144,6 +149,26 @@ export default function CustomersPage() {
   const colDefs = useMemo<ColDef<Customer>[]>(() => [
     { field: 'name', headerName: '이름', flex: 1 },
     { field: 'phone', headerName: '전화번호', flex: 1 },
+    {
+      field: 'birth_date',
+      headerName: '생년월일',
+      flex: 1,
+      valueFormatter: (p) => formatDate(p.value),
+    },
+    {
+      field: 'gender',
+      headerName: '성별',
+      width: 90,
+      cellRenderer: (p: { value?: string }) =>
+        p.value ? (
+          <StatusBadge
+            label={genderLabel[p.value] ?? p.value}
+            variant={p.value === 'MALE' ? 'info' : 'danger'}
+          />
+        ) : (
+          <span>-</span>
+        ),
+    },
     {
       field: 'visit_count',
       headerName: '방문',
@@ -431,6 +456,15 @@ export default function CustomersPage() {
                 <span className={styles.cardLabel}>전화번호</span>
                 <span className={styles.cardValue}>{customer.phone}</span>
               </div>
+              {(customer.birth_date || customer.gender) && (
+                <div className={styles.cardRow}>
+                  <span className={styles.cardLabel}>생년월일 / 성별</span>
+                  <span className={styles.cardValue}>
+                    {formatDate(customer.birth_date)}
+                    {customer.gender ? ` / ${genderLabel[customer.gender] ?? customer.gender}` : ''}
+                  </span>
+                </div>
+              )}
               <div className={styles.cardRow}>
                 <span className={styles.cardLabel}>방문 / 노쇼 / 취소</span>
                 <span className={styles.cardValue}>

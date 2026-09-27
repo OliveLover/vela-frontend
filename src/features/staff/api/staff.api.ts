@@ -16,19 +16,27 @@ export async function getStaff(): Promise<StaffMember[]> {
   return data.data
 }
 
+// 예약 담당자 선택용 — 사장님(OWNER)도 포함된 전체 목록
+export async function getBookableStaff(): Promise<StaffMember[]> {
+  const { data } = await apiClient.get<ApiResponse<StaffMember[]>>('/staff/bookable')
+  return data.data
+}
+
 export async function createStaff(req: CreateStaffRequest): Promise<CreateStaffResult> {
   const { data } = await apiClient.post<ApiResponse<CreateStaffResult>>('/staff', req)
   return data.data
 }
 
-// 역할/연락처/활성상태를 한번에 처리 (퇴사·재입사는 isActive 토글로 여기서 같이 됨)
+// 이름/역할/연락처/활성상태를 한번에 처리 (퇴사·재입사는 isActive 토글로 여기서 같이 됨)
 export async function updateStaff(
   memberId: string,
+  name: string,
   role: string,
   phone: string,
   isActive: boolean
 ): Promise<StaffMember> {
   const { data } = await apiClient.patch<ApiResponse<StaffMember>>(`/staff/${memberId}`, {
+    name,
     role,
     phone,
     is_active: isActive,

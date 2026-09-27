@@ -13,7 +13,7 @@ function apiMsg(err: unknown, fallback: string): string {
 export function useBookings(shopId: string, from: string, to: string) {
   return useQuery({
     queryKey: qk.bookings.list(shopId, from, to),
-    queryFn: () => getBookings(from, to),
+    queryFn: () => getBookings(shopId, from, to),
     enabled: !!shopId && !!from && !!to,
   })
 }

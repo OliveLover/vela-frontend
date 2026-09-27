@@ -43,13 +43,15 @@
 .monthName {
   font-size: 18px;
   font-weight: 700;
+  line-height: 1;
   color: #fff;
 }
 
 .yearName {
-  font-size: 14px;
-  color: rgba(255, 255, 255, 0.6);
-  font-weight: 400;
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1;
+  color: #fff;
 }
 
 .expandIcon {
@@ -207,25 +209,11 @@
   color: #3b82f6;
 }
 
-/* 이벤트 있는 날짜 — 원형 배경 */
-.dayHasEvent {
-  background: var(--color-primary);
-  color: #fff !important;
-  font-weight: 700;
-}
-
 /* 오늘 */
 .cellToday .dayNum {
   border: 2px solid var(--color-primary);
   color: var(--color-primary);
   font-weight: 700;
-}
-
-/* 오늘 + 이벤트 */
-.cellToday .dayHasEvent {
-  border: 2px solid var(--color-primary);
-  background: var(--color-primary);
-  color: #fff !important;
 }
 
 /* 선택됨 */
@@ -236,12 +224,12 @@
   border: none;
 }
 
-/* ─── 이벤트 건수 뱃지 ───────────────────────── */
-.eventBadge {
-  font-size: 12px;
-  font-weight: 700;
-  color: var(--color-primary);
-  line-height: 1;
+/* ─── 예약(이벤트) 있는 날짜 표시 점 ───────────── */
+.eventDot {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--color-primary);
 }
 
 @media (max-width: 1279px) {

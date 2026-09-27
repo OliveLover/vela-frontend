@@ -6,6 +6,7 @@ import type { CreateStaffRequest, CreateStaffResult } from '../types.ts'
 import {
   createStaff,
   deleteStaff,
+  getBookableStaff,
   getStaff,
   updateStaff,
 } from './staff.api.ts'
@@ -14,6 +15,15 @@ export function useStaff(userId: string) {
   return useQuery({
     queryKey: qk.staff.all(userId),
     queryFn: getStaff,
+    enabled: !!userId,
+  })
+}
+
+// 예약 담당자 드롭다운용 — 사장님(OWNER)도 포함된 전체 목록
+export function useBookableStaff(userId: string) {
+  return useQuery({
+    queryKey: qk.staff.bookable(userId),
+    queryFn: getBookableStaff,
     enabled: !!userId,
   })
 }
@@ -36,8 +46,8 @@ export function useCreateStaff(userId: string) {
 export function useUpdateStaff(userId: string) {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: ({ id, role, phone, isActive }: { id: string; role: string; phone: string; isActive: boolean }) =>
-      updateStaff(id, role, phone, isActive),
+    mutationFn: ({ id, name, role, phone, isActive }: { id: string; name: string; role: string; phone: string; isActive: boolean }) =>
+      updateStaff(id, name, role, phone, isActive),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: qk.staff.all(userId) })
       toast.success('직원 정보가 변경됐어요')

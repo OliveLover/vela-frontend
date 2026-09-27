@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useLocation } from 'react-router-dom'
 import { createPortal } from 'react-dom'
 import {
@@ -24,24 +24,19 @@ import type {
   BookingFormData,
   BookingStatus,
 } from '../../../features/bookings/types.ts'
-import { useServices } from '../../../features/services/api/useServices.ts'
-import { useStaff } from '../../../features/staff/api/useStaff.ts'
 import { getActiveShop, useAuthStore } from '../../../store/authStore.ts'
 import { getPageState, savePageState } from '../../../store/pageStateStore.ts'
-import { staffColor } from '../../../utils/staffColor.ts'
 import BookingFormModal from './BookingFormModal.tsx'
 import Spinner from '../../../components/ui/loader/Spinner.tsx'
 import styles from './BookingsPage.module.css'
 import PaymentModal from './PaymentModal.tsx'
 import { useBookingSocket } from '../../../features/bookings/useBookingSocket.ts'
 
-type PcView = 'day' | 'week'
 type MobileTab = 'today' | 'upcoming' | 'all'
 
 import { parseTimeMinutes } from '../../../features/bookings/timeUtils.ts'
 
-const HOUR_HEIGHT = 130
-const MAX_VISIBLE_STAFF_PER_DAY = 4
+const HOUR_HEIGHT = 42
 
 function timeToTopPx(time: string, startHour: number): number {
   const totalMin = parseTimeMinutes(time)
@@ -50,10 +45,6 @@ function timeToTopPx(time: string, startHour: number): number {
 
 function durationToPx(start: string, end: string): number {
   return (parseTimeMinutes(end) - parseTimeMinutes(start)) * (HOUR_HEIGHT / 60)
-}
-
-function getInitial(name: string) {
-  return name ? name.charAt(0).toUpperCase() : '?'
 }
 
 function formatTime(time: string) {
@@ -86,17 +77,11 @@ function todayStr() {
   return new Date().toISOString().split('T')[0]
 }
 
-function getWeekDates(baseDate: string) {
-  const base = new Date(baseDate)
-  const day = base.getDay()
-  const diff = day === 0 ? -6 : 1 - day
-  const monday = new Date(base)
-  monday.setDate(base.getDate() + diff)
-  return Array.from({ length: 7 }, (_, i) => {
-    const d = new Date(monday)
-    d.setDate(monday.getDate() + i)
-    return d.toISOString().split('T')[0]
-  })
+function getMonthRange(dateStr: string): [string, string] {
+  const d = new Date(dateStr)
+  const first = new Date(d.getFullYear(), d.getMonth(), 1)
+  const last = new Date(d.getFullYear(), d.getMonth() + 1, 0)
+  return [first.toISOString().split('T')[0], last.toISOString().split('T')[0]]
 }
 
 function CalendarModal({
@@ -143,7 +128,7 @@ function CalendarModal({
   )
 }
 
-type BookingsPageState = { pcView: PcView; selectedDate: string; weekBase: string; filterStaff: string[] | null; filterService: string[] | null }
+type BookingsPageState = { selectedDate: string }
 
 export default function BookingsPage() {
   const location = useLocation()
@@ -151,98 +136,33 @@ export default function BookingsPage() {
   const saved = fromPin ? getPageState<BookingsPageState>(location.pathname) : undefined
 
   const { user } = useAuthStore()
-  const userId = user?.userId ?? ''
   const shopId = (user ? getActiveShop(user)?.shop_id : undefined) ?? ''
   useBookingSocket(shopId || undefined)
-
-  const { data: staffList = [] } = useStaff(userId)
-  const { data: serviceList = [] } = useServices(userId)
-
-  const activeStaff = useMemo(
-    () => staffList.filter((s) => s.is_active),
-    [staffList]
-  )
-  const activeStaffNames = useMemo(
-    () => activeStaff.map((s) => s.name),
-    [activeStaff]
-  )
-  const staffColorMap = useMemo(
-    () => Object.fromEntries(activeStaff.map((s) => [s.name, staffColor(s.shop_user_id)])),
-    [activeStaff]
-  )
-  const activeServiceNames = useMemo(
-    () => serviceList.filter((s) => s.is_active).map((s) => s.name),
-    [serviceList]
-  )
 
   const [formModalOpen, setFormModalOpen] = useState(false)
   const [paymentModalOpen, setPaymentModalOpen] = useState(false)
   const [editingBooking, setEditingBooking] = useState<Booking | null>(null)
   const [calModalOpen, setCalModalOpen] = useState(false)
-  const [pcView, setPcView] = useState<PcView>(saved?.pcView ?? 'day')
   const [selectedDate, setSelectedDate] = useState(saved?.selectedDate ?? todayStr())
-  const [weekBase, setWeekBase] = useState(saved?.weekBase ?? todayStr())
   const [mobileTab, setMobileTab] = useState<MobileTab>('today')
   const [mobileSelectedDate, setMobileSelectedDate] = useState<string | null>(
     null
   )
   const [now, setNow] = useState(new Date())
-  const [filterStaff, setFilterStaff] = useState<string[] | null>(
-    Array.isArray(saved?.filterStaff) ? saved.filterStaff : null
-  )
-  const [filterService, setFilterService] = useState<string[] | null>(
-    Array.isArray(saved?.filterService) ? saved.filterService : null
-  )
-  const [staffFilterOpen, setStaffFilterOpen] = useState(false)
-  const [serviceFilterOpen, setServiceFilterOpen] = useState(false)
-  const staffFilterRef = useRef<HTMLDivElement>(null)
-  const serviceFilterRef = useRef<HTMLDivElement>(null)
-  const [overflowOpenDate, setOverflowOpenDate] = useState<string | null>(null)
 
   const today = todayStr()
 
   useEffect(() => {
-    savePageState(location.pathname, { pcView, selectedDate, weekBase, filterStaff, filterService })
-  }, [pcView, selectedDate, weekBase, filterStaff, filterService, location.pathname])
-
-  useEffect(() => {
-    const handler = (e: MouseEvent) => {
-      if (staffFilterRef.current && !staffFilterRef.current.contains(e.target as Node))
-        setStaffFilterOpen(false)
-    }
-    document.addEventListener('mousedown', handler)
-    return () => document.removeEventListener('mousedown', handler)
-  }, [])
-
-  useEffect(() => {
-    const handler = (e: MouseEvent) => {
-      if (serviceFilterRef.current && !serviceFilterRef.current.contains(e.target as Node))
-        setServiceFilterOpen(false)
-    }
-    document.addEventListener('mousedown', handler)
-    return () => document.removeEventListener('mousedown', handler)
-  }, [])
-
-  useEffect(() => {
-    if (!overflowOpenDate) return
-    const handler = (e: MouseEvent) => {
-      if (!(e.target as Element).closest(`.${styles.weekOverflowWrap}`)) {
-        setOverflowOpenDate(null)
-      }
-    }
-    document.addEventListener('mousedown', handler)
-    return () => document.removeEventListener('mousedown', handler)
-  }, [overflowOpenDate])
+    savePageState(location.pathname, { selectedDate })
+  }, [selectedDate, location.pathname])
 
   useEffect(() => {
     const timer = setInterval(() => setNow(new Date()), 1000)
     return () => clearInterval(timer)
   }, [])
 
-  const weekDates = getWeekDates(weekBase)
-  const from = weekDates[0]
-  const to = weekDates[6]
-  const { data: bookings = [], isLoading } = useBookings(shopId, from, to)
+  const [monthFrom, monthTo] = getMonthRange(selectedDate)
+  const { data: bookings = [], isLoading } = useBookings(shopId, monthFrom, monthTo)
 
   const createMut = useCreateBooking(shopId)
   const updateMut = useUpdateBooking(shopId)
@@ -273,30 +193,47 @@ export default function BookingsPage() {
     }, {})
   ).map(([date, count]) => ({ date, count }))
 
-  // null = 전체, [] = 아무도 선택 안됨, [a,b] = 일부 선택
-  const toggleStaff = (name: string) =>
-    setFilterStaff((prev) => {
-      const base = prev === null ? activeStaffNames : prev
-      const next = base.includes(name) ? base.filter((n) => n !== name) : [...base, name]
-      return next.length === activeStaffNames.length ? null : next
-    })
-  const toggleService = (name: string) =>
-    setFilterService((prev) => {
-      const base = prev === null ? activeServiceNames : prev
-      const next = base.includes(name) ? base.filter((n) => n !== name) : [...base, name]
-      return next.length === activeServiceNames.length ? null : next
-    })
-
-  // 필터 적용 (null = 전체)
-  const applyFilter = (list: Booking[]) =>
-    list.filter((b) => {
-      if (filterStaff !== null && !filterStaff.includes(b.staff_name)) return false
-      if (filterService !== null && !filterService.includes(b.service_name)) return false
-      return true
-    })
-
   // 통계 (선택 날짜 기준)
   const dayBookingsAll = bookings.filter((b) => b.date === selectedDate)
+
+  // 하루 타임라인에서 겹치는 예약은 옆으로 나란히 배치 (직원 구분 없이 시간대만 기준)
+  const laidOutBookings = useMemo(() => {
+    type Placed = { booking: Booking; lane: number; startMin: number; endMin: number }
+    const sorted = [...dayBookingsAll].sort(
+      (a, b) =>
+        parseTimeMinutes(a.start_time) - parseTimeMinutes(b.start_time) ||
+        parseTimeMinutes(a.end_time) - parseTimeMinutes(b.end_time)
+    )
+
+    const clusters: Placed[][] = []
+    let currentCluster: Placed[] = []
+    let clusterEnd = -Infinity
+
+    for (const booking of sorted) {
+      const startMin = parseTimeMinutes(booking.start_time)
+      const endMin = parseTimeMinutes(booking.end_time)
+      if (startMin >= clusterEnd && currentCluster.length > 0) {
+        clusters.push(currentCluster)
+        currentCluster = []
+        clusterEnd = -Infinity
+      }
+      const laneEnds: number[] = []
+      for (const p of currentCluster) {
+        laneEnds[p.lane] = Math.max(laneEnds[p.lane] ?? -Infinity, p.endMin)
+      }
+      let lane = laneEnds.findIndex((end) => end <= startMin)
+      if (lane === -1) lane = laneEnds.length
+      currentCluster.push({ booking, lane, startMin, endMin })
+      clusterEnd = Math.max(clusterEnd, endMin)
+    }
+    if (currentCluster.length > 0) clusters.push(currentCluster)
+
+    return clusters.flatMap((cluster) => {
+      const laneCount = Math.max(...cluster.map((p) => p.lane)) + 1
+      return cluster.map((p) => ({ booking: p.booking, lane: p.lane, laneCount }))
+    })
+  }, [dayBookingsAll])
+
   const stats = {
     confirmed: dayBookingsAll.filter((b) => b.status === 'confirmed').length,
     paid: dayBookingsAll.filter((b) => b.status === 'paid').length,
@@ -312,7 +249,6 @@ export default function BookingsPage() {
 
   const handleDateSelect = (date: string) => {
     setSelectedDate(date)
-    setWeekBase(date)
     setMobileSelectedDate(date)
   }
 
@@ -403,24 +339,22 @@ export default function BookingsPage() {
     deleteMut.mutate(bookingId)
   }
 
-  const mobileFiltered = applyFilter(
-    (() => {
-      const base = mobileSelectedDate
-        ? bookings.filter((b) => b.date === mobileSelectedDate)
-        : mobileTab === 'today'
-          ? bookings.filter((b) => b.date === today)
-          : mobileTab === 'upcoming'
-            ? bookings.filter(
-                (b) => b.date >= today && b.status === 'confirmed'
-              )
-            : bookings
-      return base.sort(
-        (a, b) =>
-          a.date.localeCompare(b.date) ||
-          a.start_time.localeCompare(b.start_time)
-      )
-    })()
-  )
+  const mobileFiltered = (() => {
+    const base = mobileSelectedDate
+      ? bookings.filter((b) => b.date === mobileSelectedDate)
+      : mobileTab === 'today'
+        ? bookings.filter((b) => b.date === today)
+        : mobileTab === 'upcoming'
+          ? bookings.filter(
+              (b) => b.date >= today && b.status === 'confirmed'
+            )
+          : bookings
+    return base.sort(
+      (a, b) =>
+        a.date.localeCompare(b.date) ||
+        a.start_time.localeCompare(b.start_time)
+    )
+  })()
 
   const groupedByDate = mobileFiltered.reduce<Record<string, Booking[]>>(
     (acc, b) => {
@@ -429,10 +363,6 @@ export default function BookingsPage() {
       return acc
     },
     {}
-  )
-
-  const staffColumnsFiltered = activeStaffNames.filter(
-    (s) => filterStaff === null || filterStaff.includes(s)
   )
 
   if (isLoading) {
@@ -448,40 +378,48 @@ export default function BookingsPage() {
           <h1 className={styles.title}>예약 관리</h1>
           <p className={styles.subtitle}>매장 예약을 관리합니다</p>
         </div>
-        <div className={styles.headerActions}>
-          <button
-            className={styles.addBtn}
-            onClick={() => {
-              setEditingBooking(null)
-              setFormModalOpen(true)
-            }}
-          >
-            <MdAdd size={18} />
-            예약 추가
-          </button>
-        </div>
       </div>
 
       {/* ─── PC ─────────────────────────────────── */}
       <div className={styles.pcOnly}>
-        <div className={styles.pcToolbar}>
-          <div className={styles.pcToolbarLeft}>
-            <div className={styles.viewToggle}>
-              <button
-                className={`${styles.viewBtn} ${pcView === 'day' ? styles.viewBtnActive : ''}`}
-                onClick={() => setPcView('day')}
-              >
-                일간
-              </button>
-              <button
-                className={`${styles.viewBtn} ${pcView === 'week' ? styles.viewBtnActive : ''}`}
-                onClick={() => setPcView('week')}
-              >
-                주간
-              </button>
+        <div className={styles.bookingLayout}>
+          <aside className={styles.sidebar}>
+            <Calendar
+              events={calendarEvents}
+              selectedDate={selectedDate}
+              onDateClick={(date) => setSelectedDate(date)}
+            />
+
+            <div className={styles.sidebarStats}>
+              <div className={styles.sidebarStatRow}>
+                <span className={styles.sidebarStatLabel}>오늘 예약 수</span>
+                <span className={styles.sidebarStatValue}>
+                  {bookings.filter((b) => b.date === today).length}명
+                </span>
+              </div>
+              <div className={styles.sidebarStatRow}>
+                <span className={styles.sidebarStatLabel}>
+                  {new Date(selectedDate).getMonth() + 1}월 총 예약 수
+                </span>
+                <span className={styles.sidebarStatValue}>{bookings.length}명</span>
+              </div>
             </div>
 
-            {pcView === 'day' && (
+            <button
+              className={styles.sidebarAddBtn}
+              onClick={() => {
+                setEditingBooking(null)
+                setFormModalOpen(true)
+              }}
+            >
+              <MdAdd size={18} />
+              예약하기
+            </button>
+          </aside>
+
+          <div className={styles.timelinePanel}>
+            <div className={styles.timelineHeader}>
+              <span className={styles.timelineDate}>{formatDateFull(selectedDate)}</span>
               <div className={styles.dateNav}>
                 <button
                   className={styles.navBtn}
@@ -493,11 +431,8 @@ export default function BookingsPage() {
                 >
                   <MdChevronLeft size={18} />
                 </button>
-                <button
-                  className={styles.dateNavTitle}
-                  onClick={() => setCalModalOpen(true)}
-                >
-                  {formatDateFull(selectedDate)}
+                <button className={styles.todayBtn} onClick={() => setSelectedDate(today)}>
+                  오늘
                 </button>
                 <button
                   className={styles.navBtn}
@@ -510,423 +445,74 @@ export default function BookingsPage() {
                   <MdChevronRight size={18} />
                 </button>
               </div>
-            )}
-
-            {pcView === 'week' && (
-              <div className={styles.dateNav}>
-                <button
-                  className={styles.navBtn}
-                  onClick={() => {
-                    const d = new Date(weekBase)
-                    d.setDate(d.getDate() - 7)
-                    setWeekBase(d.toISOString().split('T')[0])
-                  }}
-                >
-                  <MdChevronLeft size={18} />
-                </button>
-                <button
-                  className={styles.dateNavTitle}
-                  onClick={() => setCalModalOpen(true)}
-                >
-                  {formatDateShort(weekDates[0])} ~{' '}
-                  {formatDateShort(weekDates[6])}
-                </button>
-                <button
-                  className={styles.navBtn}
-                  onClick={() => {
-                    const d = new Date(weekBase)
-                    d.setDate(d.getDate() + 7)
-                    setWeekBase(d.toISOString().split('T')[0])
-                  }}
-                >
-                  <MdChevronRight size={18} />
-                </button>
-              </div>
-            )}
-
-            <button
-              className={styles.todayBtn}
-              onClick={() => {
-                setSelectedDate(today)
-                setWeekBase(today)
-              }}
-            >
-              오늘
-            </button>
-          </div>
-
-          <div className={styles.inlineFilters}>
-            {/* 직원 필터 */}
-            <div className={styles.filterChipWrap} ref={staffFilterRef}>
-              <button
-                className={`${styles.filterChip} ${filterStaff !== null ? styles.filterChipActive : ''}`}
-                onClick={() => setStaffFilterOpen((p) => !p)}
-              >
-                {`직원 ${filterStaff === null ? activeStaffNames.length : filterStaff.length}`}
-                <MdKeyboardArrowDown size={14} />
-              </button>
-              {staffFilterOpen && (
-                <div className={styles.filterDropdown}>
-                  <label className={`${styles.filterCheckItem} ${styles.filterCheckAll}`}>
-                    <input
-                      type="checkbox"
-                      checked={filterStaff === null}
-                      onChange={() => setFilterStaff(filterStaff === null ? [] : null)}
-                    />
-                    전체
-                  </label>
-                  <div className={styles.filterDivider} />
-                  {activeStaffNames.map((name) => (
-                    <label key={name} className={styles.filterCheckItem}>
-                      <input
-                        type="checkbox"
-                        checked={filterStaff === null || filterStaff.includes(name)}
-                        onChange={() => toggleStaff(name)}
-                      />
-                      {name}
-                    </label>
-                  ))}
-                </div>
-              )}
             </div>
-            {/* 서비스 필터 */}
-            <div className={styles.filterChipWrap} ref={serviceFilterRef}>
-              <button
-                className={`${styles.filterChip} ${filterService !== null ? styles.filterChipActive : ''}`}
-                onClick={() => setServiceFilterOpen((p) => !p)}
-              >
-                {`서비스 ${filterService === null ? activeServiceNames.length : filterService.length}`}
-                <MdKeyboardArrowDown size={14} />
-              </button>
-              {serviceFilterOpen && (
-                <div className={`${styles.filterDropdown} ${styles.filterDropdownRight}`}>
-                  <label className={`${styles.filterCheckItem} ${styles.filterCheckAll}`}>
-                    <input
-                      type="checkbox"
-                      checked={filterService === null}
-                      onChange={() => setFilterService(filterService === null ? [] : null)}
-                    />
-                    전체
-                  </label>
-                  <div className={styles.filterDivider} />
-                  {activeServiceNames.map((name) => (
-                    <label key={name} className={styles.filterCheckItem}>
-                      <input
-                        type="checkbox"
-                        checked={filterService === null || filterService.includes(name)}
-                        onChange={() => toggleService(name)}
-                      />
-                      {name}
-                    </label>
-                  ))}
+
+            <div className={styles.timelineBody}>
+              <div className={styles.timelineTimeCol}>
+                <div
+                  className={styles.timelineTimeColInner}
+                  style={{ height: `${(endHour - startHour) * HOUR_HEIGHT}px` }}
+                >
+                  {hourLabels.map((_, i) => {
+                    const h = startHour + i
+                    const period = h < 12 ? '오전' : '오후'
+                    const display = `${h % 12 || 12}:00`
+                    const showPeriod = i === 0 || (h < 12) !== (startHour + i - 1 < 12)
+                    return (
+                      <div
+                        key={i}
+                        className={`${styles.timeLabel} ${i === 0 ? styles.timeLabelFirst : ''}`}
+                        style={{ top: `${i * HOUR_HEIGHT}px` }}
+                      >
+                        <span className={styles.timePeriod}>{showPeriod ? period : ''}</span>
+                        <span className={styles.timeHour}>{display}</span>
+                      </div>
+                    )
+                  })}
+                  {isNowVisible && selectedDate === today && (
+                    <div className={styles.nowDotOnly} style={{ top: `${nowTopPx}px` }} />
+                  )}
                 </div>
-              )}
+              </div>
+
+              <div className={styles.timelineTrack}>
+                <div
+                  className={styles.timelineTrackInner}
+                  style={{ height: `${(endHour - startHour) * HOUR_HEIGHT}px` }}
+                >
+                  {hourLabels.map((_, i) => (
+                    <div key={i} className={styles.gridLine} style={{ top: `${i * HOUR_HEIGHT}px` }} />
+                  ))}
+                  {isNowVisible && selectedDate === today && (
+                    <div className={styles.nowLineOnly} style={{ top: `${nowTopPx}px` }} />
+                  )}
+                  {laidOutBookings.map(({ booking: b, lane, laneCount }) => (
+                    <div
+                      key={b.booking_id}
+                      className={styles.bookingBlock}
+                      style={{
+                        top: `${timeToTopPx(b.start_time, startHour)}px`,
+                        height: `${Math.max(durationToPx(b.start_time, b.end_time), 24)}px`,
+                        left: `${(lane / laneCount) * 100}%`,
+                        width: `calc(${100 / laneCount}% - 4px)`,
+                        background: statusColor[b.status],
+                      }}
+                      onClick={() => {
+                        setEditingBooking(b)
+                        setFormModalOpen(true)
+                      }}
+                    >
+                      <span className={styles.blockCustomer}>{b.customer_name}</span>
+                    </div>
+                  ))}
+                  {dayBookingsAll.length === 0 && (
+                    <p className={styles.timelineEmpty}>예약이 없습니다</p>
+                  )}
+                </div>
+              </div>
             </div>
           </div>
         </div>
-
-        {/* 통계 카드 — 일간 뷰에서만 */}
-        {pcView === 'day' && (
-          <>
-            {/* 진행률 게이지 */}
-            <div className={styles.progressWrap}>
-              <div className={styles.progressHeader}>
-                <span className={styles.progressLabel}>오늘 업무 진행률</span>
-                <span className={styles.progressPercent}>
-                  {dayBookingsAll.length === 0
-                    ? 0
-                    : Math.round(
-                        (dayBookingsAll.filter((b) => b.status !== 'confirmed')
-                          .length /
-                          dayBookingsAll.length) *
-                          100
-                      )}
-                  %
-                </span>
-              </div>
-              <div className={styles.progressBar}>
-                <div
-                  className={styles.progressFill}
-                  style={{
-                    width:
-                      dayBookingsAll.length === 0
-                        ? '0%'
-                        : `${(dayBookingsAll.filter((b) => b.status !== 'confirmed').length / dayBookingsAll.length) * 100}%`,
-                  }}
-                />
-              </div>
-              <div className={styles.progressDetail}>
-                <span>전체 {dayBookingsAll.length}건</span>
-                <span>남은 예약 {stats.confirmed}건</span>
-              </div>
-            </div>
-
-            {/* 통계 카드 — 미수금 분리 */}
-            <div className={styles.statsGrid}>
-              <div className={styles.statCard}>
-                <span className={styles.statLabel}>예약</span>
-                <span className={styles.statValue}>{stats.confirmed}건</span>
-              </div>
-              <div className={styles.statCard}>
-                <span className={styles.statLabel}>결제</span>
-                <span className={`${styles.statValue} ${styles.statPaid}`}>
-                  {stats.paid}건
-                </span>
-                <span className={styles.statSub}>
-                  {formatPrice(stats.paidAmount)}
-                </span>
-              </div>
-              <div className={styles.statCard}>
-                <span className={styles.statLabel}>미수금</span>
-                <span className={`${styles.statValue} ${styles.statUnpaidVal}`}>
-                  {dayBookingsAll.filter((b) => b.status === 'unpaid').length}건
-                </span>
-                <span className={styles.statSub}>
-                  {formatPrice(stats.unpaidAmount)}
-                </span>
-              </div>
-              <div className={styles.statCard}>
-                <span className={styles.statLabel}>취소</span>
-                <span className={`${styles.statValue} ${styles.statCancelled}`}>
-                  {stats.cancelled}건
-                </span>
-              </div>
-              <div className={styles.statCard}>
-                <span className={styles.statLabel}>노쇼</span>
-                <span className={`${styles.statValue} ${styles.statNoshow}`}>
-                  {stats.noshow}건
-                </span>
-              </div>
-            </div>
-          </>
-        )}
-
-        {/* 일간 뷰 */}
-        {pcView === 'day' && (
-          <>
-          <div className={styles.daySchedule}>
-            {/* 헤더 행 */}
-            <div className={styles.dayHead}>
-              <div className={styles.dayTimeHead} />
-              {staffColumnsFiltered.map((staff) => (
-                <div key={staff} className={styles.dayStaffHead}>
-                  <div
-                    className={styles.staffAvatar}
-                    style={{ background: staffColorMap[staff] ?? '#6366f1' }}
-                  >
-                    {getInitial(staff)}
-                  </div>
-                  <span className={styles.staffAvatarName}>{staff}</span>
-                </div>
-              ))}
-            </div>
-            {/* 바디 행 */}
-            <div className={styles.dayBody}>
-              <div
-                className={styles.dayTimeBody}
-                style={{ height: `${(endHour - startHour) * HOUR_HEIGHT + 48}px` }}
-              >
-                {hourLabels.map((_, i) => {
-                  const h = startHour + i
-                  const period = h < 12 ? '오전' : '오후'
-                  const display = `${h % 12 || 12}:00`
-                  return (
-                    <div key={i} className={styles.timeLabel} style={{ top: `${i * HOUR_HEIGHT}px` }}>
-                      <span className={styles.timePeriod}>{period}</span>
-                      <span className={styles.timeHour}>{display}</span>
-                    </div>
-                  )
-                })}
-                {isNowVisible && selectedDate === today && (
-                  <div className={styles.nowDotOnly} style={{ top: `${nowTopPx}px` }} />
-                )}
-              </div>
-              {staffColumnsFiltered.map((staff) => {
-                const staffBookings = applyFilter(
-                  bookings.filter((b) => b.date === selectedDate && b.staff_name === staff)
-                )
-                const staffColor = staffColorMap[staff] ?? '#6366f1'
-                return (
-                  <div
-                    key={staff}
-                    className={styles.dayStaffBody}
-                    style={{ height: `${(endHour - startHour) * HOUR_HEIGHT + 48}px` }}
-                  >
-                    {hourLabels.map((_, i) => (
-                      <div key={i} className={styles.gridLine} style={{ top: `${i * HOUR_HEIGHT}px` }} />
-                    ))}
-                    {isNowVisible && selectedDate === today && (
-                      <div className={styles.nowLineOnly} style={{ top: `${nowTopPx}px` }} />
-                    )}
-                    {staffBookings.map((b) => (
-                      <div
-                        key={b.booking_id}
-                        className={styles.bookingBlock}
-                        style={{
-                          top: `${timeToTopPx(b.start_time, startHour)}px`,
-                          height: `${Math.max(durationToPx(b.start_time, b.end_time), 24)}px`,
-                          background: staffColor,
-                        }}
-                        onClick={() => { setEditingBooking(b); setFormModalOpen(true) }}
-                      >
-                        <div className={styles.blockStatusDot} style={{ background: statusColor[b.status] }} />
-                        <span className={styles.blockCustomer}>{b.customer_name}</span>
-                        <span className={styles.blockService}>{b.service_name}</span>
-                        <span className={styles.blockTime}>{b.start_time} ~ {b.end_time}</span>
-                      </div>
-                    ))}
-                  </div>
-                )
-              })}
-            </div>
-          </div>
-          </>
-        )}
-
-        {/* 주간 뷰 */}
-        {pcView === 'week' && (
-          <div className={styles.scheduleWrap}>
-            <div className={styles.staffHeader}>
-              <div className={styles.timeLabelSpacer} />
-              {weekDates.map((date) => {
-                const d = new Date(date)
-                const isToday = date === today
-                const dayStaffInDay = [
-                  ...new Set(applyFilter(bookings.filter((b) => b.date === date)).map((b) => b.staff_name)),
-                ]
-                const hiddenStaff = dayStaffInDay.slice(MAX_VISIBLE_STAFF_PER_DAY)
-                return (
-                  <div
-                    key={date}
-                    className={`${styles.staffHeaderCell} ${isToday ? styles.staffHeaderCellToday : ''}`}
-                  >
-                    <span>
-                      {d.toLocaleDateString('ko-KR', { weekday: 'short' })}
-                    </span>
-                    <span
-                      className={`${styles.dateNum} ${isToday ? styles.dateNumToday : ''}`}
-                    >
-                      {d.getDate()}
-                    </span>
-                    {hiddenStaff.length > 0 && (
-                      <div className={styles.weekOverflowWrap}>
-                        <button
-                          type="button"
-                          className={styles.weekOverflowBadge}
-                          onClick={() =>
-                            setOverflowOpenDate((prev) => (prev === date ? null : date))
-                          }
-                        >
-                          +{hiddenStaff.length}명
-                        </button>
-                        {overflowOpenDate === date && (
-                          <div className={styles.weekOverflowPopover}>
-                            {hiddenStaff.map((name) => (
-                              <button
-                                key={name}
-                                type="button"
-                                className={styles.weekOverflowItem}
-                                onClick={() => {
-                                  setFilterStaff([name])
-                                  setOverflowOpenDate(null)
-                                }}
-                              >
-                                <span
-                                  className={styles.weekOverflowDot}
-                                  style={{ background: staffColorMap[name] }}
-                                />
-                                {name}
-                              </button>
-                            ))}
-                          </div>
-                        )}
-                      </div>
-                    )}
-                  </div>
-                )
-              })}
-            </div>
-            <div
-              className={styles.dayGridWrap}
-              style={{ height: `${(endHour - startHour) * HOUR_HEIGHT + 48}px` }}
-            >
-              <div className={styles.timeLabels}>
-                {hourLabels.map((_, i) => {
-                  const h = startHour + i
-                  const period = h < 12 ? '오전' : '오후'
-                  const display = `${h % 12 || 12}:00`
-                  return (
-                    <div
-                      key={i}
-                      className={`${styles.timeLabel} ${i === 0 ? styles.timeLabelFirst : ''}`}
-                      style={{ top: `${i * HOUR_HEIGHT}px` }}
-                    >
-                      <span className={styles.timePeriod}>{period}</span>
-                      <span className={styles.timeHour}>{display}</span>
-                    </div>
-                  )
-                })}
-                {isNowVisible && weekDates.includes(today) && (
-                  <div className={styles.nowDotOnly} style={{ top: `${nowTopPx}px` }} />
-                )}
-              </div>
-              {weekDates.map((date) => {
-                const dayBookings = applyFilter(
-                  bookings.filter((b) => b.date === date)
-                )
-                const isToday = date === today
-                return (
-                  <div
-                    key={date}
-                    className={`${styles.staffColumn} ${isToday ? styles.staffColumnToday : ''}`}
-                  >
-                    {hourLabels.map((_, i) => (
-                      <div
-                        key={i}
-                        className={styles.gridLine}
-                        style={{ top: `${i * HOUR_HEIGHT}px` }}
-                      />
-                    ))}
-                    {isNowVisible && isToday && (
-                      <div className={styles.nowLineOnly} style={{ top: `${nowTopPx}px` }} />
-                    )}
-                    {(() => {
-                      const staffInDay = [...new Set(dayBookings.map((b) => b.staff_name))]
-                      const visibleStaff = new Set(staffInDay.slice(0, MAX_VISIBLE_STAFF_PER_DAY))
-                      const DOT = 12
-                      const SLOT = 16
-                      return dayBookings.filter((b) => visibleStaff.has(b.staff_name)).map((b) => {
-                        const top = timeToTopPx(b.start_time, startHour)
-                        const rawH = durationToPx(b.start_time, b.end_time)
-                        const height = Math.max(rawH, DOT * 2 + 8)
-                        const color = staffColorMap[b.staff_name] ?? statusColor[b.status]
-                        const si = staffInDay.indexOf(b.staff_name)
-                        return (
-                          <div
-                            key={b.booking_id}
-                            className={styles.weekDumbbell}
-                            style={{ top: `${top}px`, left: `${8 + si * SLOT}px`, height: `${height}px`, '--dot-color': color } as React.CSSProperties}
-                            onClick={() => { setEditingBooking(b); setFormModalOpen(true) }}
-                          >
-                            <div className={styles.weekDumbbellDotTop} style={{ background: color }} />
-                            <div className={styles.weekDumbbellBar} style={{ background: color }} />
-                            <div className={styles.weekDumbbellDotBot} style={{ background: color }} />
-                            <div className={styles.weekDumbbellTooltip}>
-                              <span className={styles.tooltipCustomer}>{b.customer_name}</span>
-                              <span className={styles.tooltipService}>{b.service_name}</span>
-                              <span className={styles.tooltipTime}>{b.start_time} ~ {b.end_time}</span>
-                              <span className={styles.tooltipStaff}>{b.staff_name}</span>
-                            </div>
-                          </div>
-                        )
-                      })
-                    })()}
-                  </div>
-                )
-              })}
-            </div>
-          </div>
-        )}
       </div>
 
       {/* ─── 모바일 ──────────────────────────────── */}

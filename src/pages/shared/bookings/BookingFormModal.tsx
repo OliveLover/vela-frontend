@@ -1,13 +1,26 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import Modal from '../../../components/ui/modal/Modal.tsx'
-import { useCustomers } from '../../../features/customers/api/useCustomers.ts'
+import StatusBadge from '../../../components/ui/badge/StatusBadge.tsx'
+import { useCreateCustomer, useCustomers } from '../../../features/customers/api/useCustomers.ts'
+import type { CustomerInput } from '../../../features/customers/types.ts'
+import CustomerFormModal from '../customers/CustomerFormModal.tsx'
 import { useServices } from '../../../features/services/api/useServices.ts'
-import { useStaff } from '../../../features/staff/api/useStaff.ts'
+import { useBookableStaff } from '../../../features/staff/api/useStaff.ts'
 import { statusColor, statusLabel } from '../../../features/bookings/constants.ts'
 import type { Booking, BookingFormData, BookingStatus } from '../../../features/bookings/types.ts'
-import { toHHMM } from '../../../features/bookings/timeUtils.ts'
-import { useAuthStore } from '../../../store/authStore.ts'
+import { addMinutesToTime, toHHMM } from '../../../features/bookings/timeUtils.ts'
+import { getActiveShop, useAuthStore } from '../../../store/authStore.ts'
 import styles from './BookingFormModal.module.css'
+
+const GENDER_SHORT: Record<string, { label: string; variant: 'info' | 'danger' }> = {
+  MALE: { label: '남', variant: 'info' },
+  FEMALE: { label: '여', variant: 'danger' },
+}
+
+function toShortDate(date?: string) {
+  if (!date) return ''
+  return new Date(date).toLocaleDateString('ko-KR')
+}
 
 interface BookingFormModalProps {
   isOpen: boolean
@@ -43,10 +56,12 @@ export default function BookingFormModal({
 }: BookingFormModalProps) {
   const { user } = useAuthStore()
   const userId = user?.userId ?? ''
+  const canManage = user ? getActiveShop(user)?.role !== 'STAFF' : false
 
-  const { data: staffList = [] } = useStaff(userId)
+  const { data: staffList = [] } = useBookableStaff(userId)
   const { data: serviceList = [] } = useServices(userId)
   const { data: customerList = [] } = useCustomers(userId)
+  const createCustomerMut = useCreateCustomer(userId)
 
   const activeStaff = useMemo(
     () => staffList.filter((s) => s.is_active),
@@ -61,8 +76,22 @@ export default function BookingFormModal({
   const [confirmDelete, setConfirmDelete] = useState(false)
   const [customerSearch, setCustomerSearch] = useState('')
   const [showCustomerDropdown, setShowCustomerDropdown] = useState(false)
+  const [customerModalOpen, setCustomerModalOpen] = useState(false)
   const [errors, setErrors] = useState<Partial<Record<keyof BookingFormData, string>>>({})
   const customerWrapRef = useRef<HTMLDivElement>(null)
+
+  const handleCreateCustomer = async (data: CustomerInput) => {
+    try {
+      const created = await createCustomerMut.mutateAsync(data)
+      setForm((prev) => ({ ...prev, customer_name: created.name, customer_id: created.customer_id }))
+      setCustomerSearch(created.name)
+      setErrors((prev) => ({ ...prev, customer_name: undefined }))
+      setCustomerModalOpen(false)
+      setShowCustomerDropdown(false)
+    } catch {
+      // 실패 토스트는 useCreateCustomer의 onError에서 이미 표시됨 — 모달은 열어둬서 재시도 가능하게 함
+    }
+  }
 
   const filteredCustomers = useMemo(() => {
     const q = customerSearch.trim().toLowerCase()
@@ -118,7 +147,20 @@ export default function BookingFormModal({
       service_id: svc?.service_id,
       service_name: svc?.name ?? '',
       total_amount: svc?.price ?? form.total_amount,
+      // 서비스 선택하면 소요시간만큼 종료시간 자동 계산
+      end_time: svc ? addMinutesToTime(form.start_time, svc.duration_minutes) : form.end_time,
     })
+  }
+
+  const handleStartTimeChange = (startTime: string) => {
+    const svc = activeServices.find((s) => s.service_id === form.service_id)
+    setForm({
+      ...form,
+      start_time: startTime,
+      // 서비스가 이미 선택되어 있으면 소요시간 유지하면서 종료시간도 같이 이동
+      end_time: svc ? addMinutesToTime(startTime, svc.duration_minutes) : form.end_time,
+    })
+    setErrors((p) => ({ ...p, start_time: undefined }))
   }
 
   const handleStaffChange = (staffId: string) => {
@@ -146,6 +188,7 @@ export default function BookingFormModal({
   }
 
   return (
+    <>
     <Modal
       isOpen={isOpen}
       onClose={onClose}
@@ -201,6 +244,39 @@ export default function BookingFormModal({
             </div>
           )}
 
+          <div className={styles.row2}>
+            <div className={styles.field}>
+              <label className={styles.label}>서비스</label>
+              <select
+                className={styles.input}
+                value={form.service_id ?? ''}
+                onChange={(e) => handleServiceChange(e.target.value)}
+              >
+                <option value="">선택</option>
+                {activeServices.map((s) => (
+                  <option key={s.service_id} value={s.service_id}>
+                    {s.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div className={styles.field}>
+              <label className={styles.label}>담당 직원</label>
+              <select
+                className={styles.input}
+                value={form.staff_id ?? ''}
+                onChange={(e) => handleStaffChange(e.target.value)}
+              >
+                <option value="">선택</option>
+                {activeStaff.map((s) => (
+                  <option key={s.shop_user_id} value={s.shop_user_id}>
+                    {s.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
+
           <div className={styles.field}>
             <label className={styles.label}>날짜</label>
             <input
@@ -218,7 +294,7 @@ export default function BookingFormModal({
                 className={`${styles.input} ${errors.start_time ? styles.inputError : ''}`}
                 type="time"
                 value={form.start_time}
-                onChange={(e) => { setForm({ ...form, start_time: e.target.value }); setErrors((p) => ({ ...p, start_time: undefined })) }}
+                onChange={(e) => handleStartTimeChange(e.target.value)}
               />
               {errors.start_time && <span className={styles.fieldError}>{errors.start_time}</span>}
             </div>
@@ -255,7 +331,7 @@ export default function BookingFormModal({
                   setShowCustomerDropdown(true)
                 }}
                 onFocus={() => {
-                  if (filteredCustomers.length > 0) setShowCustomerDropdown(true)
+                  if (filteredCustomers.length > 0 || customerSearch.trim()) setShowCustomerDropdown(true)
                 }}
                 autoComplete="off"
               />
@@ -274,46 +350,39 @@ export default function BookingFormModal({
                       }}
                     >
                       <span className={styles.customerOptionName}>{c.name}</span>
+                      <span className={styles.genderBadgeSlot}>
+                        {c.gender && GENDER_SHORT[c.gender] && (
+                          <StatusBadge
+                            label={GENDER_SHORT[c.gender].label}
+                            variant={GENDER_SHORT[c.gender].variant}
+                          />
+                        )}
+                      </span>
+                      <span className={styles.customerOptionBirth}>
+                        {c.birth_date ? toShortDate(c.birth_date) : ''}
+                      </span>
                       <span className={styles.customerOptionPhone}>{c.phone}</span>
                     </button>
                   ))}
                 </div>
               )}
+              {showCustomerDropdown && customerSearch.trim() && filteredCustomers.length === 0 && (
+                <div className={styles.customerDropdown}>
+                  <button
+                    type="button"
+                    className={styles.customerAddOption}
+                    onMouseDown={(e) => {
+                      e.preventDefault()
+                      setCustomerModalOpen(true)
+                      setShowCustomerDropdown(false)
+                    }}
+                  >
+                    '{customerSearch.trim()}' 새 고객으로 추가
+                  </button>
+                </div>
+              )}
             </div>
             {errors.customer_name && <span className={styles.fieldError}>{errors.customer_name}</span>}
-          </div>
-
-          <div className={styles.row2}>
-            <div className={styles.field}>
-              <label className={styles.label}>서비스</label>
-              <select
-                className={styles.input}
-                value={form.service_id ?? ''}
-                onChange={(e) => handleServiceChange(e.target.value)}
-              >
-                <option value="">선택</option>
-                {activeServices.map((s) => (
-                  <option key={s.service_id} value={s.service_id}>
-                    {s.name}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div className={styles.field}>
-              <label className={styles.label}>담당 직원</label>
-              <select
-                className={styles.input}
-                value={form.staff_id ?? ''}
-                onChange={(e) => handleStaffChange(e.target.value)}
-              >
-                <option value="">선택</option>
-                {activeStaff.map((s) => (
-                  <option key={s.shop_user_id} value={s.shop_user_id}>
-                    {s.name}
-                  </option>
-                ))}
-              </select>
-            </div>
           </div>
 
           <div className={styles.field}>
@@ -321,9 +390,12 @@ export default function BookingFormModal({
             <input
               className={styles.input}
               type="number"
+              min={0}
               placeholder="0"
               value={form.total_amount || ''}
-              onChange={(e) => setForm({ ...form, total_amount: Number(e.target.value) })}
+              onChange={(e) =>
+                setForm({ ...form, total_amount: Math.max(0, Number(e.target.value)) })
+              }
             />
           </div>
 
@@ -340,5 +412,14 @@ export default function BookingFormModal({
         </div>
       )}
     </Modal>
+    <CustomerFormModal
+      isOpen={customerModalOpen}
+      onClose={() => setCustomerModalOpen(false)}
+      customer={null}
+      canManage={canManage}
+      onSave={handleCreateCustomer}
+      initialName={customerSearch.trim()}
+    />
+    </>
   )
 }
