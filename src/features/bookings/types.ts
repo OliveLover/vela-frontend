@@ -1,4 +1,4 @@
-export type BookingStatus = 'confirmed' | 'paid' | 'unpaid' | 'cancelled' | 'noshow'
+export type BookingStatus = 'confirmed' | 'in_progress' | 'paid' | 'unpaid' | 'cancelled' | 'noshow'
 
 export interface Booking {
   booking_id: string
@@ -15,6 +15,7 @@ export interface Booking {
   status: BookingStatus
   note: string
   total_amount: number
+  discount_amount: number
   paid_amount: number
   unpaid_amount: number
 }
@@ -59,8 +60,24 @@ export interface PaymentLineItem {
   amount: number
 }
 
+export interface PaymentLineUpdate {
+  payment_id: string
+  method: PaymentMethod
+  amount: number
+}
+
 export interface ProcessPaymentInput {
   total_amount: number
+  discount_amount: number
   payments: PaymentLineItem[]
+  updated_payments: PaymentLineUpdate[]
+  deleted_payment_ids: string[]
   note: string
+}
+
+export interface PaymentHistoryItem {
+  payment_id: string
+  method: PaymentMethod
+  amount: number
+  paid_at: string
 }

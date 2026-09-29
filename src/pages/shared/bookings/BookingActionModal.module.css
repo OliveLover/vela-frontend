@@ -1,0 +1,95 @@
+.summary {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-bottom: 16px;
+  padding-bottom: 16px;
+  border-bottom: 0.5px solid var(--color-border);
+}
+.summaryTop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.summaryService {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--color-text-primary);
+}
+.summaryTime {
+  font-size: 13px;
+  color: var(--color-text-secondary);
+}
+
+.actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.actionBtn {
+  width: 100%;
+  padding: 14px 16px;
+  border: 0.5px solid var(--color-border);
+  border-radius: 10px;
+  background: var(--color-bg);
+  color: var(--color-text-primary);
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+.actionBtn:hover:not(:disabled) {
+  border-color: var(--color-primary);
+  color: var(--color-primary);
+}
+.actionBtn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.actionBtnPrimary {
+  border: 0;
+  background: var(--color-primary);
+  color: #fff;
+}
+.actionBtnPrimary:hover:not(:disabled) {
+  opacity: 0.9;
+  color: #fff;
+}
+
+.actionBtnDanger {
+  color: #ef4444;
+  border-color: #ef4444;
+}
+.actionBtnDanger:hover:not(:disabled) {
+  background: rgba(239, 68, 68, 0.08);
+  color: #ef4444;
+}
+
+.actionBtnMuted {
+  color: #d97706;
+  border-color: #d97706;
+}
+.actionBtnMuted:hover:not(:disabled) {
+  background: rgba(217, 119, 6, 0.08);
+  color: #d97706;
+}
+
+.actionBtnTeal {
+  color: #0d9488;
+  border-color: #0d9488;
+}
+.actionBtnTeal:hover:not(:disabled) {
+  background: rgba(13, 148, 136, 0.08);
+  color: #0d9488;
+}
+
+.lockNote {
+  margin: 0 0 12px;
+  font-size: 13px;
+  color: var(--color-text-secondary);
+  text-align: center;
+  word-break: keep-all;
+}

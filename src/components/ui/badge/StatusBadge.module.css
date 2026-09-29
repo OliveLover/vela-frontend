@@ -32,3 +32,15 @@
   background: var(--color-gray-100);
   color: var(--color-text-secondary);
 }
+
+.teal {
+  background: #f0fdfa;
+  color: #0d9488;
+}
+
+.lg {
+  height: 26px;
+  padding: 0 12px;
+  font-size: var(--font-md);
+  font-weight: 700;
+}

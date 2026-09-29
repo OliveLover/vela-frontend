@@ -325,7 +325,7 @@ function Dashboard() {
           <StatusChips stats={calcStats(myBookings)} />
           <div className={styles.bookingList}>
             {myBookings.length === 0 ? (
-              <p className={styles.empty}>담당 예약이 없습니다</p>
+              <p className={styles.empty}>시술자로 배정된 예약이 없습니다</p>
             ) : (
               myBookings.map((b) => (
                 <div

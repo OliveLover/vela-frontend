@@ -9,6 +9,7 @@ import {
   MdKeyboardArrowDown,
 } from 'react-icons/md'
 import Calendar from '../../../components/ui/calendar/Calendar.tsx'
+import SearchSelectField from '../../../components/ui/searchSelect/SearchSelectField.tsx'
 import {
   useBookings,
   useCreateBooking,
@@ -16,7 +17,10 @@ import {
   useProcessPayment,
   useUpdateBooking,
 } from '../../../features/bookings/api/useBookings.ts'
+import { useBookableStaff } from '../../../features/staff/api/useStaff.ts'
 import {
+  OPERATING_END_HOUR,
+  OPERATING_START_HOUR,
   statusChipOrder,
   statusColor,
   statusLabel,
@@ -25,10 +29,11 @@ import type {
   Booking,
   BookingFormData,
   BookingStatus,
-  PaymentLineItem,
+  ProcessPaymentInput,
 } from '../../../features/bookings/types.ts'
 import { getActiveShop, useAuthStore } from '../../../store/authStore.ts'
 import { getPageState, savePageState } from '../../../store/pageStateStore.ts'
+import BookingActionModal from './BookingActionModal.tsx'
 import BookingFormModal from './BookingFormModal.tsx'
 import Spinner from '../../../components/ui/loader/Spinner.tsx'
 import styles from './BookingsPage.module.css'
@@ -142,12 +147,19 @@ export default function BookingsPage() {
   const saved = fromPin ? getPageState<BookingsPageState>(location.pathname) : undefined
 
   const { user } = useAuthStore()
+  const userId = user?.userId ?? ''
   const shopId = (user ? getActiveShop(user)?.shop_id : undefined) ?? ''
   useBookingSocket(shopId || undefined)
 
+  const { data: staffList = [] } = useBookableStaff(userId)
+  const activeStaff = useMemo(() => staffList.filter((s) => s.is_active), [staffList])
+  // 'all' | 'unassigned' | shop_user_id
+  const [staffFilter, setStaffFilter] = useState('all')
+
+  const [actionModalOpen, setActionModalOpen] = useState(false)
   const [formModalOpen, setFormModalOpen] = useState(false)
   const [paymentModalOpen, setPaymentModalOpen] = useState(false)
-  const [editingBooking, setEditingBooking] = useState<Booking | null>(null)
+  const [editingBookingId, setEditingBookingId] = useState<string | null>(null)
   const [calModalOpen, setCalModalOpen] = useState(false)
   const [selectedDate, setSelectedDate] = useState(saved?.selectedDate ?? todayStr())
   const [mobileTab, setMobileTab] = useState<MobileTab>('today')
@@ -169,14 +181,23 @@ export default function BookingsPage() {
 
   const [monthFrom, monthTo] = getMonthRange(selectedDate)
   const { data: bookings = [], isLoading } = useBookings(shopId, monthFrom, monthTo)
+  // 스냅샷으로 들고 있으면 모달이 열려있는 동안 상태가 바뀌어도 갱신이 안 되니, id만 들고 목록에서 매번 최신값을 찾음
+  // (필터링과 무관하게 항상 전체 목록에서 찾아야 필터를 바꿔도 열려있던 모달이 안 깨짐)
+  const editingBooking = bookings.find((b) => b.booking_id === editingBookingId) ?? null
+
+  const filteredBookings = useMemo(() => {
+    if (staffFilter === 'all') return bookings
+    if (staffFilter === 'unassigned') return bookings.filter((b) => !b.staff_id)
+    return bookings.filter((b) => b.staff_id === staffFilter)
+  }, [bookings, staffFilter])
 
   const createMut = useCreateBooking(shopId)
   const updateMut = useUpdateBooking(shopId)
   const deleteMut = useDeleteBooking(shopId)
   const paymentMut = useProcessPayment(shopId)
 
-  const startHour = 8
-  const endHour = 23
+  const startHour = OPERATING_START_HOUR
+  const endHour = OPERATING_END_HOUR
 
   const hourLabels = useMemo(
     () =>
@@ -194,7 +215,7 @@ export default function BookingsPage() {
   const isNowVisible = now.getHours() >= startHour && now.getHours() < endHour
 
   const calendarEvents = Object.entries(
-    bookings.reduce<Record<string, number>>((acc, b) => {
+    filteredBookings.reduce<Record<string, number>>((acc, b) => {
       acc[b.date] = (acc[b.date] ?? 0) + 1
       return acc
     }, {})
@@ -215,15 +236,19 @@ export default function BookingsPage() {
   }, [trackEl])
 
   // 통계 (선택 날짜 기준)
-  const dayBookingsAll = bookings.filter((b) => b.date === selectedDate)
+  const dayBookingsAll = filteredBookings.filter((b) => b.date === selectedDate)
 
   // 하루 타임라인에서 겹치는 예약은 옆으로 나란히 배치 (직원 구분 없이 시간대만 기준)
   const laidOutBookings = useMemo(() => {
     type Placed = { booking: Booking; lane: number; startMin: number; endMin: number }
+    // booking_id를 최종 타이브레이커로 둬서, 시작/종료 시간이 완전히 같은 예약끼리도 매 렌더마다
+    // 같은 순서로 정렬됨 — 안 그러면 서버가 준 배열 순서가 흔들릴 때 레인이 바뀌면서 블록이
+    // 화면에서 위치를 바꿔가며 깜빡이는 것처럼 보임
     const sorted = [...dayBookingsAll].sort(
       (a, b) =>
         parseTimeMinutes(a.start_time) - parseTimeMinutes(b.start_time) ||
-        parseTimeMinutes(a.end_time) - parseTimeMinutes(b.end_time)
+        parseTimeMinutes(a.end_time) - parseTimeMinutes(b.end_time) ||
+        a.booking_id.localeCompare(b.booking_id)
     )
 
     const clusters: Placed[][] = []
@@ -275,6 +300,9 @@ export default function BookingsPage() {
 
   const handleFormSave = (data: BookingFormData) => {
     if (editingBooking) {
+      // 시술자가 없던 예약에 시술자를 새로 지정해서 저장하면 시술이 시작된 걸로 보고 자동으로 시술중 전환
+      const autoInProgress =
+        !editingBooking.staff_id && !!data.staff_id && editingBooking.status === 'confirmed'
       updateMut.mutate({
         id: editingBooking.booking_id,
         req: {
@@ -285,7 +313,7 @@ export default function BookingsPage() {
           service_id: data.service_id,
           staff_name: data.staff_name,
           staff_id: data.staff_id,
-          status: data.status,
+          status: autoInProgress ? 'in_progress' : data.status,
           note: data.note,
           total_amount: data.total_amount,
           paid_amount: editingBooking.paid_amount,
@@ -295,14 +323,14 @@ export default function BookingsPage() {
       createMut.mutate({ ...data, shop_id: shopId })
     }
     setFormModalOpen(false)
-    setEditingBooking(null)
+    setEditingBookingId(null)
   }
 
   const handleStatusChange = (bookingId: string, status: BookingStatus) => {
     const booking = bookings.find((b) => b.booking_id === bookingId)
     if (!booking) return
     if (status === 'paid' || status === 'unpaid') {
-      setEditingBooking(booking)
+      setEditingBookingId(booking.booking_id)
       setPaymentModalOpen(true)
       return
     }
@@ -326,30 +354,35 @@ export default function BookingsPage() {
 
   const handlePaymentConfirm = (
     bookingId: string,
-    data: { total_amount: number; payments: PaymentLineItem[]; note: string }
+    data: ProcessPaymentInput
   ) => {
     paymentMut.mutate({
       id: bookingId,
       req: data,
     })
     setPaymentModalOpen(false)
-    setEditingBooking(null)
+    setFormModalOpen(false)
+    setEditingBookingId(null)
   }
 
   const handleDelete = (bookingId: string) => {
     deleteMut.mutate(bookingId)
+    // 삭제 후엔 첫 모달(예약 액션)로 돌아가지 않고 완전히 닫음
+    setFormModalOpen(false)
+    setActionModalOpen(false)
+    setEditingBookingId(null)
   }
 
   const mobileFiltered = (() => {
     const base = mobileSelectedDate
-      ? bookings.filter((b) => b.date === mobileSelectedDate)
+      ? filteredBookings.filter((b) => b.date === mobileSelectedDate)
       : mobileTab === 'today'
-        ? bookings.filter((b) => b.date === today)
+        ? filteredBookings.filter((b) => b.date === today)
         : mobileTab === 'upcoming'
-          ? bookings.filter(
+          ? filteredBookings.filter(
               (b) => b.date >= today && b.status === 'confirmed'
             )
-          : bookings
+          : filteredBookings
     return base.sort(
       (a, b) =>
         a.date.localeCompare(b.date) ||
@@ -391,25 +424,37 @@ export default function BookingsPage() {
               onDateClick={(date) => setSelectedDate(date)}
             />
 
+            <SearchSelectField
+              label="시술자"
+              value={staffFilter}
+              searchable={false}
+              options={[
+                { id: 'all', name: '전체' },
+                { id: 'unassigned', name: '미배정' },
+                ...activeStaff.map((s) => ({ id: s.shop_user_id, name: s.name })),
+              ]}
+              onSelect={setStaffFilter}
+            />
+
             <div className={styles.sidebarStats}>
               <div className={styles.sidebarStatRow}>
                 <span className={styles.sidebarStatLabel}>오늘 예약 수</span>
                 <span className={styles.sidebarStatValue}>
-                  {bookings.filter((b) => b.date === today).length}명
+                  {filteredBookings.filter((b) => b.date === today).length}명
                 </span>
               </div>
               <div className={styles.sidebarStatRow}>
                 <span className={styles.sidebarStatLabel}>
                   {new Date(selectedDate).getMonth() + 1}월 총 예약 수
                 </span>
-                <span className={styles.sidebarStatValue}>{bookings.length}명</span>
+                <span className={styles.sidebarStatValue}>{filteredBookings.length}명</span>
               </div>
             </div>
 
             <button
               className={styles.sidebarAddBtn}
               onClick={() => {
-                setEditingBooking(null)
+                setEditingBookingId(null)
                 setFormModalOpen(true)
               }}
             >
@@ -420,7 +465,6 @@ export default function BookingsPage() {
 
           <div className={styles.timelinePanel}>
             <div className={styles.timelineHeader}>
-              <span className={styles.timelineDate}>{formatDateFull(selectedDate)}</span>
               <div className={styles.dateNav}>
                 <button
                   className={styles.navBtn}
@@ -432,9 +476,7 @@ export default function BookingsPage() {
                 >
                   <MdChevronLeft size={18} />
                 </button>
-                <button className={styles.todayBtn} onClick={() => setSelectedDate(today)}>
-                  오늘
-                </button>
+                <span className={styles.timelineDate}>{formatDateFull(selectedDate)}</span>
                 <button
                   className={styles.navBtn}
                   onClick={() => {
@@ -446,6 +488,9 @@ export default function BookingsPage() {
                   <MdChevronRight size={18} />
                 </button>
               </div>
+              <button className={styles.todayBtn} onClick={() => setSelectedDate(today)}>
+                오늘
+              </button>
             </div>
 
             <div className={styles.timelineBody}>
@@ -504,8 +549,8 @@ export default function BookingsPage() {
                         background: statusColor[b.status],
                       }}
                       onClick={() => {
-                        setEditingBooking(b)
-                        setFormModalOpen(true)
+                        setEditingBookingId(b.booking_id)
+                        setActionModalOpen(true)
                       }}
                     >
                       <span className={styles.blockCustomer}>{b.customer_name}</span>
@@ -648,8 +693,8 @@ export default function BookingsPage() {
                     key={b.booking_id}
                     booking={b}
                     onEdit={() => {
-                      setEditingBooking(b)
-                      setFormModalOpen(true)
+                      setEditingBookingId(b.booking_id)
+                      setActionModalOpen(true)
                     }}
                     onStatusChange={handleStatusChange}
                   />
@@ -662,8 +707,8 @@ export default function BookingsPage() {
               key={b.booking_id}
               booking={b}
               onEdit={() => {
-                setEditingBooking(b)
-                setFormModalOpen(true)
+                setEditingBookingId(b.booking_id)
+                setActionModalOpen(true)
               }}
               onStatusChange={handleStatusChange}
             />
@@ -673,7 +718,7 @@ export default function BookingsPage() {
         <button
           className={styles.fab}
           onClick={() => {
-            setEditingBooking(null)
+            setEditingBookingId(null)
             setFormModalOpen(true)
           }}
         >
@@ -688,15 +733,78 @@ export default function BookingsPage() {
         onDateSelect={handleDateSelect}
       />
 
+      <BookingActionModal
+        isOpen={actionModalOpen}
+        onClose={() => {
+          setActionModalOpen(false)
+          setEditingBookingId(null)
+        }}
+        booking={editingBooking}
+        onOpenDetail={() => {
+          setActionModalOpen(false)
+          setFormModalOpen(true)
+        }}
+        onPay={() => {
+          setActionModalOpen(false)
+          if (editingBooking) handleStatusChange(editingBooking.booking_id, 'paid')
+        }}
+        onInProgress={() => {
+          setActionModalOpen(false)
+          if (editingBooking) handleStatusChange(editingBooking.booking_id, 'in_progress')
+          setEditingBookingId(null)
+        }}
+        onAssignStaffAndStart={(staffId, staffName) => {
+          if (editingBooking) {
+            updateMut.mutate({
+              id: editingBooking.booking_id,
+              req: {
+                date: editingBooking.date,
+                start_time: editingBooking.start_time,
+                end_time: editingBooking.end_time,
+                service_name: editingBooking.service_name,
+                service_id: editingBooking.service_id,
+                staff_name: staffName,
+                staff_id: staffId,
+                status: 'in_progress',
+                note: editingBooking.note,
+                total_amount: editingBooking.total_amount,
+                paid_amount: editingBooking.paid_amount,
+              },
+            })
+          }
+          setActionModalOpen(false)
+          setEditingBookingId(null)
+        }}
+        onCancel={() => {
+          setActionModalOpen(false)
+          if (editingBooking) handleStatusChange(editingBooking.booking_id, 'cancelled')
+          setEditingBookingId(null)
+        }}
+        onNoShow={() => {
+          setActionModalOpen(false)
+          if (editingBooking) handleStatusChange(editingBooking.booking_id, 'noshow')
+          setEditingBookingId(null)
+        }}
+        onRestore={() => {
+          setActionModalOpen(false)
+          if (editingBooking) handleStatusChange(editingBooking.booking_id, 'confirmed')
+          setEditingBookingId(null)
+        }}
+      />
+
       <BookingFormModal
-        isOpen={formModalOpen && !paymentModalOpen}
+        isOpen={formModalOpen}
         onClose={() => {
           setFormModalOpen(false)
-          setEditingBooking(null)
+          // 취소/X/Esc로 닫을 땐 완전히 닫지 않고 첫 모달(예약 액션)로 돌아감. 신규 예약 추가일 땐 그냥 닫음
+          if (editingBooking) {
+            setActionModalOpen(true)
+          } else {
+            setEditingBookingId(null)
+          }
         }}
         booking={editingBooking}
         onSave={handleFormSave}
-        onStatusChange={handleStatusChange}
         onDelete={handleDelete}
       />
 
@@ -705,6 +813,8 @@ export default function BookingsPage() {
           isOpen={paymentModalOpen}
           onClose={() => {
             setPaymentModalOpen(false)
+            // 취소/X/Esc로 닫을 땐 완전히 닫지 않고 첫 모달(예약 액션)로 돌아감
+            setActionModalOpen(true)
           }}
           booking={editingBooking}
           onConfirm={handlePaymentConfirm}

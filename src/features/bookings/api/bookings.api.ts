@@ -1,5 +1,13 @@
 import apiClient from '../../../api/client.ts'
-import type { Booking, BookingStatus, CreateBookingInput, ProcessPaymentInput, UpdateBookingInput } from '../types.ts'
+import type {
+  Booking,
+  BookingStatus,
+  CreateBookingInput,
+  PaymentHistoryItem,
+  PaymentLineItem,
+  ProcessPaymentInput,
+  UpdateBookingInput,
+} from '../types.ts'
 
 interface ApiResponse<T> {
   success: boolean
@@ -22,6 +30,7 @@ interface BookingResponseDto {
   status: BookingStatus
   note: string | null
   total_amount: number
+  discount_amount: number
   paid_amount: number
   unpaid_amount: number
 }
@@ -47,6 +56,7 @@ function toBooking(dto: BookingResponseDto, shopId: string): Booking {
     status: dto.status,
     note: dto.note ?? '',
     total_amount: dto.total_amount,
+    discount_amount: dto.discount_amount,
     paid_amount: dto.paid_amount,
     unpaid_amount: dto.unpaid_amount,
   }
@@ -88,10 +98,41 @@ export async function updateBooking(id: string, req: UpdateBookingInput): Promis
 export async function processPayment(id: string, req: ProcessPaymentInput): Promise<Booking> {
   const { data } = await apiClient.post<ApiResponse<BookingResponseDto>>(`/bookings/${id}/payments`, {
     total_amount: req.total_amount,
+    discount_amount: req.discount_amount,
     payments: req.payments.map((p) => ({ method: p.method.toUpperCase(), amount: p.amount })),
+    updated_payments: req.updated_payments.map((u) => ({
+      payment_id: u.payment_id,
+      method: u.method.toUpperCase(),
+      amount: u.amount,
+    })),
+    deleted_payment_ids: req.deleted_payment_ids,
     note: req.note,
   })
   return toBooking(data.data, '')
+}
+
+// 백엔드 GET/PATCH/DELETE .../payments 응답의 결제 내역 한 줄
+interface PaymentLineItemResponseDto {
+  payment_id: string
+  method: string
+  amount: number
+  paid_at: string
+}
+
+function toPaymentHistoryItem(dto: PaymentLineItemResponseDto): PaymentHistoryItem {
+  return {
+    payment_id: dto.payment_id,
+    method: dto.method.toLowerCase() as PaymentLineItem['method'],
+    amount: dto.amount,
+    paid_at: dto.paid_at,
+  }
+}
+
+export async function getPaymentHistory(bookingId: string): Promise<PaymentHistoryItem[]> {
+  const { data } = await apiClient.get<ApiResponse<PaymentLineItemResponseDto[]>>(
+    `/bookings/${bookingId}/payments`
+  )
+  return data.data.map(toPaymentHistoryItem)
 }
 
 export async function deleteBooking(id: string): Promise<void> {

@@ -4,27 +4,32 @@
   gap: 16px;
 }
 
-.statusRow {
-  display: flex;
-  gap: 8px;
-  flex-wrap: wrap;
-}
-
-.statusChip {
-  padding: 6px 14px;
-  border: 1.5px solid var(--color-border);
-  border-radius: 20px;
-  background: transparent;
-  color: var(--color-text-secondary);
+.lockBanner {
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: var(--color-bg-secondary);
   font-size: 13px;
-  font-weight: 500;
-  cursor: pointer;
-  transition: all 0.15s;
-}
-.statusChipActive {
-  color: #fff !important;
+  color: var(--color-text-secondary);
 }
 
+/* 결제 완료 후 잠금: fieldset disabled로 안의 입력/버튼을 한 번에 비활성화 */
+.lockGroup {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+.lockGroup:disabled {
+  opacity: 0.55;
+}
+.saveBtn:disabled,
+.deleteBtn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
 .row2 {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -79,6 +84,9 @@
 .textarea:focus {
   outline: none;
   border-color: var(--color-primary);
+}
+.textarea:disabled {
+  opacity: 0.55;
 }
 
 /* 고객 검색 콤보박스 */

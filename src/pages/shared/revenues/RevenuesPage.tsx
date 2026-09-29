@@ -150,7 +150,7 @@ export default function RevenuesPage() {
     },
     { field: 'customer_name', headerName: '고객', flex: 1 },
     { field: 'service_name', headerName: '서비스', flex: 1 },
-    { field: 'staff_name', headerName: '담당', flex: 1 },
+    { field: 'staff_name', headerName: '시술자', flex: 1 },
     {
       field: 'payment_method',
       headerName: '결제',

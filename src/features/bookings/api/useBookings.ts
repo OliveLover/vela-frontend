@@ -1,13 +1,28 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query'
 import { qk } from '../../../api/queryKeys.ts'
 import type { ApiError } from '../../../api/client.ts'
 import { toast } from '../../../store/toastStore.ts'
-import type { CreateBookingInput, ProcessPaymentInput, UpdateBookingInput } from '../types.ts'
-import { createBooking, deleteBooking, getBookings, processPayment, updateBooking } from './bookings.api.ts'
+import type { Booking, CreateBookingInput, ProcessPaymentInput, UpdateBookingInput } from '../types.ts'
+import {
+  createBooking,
+  deleteBooking,
+  getBookings,
+  getPaymentHistory,
+  processPayment,
+  updateBooking,
+} from './bookings.api.ts'
 
 function apiMsg(err: unknown, fallback: string): string {
   const e = err as ApiError | undefined
   return e?.message ? `${fallback}: ${e.message}` : fallback
+}
+
+// 목록 캐시를 바로 갱신해 둬야 invalidateQueries의 refetch가 끝나기 전에 같은 예약을
+// 다시 열어도 방금 바뀐 상태(취소/노쇼/결제 등)가 곧바로 보임. 응답엔 shop_id가 안 담겨오니 기존 값 유지
+function mergeBookingIntoCache(qc: QueryClient, shopId: string, updated: Booking) {
+  qc.setQueriesData<Booking[]>({ queryKey: qk.bookings.all(shopId) }, (old) =>
+    old?.map((b) => (b.booking_id === updated.booking_id ? { ...updated, shop_id: b.shop_id } : b))
+  )
 }
 
 export function useBookings(shopId: string, from: string, to: string) {
@@ -38,7 +53,8 @@ export function useUpdateBooking(shopId: string) {
   return useMutation({
     mutationFn: ({ id, req }: { id: string; req: UpdateBookingInput }) =>
       updateBooking(id, req),
-    onSuccess: () => {
+    onSuccess: (updated) => {
+      mergeBookingIntoCache(qc, shopId, updated)
       qc.invalidateQueries({ queryKey: qk.bookings.all(shopId) })
       toast.success('예약이 수정됐어요')
     },
@@ -54,14 +70,24 @@ export function useProcessPayment(shopId: string) {
   return useMutation({
     mutationFn: ({ id, req }: { id: string; req: ProcessPaymentInput }) =>
       processPayment(id, req),
-    onSuccess: () => {
+    onSuccess: (updated, { id }) => {
+      mergeBookingIntoCache(qc, shopId, updated)
       qc.invalidateQueries({ queryKey: qk.bookings.all(shopId) })
+      qc.invalidateQueries({ queryKey: qk.bookings.paymentHistory(id) })
       toast.success('결제가 처리됐어요')
     },
     onError: (err) => {
       console.error('[processPayment]', err)
       toast.error(apiMsg(err, '결제 처리에 실패했어요'))
     },
+  })
+}
+
+export function usePaymentHistory(bookingId: string | undefined) {
+  return useQuery({
+    queryKey: qk.bookings.paymentHistory(bookingId ?? ''),
+    queryFn: () => getPaymentHistory(bookingId!),
+    enabled: !!bookingId,
   })
 }
 

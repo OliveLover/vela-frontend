@@ -9,9 +9,9 @@ import type { CustomerInput } from '../../../features/customers/types.ts'
 import CustomerFormModal from '../customers/CustomerFormModal.tsx'
 import { useServices } from '../../../features/services/api/useServices.ts'
 import { useBookableStaff } from '../../../features/staff/api/useStaff.ts'
-import { statusChipOrder, statusColor, statusLabel } from '../../../features/bookings/constants.ts'
-import type { Booking, BookingFormData, BookingStatus } from '../../../features/bookings/types.ts'
-import { addMinutesToTime, toHHMM } from '../../../features/bookings/timeUtils.ts'
+import type { Booking, BookingFormData } from '../../../features/bookings/types.ts'
+import { OPERATING_END_HOUR, OPERATING_START_HOUR } from '../../../features/bookings/constants.ts'
+import { addMinutesToTime, parseTimeMinutes, toHHMM } from '../../../features/bookings/timeUtils.ts'
 import { getActiveShop, useAuthStore } from '../../../store/authStore.ts'
 import styles from './BookingFormModal.module.css'
 
@@ -30,7 +30,6 @@ interface BookingFormModalProps {
   onClose: () => void
   booking: Booking | null
   onSave: (data: BookingFormData) => void
-  onStatusChange: (id: string, status: BookingStatus) => void
   onDelete: (id: string) => void
 }
 
@@ -54,7 +53,6 @@ export default function BookingFormModal({
   onClose,
   booking,
   onSave,
-  onStatusChange,
   onDelete,
 }: BookingFormModalProps) {
   const { user } = useAuthStore()
@@ -200,16 +198,30 @@ export default function BookingFormModal({
     })
   }
 
-  const handleStatusChange = (status: BookingStatus) => {
-    setForm({ ...form, status })
-    if (booking) onStatusChange(booking.booking_id, status)
-  }
+  const billedAmount = booking ? Math.max(booking.total_amount - booking.discount_amount, 0) : 0
+  const unpaidAmount = booking ? Math.max(billedAmount - booking.paid_amount, 0) : 0
+  // 결제가 끝난 예약은 예약 상세에서 메모만 수정 가능(결제 내역을 바로잡아 미수가 생기면 다시 수정 가능)
+  const isPaidComplete = !!booking && booking.paid_amount > 0 && unpaidAmount === 0
+  // 취소/노쇼는 이전 모달(예약 액션 모달)에서 처리되고, 예약 상세에선 조회만 가능
+  const readOnly = !!booking && (booking.status === 'cancelled' || booking.status === 'noshow')
+  const fieldsLocked = isPaidComplete || readOnly
 
   const handleSubmit = () => {
     const newErrors: Partial<Record<keyof BookingFormData, string>> = {}
     if (!form.customer_name.trim()) newErrors.customer_name = '고객명을 입력해 주세요'
     if (!form.start_time) newErrors.start_time = '시작 시간을 입력해 주세요'
     if (!form.end_time) newErrors.end_time = '종료 시간을 입력해 주세요'
+    // 하루 타임라인이 이 범위만 그려서, 범위 밖 시간으로 예약하면 화면에서 안 보이게 됨
+    if (
+      form.start_time &&
+      form.end_time &&
+      (parseTimeMinutes(form.start_time) < OPERATING_START_HOUR * 60 ||
+        parseTimeMinutes(form.end_time) > OPERATING_END_HOUR * 60)
+    ) {
+      const rangeMsg = '예약 가능 시간(오전 8:00 ~ 오후 11:00) 안에서 선택해 주세요'
+      newErrors.start_time = rangeMsg
+      newErrors.end_time = rangeMsg
+    }
     if (Object.keys(newErrors).length > 0) { setErrors(newErrors); return }
     setErrors({})
     onSave(form)
@@ -234,14 +246,14 @@ export default function BookingFormModal({
             <button
               className={styles.confirmDeleteBtn}
               disabled={confirmDeleteText.trim() !== booking?.customer_name}
-              onClick={() => { onDelete(booking!.booking_id); onClose() }}
+              onClick={() => onDelete(booking!.booking_id)}
             >
               삭제 확인
             </button>
           </>
         ) : booking ? (
           <>
-            <button className={styles.deleteBtn} onClick={() => setConfirmDelete(true)}>삭제</button>
+            <button className={styles.deleteBtn} disabled={isPaidComplete} onClick={() => setConfirmDelete(true)}>삭제</button>
             <div style={{ flex: 1 }} />
             <button className={styles.cancelBtn} onClick={onClose}>취소</button>
             <button className={styles.saveBtn} onClick={handleSubmit}>저장</button>
@@ -268,21 +280,18 @@ export default function BookingFormModal({
         </div>
       ) : (
         <div className={styles.form}>
-          {booking && (
-            <div className={styles.statusRow}>
-              {statusChipOrder.map((s) => (
-                <button
-                  key={s}
-                  className={`${styles.statusChip} ${form.status === s ? styles.statusChipActive : ''}`}
-                  style={form.status === s ? { background: statusColor[s], borderColor: statusColor[s] } : {}}
-                  onClick={() => handleStatusChange(s)}
-                >
-                  {statusLabel[s]}
-                </button>
-              ))}
+          {readOnly && (
+            <div className={styles.lockBanner}>
+              <span>{booking?.status === 'cancelled' ? '취소된' : '노쇼 처리된'} 예약이라 메모만 수정할 수 있어요</span>
+            </div>
+          )}
+          {isPaidComplete && !readOnly && (
+            <div className={styles.lockBanner}>
+              <span>결제가 완료된 예약이라 메모만 수정할 수 있어요</span>
             </div>
           )}
 
+          <fieldset className={styles.lockGroup} disabled={fieldsLocked}>
           <div className={styles.row2}>
             <SearchSelectField
               label="서비스"
@@ -292,7 +301,7 @@ export default function BookingFormModal({
               onSelect={handleServiceChange}
             />
             <SearchSelectField
-              label="담당 직원"
+              label="시술자"
               placeholder="이름으로 검색"
               value={form.staff_id}
               options={activeStaff.map((s) => ({ id: s.shop_user_id, name: s.name }))}
@@ -431,6 +440,7 @@ export default function BookingFormModal({
               }
             />
           </div>
+          </fieldset>
 
           <div className={styles.field}>
             <label className={styles.label}>메모</label>

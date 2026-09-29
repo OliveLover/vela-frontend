@@ -176,7 +176,7 @@
 .dateNav {
   display: flex;
   align-items: center;
-  gap: 2px;
+  gap: 8px;
 }
 
 .navBtn {
@@ -198,19 +198,20 @@
 }
 
 .todayBtn {
-  padding: 4px 8px;
-  border: none;
-  border-radius: 6px;
-  background: transparent;
+  padding: 5px 12px;
+  border: 0.5px solid var(--color-border);
+  border-radius: 8px;
+  background: var(--color-bg);
   color: var(--color-text-secondary);
   font-size: 13px;
   font-weight: 500;
   cursor: pointer;
-  transition: background 0.15s, color 0.15s;
+  transition: background 0.15s, color 0.15s, border-color 0.15s;
 }
 .todayBtn:hover {
   background: var(--color-bg-secondary);
   color: var(--color-text-primary);
+  border-color: var(--color-primary);
 }
 
 
