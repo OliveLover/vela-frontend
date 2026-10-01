@@ -119,9 +119,13 @@
   transition: background 0.1s;
 }
 .customerOption:hover {
-  background: var(--color-bg-secondary);
+  background: color-mix(in srgb, var(--color-text-primary) 6%, transparent);
 }
-.customerOption + .customerOption {
+.customerOptionActive {
+  background: var(--color-primary-light);
+}
+.customerOption + .customerOption,
+.customerAddOption + .customerOption {
   border-top: 0.5px solid var(--color-border);
 }
 
@@ -139,7 +143,7 @@
   transition: background 0.1s;
 }
 .customerAddOption:hover {
-  background: var(--color-bg-secondary);
+  background: color-mix(in srgb, var(--color-text-primary) 6%, transparent);
 }
 
 .customerOptionName {
@@ -171,8 +175,16 @@
   flex-shrink: 0;
 }
 
+/* 고객명 라벨: 등록 고객 배지/돋보기 버튼이 있을 때와 없을 때 줄 높이가 달라져서 아래 입력칸이
+   밀리는 걸 막기 위해 높이를 미리 고정해 둠 */
+.customerNameLabel {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 20px;
+}
+
 .registeredBadge {
-  margin-left: 6px;
   padding: 2px 7px;
   border-radius: 10px;
   background: var(--color-primary-bg, #eff6ff);
@@ -180,6 +192,25 @@
   font-size: 11px;
   font-weight: 500;
   vertical-align: middle;
+}
+
+/* 등록 고객 상세(고객 상세 모달 열기) 버튼 */
+.customerDetailBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2px;
+  border: none;
+  background: transparent;
+  color: var(--color-text-secondary);
+  cursor: pointer;
+  vertical-align: middle;
+  border-radius: 4px;
+  transition: color 0.15s, background 0.15s;
+}
+.customerDetailBtn:hover {
+  color: var(--color-primary);
+  background: var(--color-bg-secondary);
 }
 
 /* 삭제 확인 */

@@ -33,8 +33,10 @@ export default function SearchSelectField({
   const [search, setSearch] = useState('')
   const [open, setOpen] = useState(false)
   const [pos, setPos] = useState<{ top: number; left: number; width: number } | null>(null)
+  const [highlightedIndex, setHighlightedIndex] = useState(-1)
   const wrapRef = useRef<HTMLDivElement>(null)
   const dropRef = useRef<HTMLDivElement>(null)
+  const optionRefs = useRef<(HTMLButtonElement | null)[]>([])
   const displayValue = open && searchable ? search : (selected?.name ?? '')
 
   useEffect(() => {
@@ -73,6 +75,30 @@ export default function SearchSelectField({
     return options.filter((o) => o.name.toLowerCase().includes(q))
   }, [options, search, searchable])
 
+  const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (!open || filtered.length === 0) return
+    if (e.key === 'ArrowDown') {
+      e.preventDefault()
+      const next = (highlightedIndex + 1) % filtered.length
+      setHighlightedIndex(next)
+      optionRefs.current[next]?.scrollIntoView({ block: 'nearest' })
+    } else if (e.key === 'ArrowUp') {
+      e.preventDefault()
+      const next = (highlightedIndex - 1 + filtered.length) % filtered.length
+      setHighlightedIndex(next)
+      optionRefs.current[next]?.scrollIntoView({ block: 'nearest' })
+    } else if (e.key === 'Enter') {
+      const picked = filtered[highlightedIndex]
+      if (!picked) return
+      e.preventDefault()
+      onSelect(picked.id)
+      setSearch(picked.name)
+      setOpen(false)
+    } else if (e.key === 'Escape') {
+      setOpen(false)
+    }
+  }
+
   return (
     <div className={styles.field}>
       <label className={styles.label}>{label}</label>
@@ -88,14 +114,17 @@ export default function SearchSelectField({
               ? (e) => {
                   setSearch(e.target.value)
                   if (value) onSelect('')
+                  setHighlightedIndex(0)
                 }
               : undefined
           }
           onFocus={() => {
             if (searchable) setSearch(selected?.name ?? '')
             setOpen(true)
+            setHighlightedIndex(0)
           }}
-          onMouseDown={!searchable ? () => setOpen((v) => !v) : undefined}
+          onMouseDown={!searchable ? () => { setOpen((v) => !v); setHighlightedIndex(0) } : undefined}
+          onKeyDown={handleKeyDown}
           autoComplete="off"
         />
         {!searchable && <MdKeyboardArrowDown size={18} className={styles.chevron} />}
@@ -105,11 +134,13 @@ export default function SearchSelectField({
             className={styles.dropdown}
             style={{ top: pos.top, left: pos.left, width: pos.width }}
           >
-            {filtered.map((o) => (
+            {filtered.map((o, idx) => (
               <button
                 key={o.id}
+                ref={(el) => { optionRefs.current[idx] = el }}
                 type="button"
-                className={styles.option}
+                className={`${styles.option} ${idx === highlightedIndex ? styles.optionActive : ''}`}
+                onMouseEnter={() => setHighlightedIndex(idx)}
                 onMouseDown={(e) => {
                   e.preventDefault()
                   onSelect(o.id)

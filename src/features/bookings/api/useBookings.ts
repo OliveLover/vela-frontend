@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query'
 import { qk } from '../../../api/queryKeys.ts'
 import type { ApiError } from '../../../api/client.ts'
+import { useAuthStore } from '../../../store/authStore.ts'
 import { toast } from '../../../store/toastStore.ts'
 import type { Booking, CreateBookingInput, ProcessPaymentInput, UpdateBookingInput } from '../types.ts'
 import {
@@ -15,6 +16,13 @@ import {
 function apiMsg(err: unknown, fallback: string): string {
   const e = err as ApiError | undefined
   return e?.message ? `${fallback}: ${e.message}` : fallback
+}
+
+// 예약 상태 변경/결제/삭제는 백엔드에서 customers의 방문/취소/노쇼 집계도 같이 바꾸는데,
+// 프론트는 두 캐시가 분리돼 있어서 따로 무효화해 줘야 고객 관리 쪽에도 최신 값이 반영됨
+function invalidateCustomers(qc: QueryClient) {
+  const userId = useAuthStore.getState().user?.userId
+  if (userId) qc.invalidateQueries({ queryKey: qk.customers.all(userId) })
 }
 
 // 목록 캐시를 바로 갱신해 둬야 invalidateQueries의 refetch가 끝나기 전에 같은 예약을
@@ -56,6 +64,7 @@ export function useUpdateBooking(shopId: string) {
     onSuccess: (updated) => {
       mergeBookingIntoCache(qc, shopId, updated)
       qc.invalidateQueries({ queryKey: qk.bookings.all(shopId) })
+      invalidateCustomers(qc)
       toast.success('예약이 수정됐어요')
     },
     onError: (err) => {
@@ -74,6 +83,7 @@ export function useProcessPayment(shopId: string) {
       mergeBookingIntoCache(qc, shopId, updated)
       qc.invalidateQueries({ queryKey: qk.bookings.all(shopId) })
       qc.invalidateQueries({ queryKey: qk.bookings.paymentHistory(id) })
+      invalidateCustomers(qc)
       toast.success('결제가 처리됐어요')
     },
     onError: (err) => {
@@ -97,6 +107,7 @@ export function useDeleteBooking(shopId: string) {
     mutationFn: (id: string) => deleteBooking(id),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: qk.bookings.all(shopId) })
+      invalidateCustomers(qc)
       toast.success('예약이 삭제됐어요')
     },
     onError: (err) => {

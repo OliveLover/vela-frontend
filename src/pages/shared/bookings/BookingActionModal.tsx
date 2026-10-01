@@ -70,9 +70,10 @@ export default function BookingActionModal({
   const readOnly = booking.status === 'cancelled' || booking.status === 'noshow'
   const billedAmount = Math.max(booking.total_amount - booking.discount_amount, 0)
   const isPaidComplete = booking.paid_amount > 0 && billedAmount - booking.paid_amount <= 0
-  // 결제가 끝난 예약은 상태를 실수로 되돌리지 못하게 취소/노쇼는 막고, 결제 정보 확인은 계속 허용
+  // 결제가 끝났거나(완납) 결제 확인을 한 번이라도 거친(미수금, 0원 확인 포함) 예약은 실수로
+  // 상태를 되돌리지 못하게 취소/노쇼를 막음 — 되돌리려면 결제 정보에서 결제 삭제부터 해야 함.
   // 시술이 이미 시작된 예약도 취소/노쇼가 말이 안 되니 같이 막음
-  const statusActionsDisabled = isPaidComplete || booking.status === 'in_progress'
+  const statusActionsDisabled = isPaidComplete || booking.status === 'in_progress' || booking.status === 'unpaid'
   const canStartService = booking.status === 'confirmed'
 
   const handleStartServiceClick = () => {
@@ -140,7 +141,7 @@ export default function BookingActionModal({
               {booking.status === 'cancelled' ? '취소된' : '노쇼 처리된'} 예약이라 예약상세는 메모만 수정할 수 있어요.
             </p>
           )}
-          {isPaidComplete && !readOnly && (
+          {(isPaidComplete || booking.status === 'unpaid') && !readOnly && (
             <p className={styles.lockNote}>
               예약 상태로 되돌리려면
               <br />
@@ -164,7 +165,7 @@ export default function BookingActionModal({
                   className={`${styles.actionBtn} ${styles.actionBtnPrimary}`}
                   onClick={() => resetAndRun(onPay)}
                 >
-                  {booking.paid_amount > 0 ? '결제 정보' : '결제'}
+                  {booking.paid_amount > 0 || booking.status === 'unpaid' ? '결제 정보' : '결제'}
                 </button>
                 {canStartService && (
                   <button

@@ -1,10 +1,16 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
+import { MdSearch } from 'react-icons/md'
 import Modal from '../../../components/ui/modal/Modal.tsx'
 import StatusBadge from '../../../components/ui/badge/StatusBadge.tsx'
 import SearchSelectField from '../../../components/ui/searchSelect/SearchSelectField.tsx'
 import DeleteConfirmInput from '../../../components/ui/deleteConfirmInput/DeleteConfirmInput.tsx'
-import { useCreateCustomer, useCustomers } from '../../../features/customers/api/useCustomers.ts'
+import {
+  useBlacklistCustomer,
+  useCreateCustomer,
+  useCustomers,
+  useUpdateCustomer,
+} from '../../../features/customers/api/useCustomers.ts'
 import type { CustomerInput } from '../../../features/customers/types.ts'
 import CustomerFormModal from '../customers/CustomerFormModal.tsx'
 import { useServices } from '../../../features/services/api/useServices.ts'
@@ -63,6 +69,8 @@ export default function BookingFormModal({
   const { data: serviceList = [] } = useServices(userId)
   const { data: customerList = [] } = useCustomers(userId)
   const createCustomerMut = useCreateCustomer(userId)
+  const updateCustomerMut = useUpdateCustomer(userId)
+  const blacklistCustomerMut = useBlacklistCustomer(userId)
 
   const activeStaff = useMemo(
     () => staffList.filter((s) => s.is_active),
@@ -79,10 +87,13 @@ export default function BookingFormModal({
   const [customerSearch, setCustomerSearch] = useState('')
   const [showCustomerDropdown, setShowCustomerDropdown] = useState(false)
   const [customerModalOpen, setCustomerModalOpen] = useState(false)
+  const [customerDetailOpen, setCustomerDetailOpen] = useState(false)
+  const [highlightedIndex, setHighlightedIndex] = useState(-1)
   const [errors, setErrors] = useState<Partial<Record<keyof BookingFormData, string>>>({})
   const [dropdownPos, setDropdownPos] = useState<{ top: number; left: number; width: number } | null>(null)
   const customerWrapRef = useRef<HTMLDivElement>(null)
   const dropdownRef = useRef<HTMLDivElement>(null)
+  const customerOptionRefs = useRef<(HTMLButtonElement | null)[]>([])
 
   const handleCreateCustomer = async (data: CustomerInput) => {
     try {
@@ -107,6 +118,42 @@ export default function BookingFormModal({
       )
       .slice(0, 8)
   }, [customerList, customerSearch])
+
+  // 동명이인이면 검색 결과에 기존 고객이 떠서 '새 고객으로 추가'가 안 보이던 문제 때문에,
+  // 검색어가 있으면 매칭된 고객 목록 맨 위에 추가 옵션을 항상 붙여서 같이 선택할 수 있게 함
+  const showAddCustomerOption = customerSearch.trim().length > 0
+  const customerIndexOffset = showAddCustomerOption ? 1 : 0
+  const customerOptionCount = filteredCustomers.length + customerIndexOffset
+
+  const handleCustomerKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (!showCustomerDropdown || customerOptionCount === 0) return
+    if (e.key === 'ArrowDown') {
+      e.preventDefault()
+      const next = (highlightedIndex + 1) % customerOptionCount
+      setHighlightedIndex(next)
+      customerOptionRefs.current[next]?.scrollIntoView({ block: 'nearest' })
+    } else if (e.key === 'ArrowUp') {
+      e.preventDefault()
+      const next = (highlightedIndex - 1 + customerOptionCount) % customerOptionCount
+      setHighlightedIndex(next)
+      customerOptionRefs.current[next]?.scrollIntoView({ block: 'nearest' })
+    } else if (e.key === 'Enter') {
+      if (highlightedIndex < 0) return
+      e.preventDefault()
+      if (showAddCustomerOption && highlightedIndex === 0) {
+        setCustomerModalOpen(true)
+        setShowCustomerDropdown(false)
+      } else {
+        const picked = filteredCustomers[highlightedIndex - customerIndexOffset]
+        if (!picked) return
+        setForm({ ...form, customer_name: picked.name, customer_id: picked.customer_id })
+        setCustomerSearch(picked.name)
+        setShowCustomerDropdown(false)
+      }
+    } else if (e.key === 'Escape') {
+      setShowCustomerDropdown(false)
+    }
+  }
 
   useEffect(() => {
     if (booking) {
@@ -198,6 +245,10 @@ export default function BookingFormModal({
     })
   }
 
+  const selectedCustomer = form.customer_id
+    ? customerList.find((c) => c.customer_id === form.customer_id)
+    : undefined
+
   const billedAmount = booking ? Math.max(booking.total_amount - booking.discount_amount, 0) : 0
   const unpaidAmount = booking ? Math.max(billedAmount - booking.paid_amount, 0) : 0
   // 결제가 끝난 예약은 예약 상세에서 메모만 수정 가능(결제 내역을 바로잡아 미수가 생기면 다시 수정 가능)
@@ -225,6 +276,23 @@ export default function BookingFormModal({
     if (Object.keys(newErrors).length > 0) { setErrors(newErrors); return }
     setErrors({})
     onSave(form)
+  }
+
+  const handleUpdateCustomerDetail = (data: CustomerInput) => {
+    if (!selectedCustomer) return
+    updateCustomerMut.mutate({ id: selectedCustomer.customer_id, patch: data })
+    if (
+      canManage &&
+      (data.is_blacklisted !== selectedCustomer.is_blacklisted ||
+        data.blacklist_reason !== selectedCustomer.blacklist_reason)
+    ) {
+      blacklistCustomerMut.mutate({
+        id: selectedCustomer.customer_id,
+        isBlacklisted: data.is_blacklisted,
+        reason: data.blacklist_reason,
+      })
+    }
+    setCustomerDetailOpen(false)
   }
 
   return (
@@ -310,6 +378,20 @@ export default function BookingFormModal({
           </div>
 
           <div className={styles.field}>
+            <label className={styles.label}>금액</label>
+            <input
+              className={styles.input}
+              type="number"
+              min={0}
+              placeholder="0"
+              value={form.total_amount || ''}
+              onChange={(e) =>
+                setForm({ ...form, total_amount: Math.max(0, Number(e.target.value)) })
+              }
+            />
+          </div>
+
+          <div className={styles.field}>
             <label className={styles.label}>날짜</label>
             <input
               className={styles.input}
@@ -343,10 +425,20 @@ export default function BookingFormModal({
           </div>
 
           <div className={styles.field}>
-            <label className={styles.label}>
+            <label className={`${styles.label} ${styles.customerNameLabel}`}>
               고객명
               {form.customer_id && (
-                <span className={styles.registeredBadge}>등록 고객</span>
+                <>
+                  <span className={styles.registeredBadge}>등록 고객</span>
+                  <button
+                    type="button"
+                    className={styles.customerDetailBtn}
+                    onClick={() => setCustomerDetailOpen(true)}
+                    aria-label="고객 상세 보기"
+                  >
+                    <MdSearch size={14} />
+                  </button>
+                </>
               )}
             </label>
             <div className={styles.customerWrap} ref={customerWrapRef}>
@@ -361,84 +453,73 @@ export default function BookingFormModal({
                   setForm({ ...form, customer_name: val, customer_id: undefined })
                   setErrors((p) => ({ ...p, customer_name: undefined }))
                   setShowCustomerDropdown(true)
+                  setHighlightedIndex(0)
                 }}
                 onFocus={() => {
                   if (filteredCustomers.length > 0 || customerSearch.trim()) setShowCustomerDropdown(true)
+                  setHighlightedIndex(0)
                 }}
+                onKeyDown={handleCustomerKeyDown}
                 autoComplete="off"
               />
-              {showCustomerDropdown && filteredCustomers.length > 0 && dropdownPos && createPortal(
+              {showCustomerDropdown && customerOptionCount > 0 && dropdownPos && createPortal(
                 <div
                   ref={dropdownRef}
                   className={styles.customerDropdown}
                   style={{ top: dropdownPos.top, left: dropdownPos.left, width: dropdownPos.width }}
                 >
-                  {filteredCustomers.map((c) => (
+                  {showAddCustomerOption && (
                     <button
-                      key={c.customer_id}
+                      ref={(el) => { customerOptionRefs.current[0] = el }}
                       type="button"
-                      className={styles.customerOption}
+                      className={`${styles.customerAddOption} ${0 === highlightedIndex ? styles.customerOptionActive : ''}`}
+                      onMouseEnter={() => setHighlightedIndex(0)}
                       onMouseDown={(e) => {
                         e.preventDefault()
-                        setForm({ ...form, customer_name: c.name, customer_id: c.customer_id })
-                        setCustomerSearch(c.name)
+                        setCustomerModalOpen(true)
                         setShowCustomerDropdown(false)
                       }}
                     >
-                      <span className={styles.customerOptionName}>{c.name}</span>
-                      <span className={styles.genderBadgeSlot}>
-                        {c.gender && GENDER_SHORT[c.gender] && (
-                          <StatusBadge
-                            label={GENDER_SHORT[c.gender].label}
-                            variant={GENDER_SHORT[c.gender].variant}
-                          />
-                        )}
-                      </span>
-                      <span className={styles.customerOptionBirth}>
-                        {c.birth_date ? toShortDate(c.birth_date) : ''}
-                      </span>
-                      <span className={styles.customerOptionPhone}>{c.phone}</span>
+                      '{customerSearch.trim()}' 새 고객으로 추가
                     </button>
-                  ))}
-                </div>,
-                document.body
-              )}
-              {showCustomerDropdown && customerSearch.trim() && filteredCustomers.length === 0 && dropdownPos && createPortal(
-                <div
-                  ref={dropdownRef}
-                  className={styles.customerDropdown}
-                  style={{ top: dropdownPos.top, left: dropdownPos.left, width: dropdownPos.width }}
-                >
-                  <button
-                    type="button"
-                    className={styles.customerAddOption}
-                    onMouseDown={(e) => {
-                      e.preventDefault()
-                      setCustomerModalOpen(true)
-                      setShowCustomerDropdown(false)
-                    }}
-                  >
-                    '{customerSearch.trim()}' 새 고객으로 추가
-                  </button>
+                  )}
+                  {filteredCustomers.map((c, idx) => {
+                    const optionIndex = idx + customerIndexOffset
+                    return (
+                      <button
+                        key={c.customer_id}
+                        ref={(el) => { customerOptionRefs.current[optionIndex] = el }}
+                        type="button"
+                        className={`${styles.customerOption} ${optionIndex === highlightedIndex ? styles.customerOptionActive : ''}`}
+                        onMouseEnter={() => setHighlightedIndex(optionIndex)}
+                        onMouseDown={(e) => {
+                          e.preventDefault()
+                          setForm({ ...form, customer_name: c.name, customer_id: c.customer_id })
+                          setCustomerSearch(c.name)
+                          setShowCustomerDropdown(false)
+                        }}
+                      >
+                        <span className={styles.customerOptionName}>{c.name}</span>
+                        <span className={styles.genderBadgeSlot}>
+                          {c.gender && GENDER_SHORT[c.gender] && (
+                            <StatusBadge
+                              label={GENDER_SHORT[c.gender].label}
+                              variant={GENDER_SHORT[c.gender].variant}
+                            />
+                          )}
+                        </span>
+                        <span className={styles.customerOptionBirth}>
+                          {c.birth_date ? toShortDate(c.birth_date) : ''}
+                        </span>
+                        <span className={styles.customerOptionPhone}>{c.phone}</span>
+                      </button>
+                    )
+                  })}
                 </div>,
                 document.body
               )}
             </div>
             {errors.customer_name && <span className={styles.fieldError}>{errors.customer_name}</span>}
-          </div>
-
-          <div className={styles.field}>
-            <label className={styles.label}>금액</label>
-            <input
-              className={styles.input}
-              type="number"
-              min={0}
-              placeholder="0"
-              value={form.total_amount || ''}
-              onChange={(e) =>
-                setForm({ ...form, total_amount: Math.max(0, Number(e.target.value)) })
-              }
-            />
           </div>
           </fieldset>
 
@@ -462,6 +543,13 @@ export default function BookingFormModal({
       canManage={canManage}
       onSave={handleCreateCustomer}
       initialName={customerSearch.trim()}
+    />
+    <CustomerFormModal
+      isOpen={customerDetailOpen}
+      onClose={() => setCustomerDetailOpen(false)}
+      customer={selectedCustomer ?? null}
+      canManage={canManage}
+      onSave={handleUpdateCustomerDetail}
     />
     </>
   )

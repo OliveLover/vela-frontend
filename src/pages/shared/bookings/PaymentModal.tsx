@@ -84,11 +84,13 @@ export default function PaymentModal({
   const [confirmDeletePayment, setConfirmDeletePayment] = useState(false)
   const [deleteConfirmText, setDeleteConfirmText] = useState('')
 
-  // 결제가 끝난 예약은 실수로 바뀌지 않게 잠그고, '수정 잠금 해제'를 눌러야 고칠 수 있음
-  const isComplete =
-    (booking.paid_amount ?? 0) > 0 &&
-    (booking.paid_amount ?? 0) >= Math.max(originalCost - (booking.discount_amount ?? 0), 0)
+  // 결제 확인을 한 번이라도 거친 예약(완납이든 미수금이든)은 실수로 바뀌지 않게 잠그고,
+  // '수정 잠금 해제'를 눌러야 고칠 수 있음 — 완납만 잠그면 미수금 예약은 바로 열려서 UI가 일관되지 않았음
+  const isComplete = booking.status === 'paid' || booking.status === 'unpaid'
   const locked = isComplete && !unlocked
+  // 저장된 결제 줄이 있으면 당연히 되돌릴 수 있고, 줄이 하나도 없어도 0원으로 '결제 확인'만
+  // 눌러서 미수금 상태가 된 예약은(booking_payments엔 아무것도 없음) 이걸로만 예약 상태로 되돌릴 수 있음
+  const canResetPayment = savedHistory.length > 0 || (booking.status === 'unpaid' && booking.paid_amount === 0)
 
   const discountNum = Number(discount) || 0
   const serviceCostNum = Math.max(originalCost - discountNum, 0)
@@ -97,20 +99,29 @@ export default function PaymentModal({
   const totalLineCount = history.length + lines.length
   const linesTotal = lines.reduce((sum, l) => sum + (Number(l.amount) || 0), 0)
 
-  // 이 예약분으로 아직 내야 할 금액. 이번 결제가 모자라면 남은 만큼 신규 미수금으로,
-  // 넘치면 그 초과분(overpay)만큼 고객의 기존 미수금을 깎아줌
-  const oweForBooking = Math.max(serviceCostNum - existingPaid, 0)
-  const remainingThisBooking = Math.max(oweForBooking - linesTotal, 0)
-  const overpay = Math.max(linesTotal - oweForBooking, 0)
-  const unpaidReduction = Math.min(overpay, existingUnpaid)
-  const unpaidAfter = Math.max(existingUnpaid - unpaidReduction, 0) + remainingThisBooking
+  // 이 예약분에 지금까지 들어간 돈 전부(기존 내역 수정분 + 새로 추가한 줄).
+  const totalPaidForBooking = existingPaid + linesTotal
+  // existingUnpaid(고객 전체 미수금)엔 이 예약이 '이미 결제 확인된 상태'일 때만 그 몫이 반영돼 있음
+  // (결제 확인 전 예약은 미수금 집계에서 아예 빠짐). 그 몫을 '지금 화면에서 수정 중인 상태' 몫으로
+  // 바꿔치기해서 전체 미수금을 다시 구함 — 0 밑으로 깎지 않은 원값(음수 가능)끼리 비교해야, 이미
+  // 초과결제된 예약을 편집할 때도 정확함. 아직 결제 확인 전이면 원래 반영된 몫이 0이라, 지금 결제
+  // 확인을 누르면 현재 몫이 통째로 새로 더해지는 셈
+  const wasAlreadyConfirmed = isComplete
+  const originalRawContribution = wasAlreadyConfirmed
+    ? (booking.total_amount ?? 0) - (booking.discount_amount ?? 0) - (booking.paid_amount ?? 0)
+    : 0
+  const currentRawContribution = serviceCostNum - totalPaidForBooking
+  const unpaidAfter = Math.max(existingUnpaid + (currentRawContribution - originalRawContribution), 0)
+  // 지금 보이는 전체 미수금(existingUnpaid)에서 이번 결제 확정 시 바뀔 양 — +면 늘어남, -면 줄어듦
+  const unpaidDelta = unpaidAfter - existingUnpaid
+  const unpaidReduction = Math.max(-unpaidDelta, 0)
 
   const addLine = (method: PaymentMethod) => {
     if (totalLineCount >= MAX_LINES) {
       toast.warning(`결제 수단은 최대 ${MAX_LINES}개까지만 나눠 추가할 수 있어요`)
       return
     }
-    const remainingBeforeThisLine = Math.max(oweForBooking - linesTotal, 0)
+    const remainingBeforeThisLine = Math.max(serviceCostNum - existingPaid - linesTotal, 0)
     setLines((prev) => [
       ...prev,
       { id: crypto.randomUUID(), method, amount: remainingBeforeThisLine > 0 ? String(remainingBeforeThisLine) : '' },
@@ -142,6 +153,7 @@ export default function PaymentModal({
       updated_payments,
       deleted_payment_ids: deletedIds,
       note: memo,
+      reset_confirmation: false,
     })
   }
 
@@ -154,6 +166,7 @@ export default function PaymentModal({
       updated_payments: [],
       deleted_payment_ids: savedHistory.map((h) => h.payment_id),
       note: '',
+      reset_confirmation: true,
     })
   }
 
@@ -182,7 +195,7 @@ export default function PaymentModal({
           </>
         ) : (
           <>
-            {savedHistory.length > 0 && (
+            {canResetPayment && (
               <button className={styles.deleteBtn} onClick={() => setConfirmDeletePayment(true)}>
                 삭제
               </button>
@@ -210,7 +223,10 @@ export default function PaymentModal({
         <div className={styles.confirmBox}>
           <p className={styles.confirmText}>
             <strong>{booking.customer_name}</strong>님의 결제 내역을 삭제하시겠습니까?
-            <br />저장된 결제 {savedHistory.length}건과 할인, 결제 메모가 모두 지워지고 예약 상태로 돌아갑니다.
+            <br />
+            {savedHistory.length > 0
+              ? `저장된 결제 ${savedHistory.length}건과 할인, 결제 메모가 모두 지워지고 예약 상태로 돌아갑니다.`
+              : '결제 확인 처리와 할인, 결제 메모가 모두 지워지고 예약 상태로 돌아갑니다.'}
             <br />삭제된 결제 내역은 복구할 수 없습니다.
           </p>
           <DeleteConfirmInput expected="삭제" value={deleteConfirmText} onChange={setDeleteConfirmText} />
@@ -220,7 +236,7 @@ export default function PaymentModal({
       {isComplete && (
         <div className={styles.lockBanner}>
           <span>
-            {locked ? '결제가 완료된 예약이라 수정이 잠겨 있어요' : '수정 잠금이 해제됐어요'}
+            {locked ? '결제 확인을 마친 예약이라 수정이 잠겨 있어요' : '수정 잠금이 해제됐어요'}
           </span>
         </div>
       )}
@@ -243,14 +259,9 @@ export default function PaymentModal({
               <span className={styles.infoLabel}>미수금</span>
               <span className={styles.infoValue}>
                 {existingUnpaid.toLocaleString()}원
-                {remainingThisBooking > 0 && (
-                  <span className={styles.unpaidDeltaDanger}>
-                    {' '}+{remainingThisBooking.toLocaleString()}원 (총 {unpaidAfter.toLocaleString()}원)
-                  </span>
-                )}
-                {unpaidReduction > 0 && (
-                  <span className={styles.unpaidDeltaGood}>
-                    {' '}-{unpaidReduction.toLocaleString()}원 (총 {unpaidAfter.toLocaleString()}원)
+                {!locked && unpaidDelta !== 0 && (
+                  <span className={unpaidDelta > 0 ? styles.unpaidDeltaDanger : styles.unpaidDeltaGood}>
+                    {' '}{unpaidDelta > 0 ? '+' : '-'}{Math.abs(unpaidDelta).toLocaleString()}원 (총 {unpaidAfter.toLocaleString()}원)
                   </span>
                 )}
               </span>
@@ -366,10 +377,10 @@ export default function PaymentModal({
                 {serviceCostNum.toLocaleString()}원
               </span>
             </div>
-            {overpay > 0 && (
+            {!locked && unpaidReduction > 0 && (
               <div className={styles.summaryRow}>
                 <span className={styles.summaryLabel}>미수금 차감</span>
-                <span className={styles.summaryValue}>{overpay.toLocaleString()}원</span>
+                <span className={styles.summaryValue}>{unpaidReduction.toLocaleString()}원</span>
               </div>
             )}
             {totalLineCount > 0 && (

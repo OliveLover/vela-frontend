@@ -75,7 +75,10 @@
   transition: background 0.1s;
 }
 .option:hover {
-  background: var(--color-bg-secondary);
+  background: color-mix(in srgb, var(--color-text-primary) 6%, transparent);
+}
+.optionActive {
+  background: var(--color-primary-light);
 }
 .option + .option {
   border-top: 0.5px solid var(--color-border);

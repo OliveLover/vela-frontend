@@ -256,7 +256,7 @@ export default function CustomerFormModal({
               onClick={() => setActiveTab('payment')}
             >
               결제 이력
-              {unpaidTotal > 0 && (
+              {(customer?.unpaid_amount ?? 0) > 0 && (
                 <span className={styles.tabUnpaidBadge}>미수금</span>
               )}
             </button>
@@ -364,9 +364,9 @@ export default function CustomerFormModal({
                 <div className={styles.statDivider} />
                 <div className={styles.statItem}>
                   <span
-                    className={`${styles.statValue} ${unpaidTotal > 0 ? styles.statUnpaid : ''}`}
+                    className={`${styles.statValue} ${customer.unpaid_amount > 0 ? styles.statUnpaid : ''}`}
                   >
-                    {unpaidTotal > 0 ? formatPrice(unpaidTotal) : '없음'}
+                    {customer.unpaid_amount > 0 ? formatPrice(customer.unpaid_amount) : '없음'}
                   </span>
                   <span className={styles.statLabel}>미수금</span>
                 </div>

@@ -107,6 +107,7 @@ export async function processPayment(id: string, req: ProcessPaymentInput): Prom
     })),
     deleted_payment_ids: req.deleted_payment_ids,
     note: req.note,
+    reset_confirmation: req.reset_confirmation,
   })
   return toBooking(data.data, '')
 }
