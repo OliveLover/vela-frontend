@@ -1,6 +1,6 @@
 export function formatPrice(price: number) {
   if (price === 0) return '무료'
-  return `₩${price.toLocaleString()}`
+  return `${price.toLocaleString()}원`
 }
 
 export function formatDuration(minutes: number) {

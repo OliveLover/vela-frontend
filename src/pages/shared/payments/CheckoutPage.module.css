@@ -1,0 +1,625 @@
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.searchCard {
+  width: 100%;
+  max-width: 480px;
+}
+
+.customerWrap {
+  position: relative;
+}
+.customerDropdown {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  right: 0;
+  background: var(--color-bg);
+  border: 0.5px solid var(--color-border);
+  border-radius: 8px;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12);
+  z-index: 20;
+  max-height: 260px;
+  overflow-y: auto;
+}
+.customerOption {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  padding: 10px 14px;
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  text-align: left;
+  gap: 10px;
+  transition: background 0.1s;
+}
+.customerOption:hover {
+  background: color-mix(in srgb, var(--color-text-primary) 6%, transparent);
+}
+.customerOptionActive {
+  background: var(--color-primary-light);
+}
+.customerOption + .customerOption {
+  border-top: 0.5px solid var(--color-border);
+}
+.customerOptionName {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--color-text-primary);
+}
+.customerOptionPhone {
+  font-size: 12px;
+  color: var(--color-text-secondary);
+  flex-shrink: 0;
+}
+
+.body {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  width: 100%;
+  align-items: stretch;
+}
+@media (max-width: 680px) {
+  .body {
+    grid-template-columns: 1fr;
+  }
+}
+
+.formColumn {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+
+.cartColumn {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+
+.summaryCard {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 14px 16px;
+  border-radius: 12px;
+  background: var(--color-bg-secondary);
+}
+.summaryTop {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+.summaryName {
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--color-text-primary);
+}
+.summaryPhone {
+  font-size: 13px;
+  color: var(--color-text-secondary);
+}
+.summaryRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.summaryLabel {
+  font-size: 13px;
+  color: var(--color-text-secondary);
+}
+.summaryMeta {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--color-text-primary);
+}
+
+.actionGrid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+}
+.actionBtn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 12px 8px;
+  border: 0.5px solid var(--color-border);
+  border-radius: 12px;
+  background: var(--color-bg);
+  color: var(--color-text-secondary);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+.actionBtn:hover {
+  border-color: var(--color-primary);
+  color: var(--color-primary);
+}
+.actionBtnActive {
+  border-color: var(--color-primary);
+  background: var(--color-primary-light);
+  color: var(--color-primary);
+}
+
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px;
+  border: 0.5px solid var(--color-border);
+  border-radius: 12px;
+  /* 결제 방법 카드가 항상 렌더링되므로, 두 컬럼의 마지막 카드가 그리드 행 높이만큼 늘어나
+     왼쪽/오른쪽 카드 아래쪽 테두리가 픽셀 단위로 맞춰짐 */
+  flex: 1;
+}
+
+.cartCard {
+  /* 모바일 1열 레이아웃 등 그리드 stretch가 적용되지 않는 상황에서도 최소한의 크기는 유지 */
+  min-height: 330px;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.label {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--color-text-secondary);
+}
+
+.helper {
+  font-size: 12px;
+  color: var(--color-text-secondary);
+}
+
+.mismatchWarning {
+  display: block;
+  /* 문구가 길어서 2줄로 줄바꿈될 수 있어서, 안 보일 때도 2줄 높이만큼 미리 확보해둬야
+     문구가 나타났다 사라졌다 할 때 카드 높이가 미세하게 흔들리지 않음 */
+  min-height: 32px;
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 500;
+  color: var(--color-danger);
+}
+
+.lineTotalRow {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.lineTotalMatch {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--color-success);
+}
+.lineTotalMismatch {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--color-danger);
+}
+
+.input {
+  padding: 10px 12px;
+  border: 0.5px solid var(--color-border);
+  border-radius: 8px;
+  font-size: 16px;
+  background: var(--color-bg);
+  color: var(--color-text-primary);
+  width: 100%;
+}
+.input:focus {
+  outline: none;
+  border-color: var(--color-primary);
+}
+.inputUnitWrap {
+  position: relative;
+}
+.inputUnitWrap .input {
+  padding-right: 36px;
+}
+.inputUnit {
+  position: absolute;
+  right: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 14px;
+  color: var(--color-text-secondary);
+  pointer-events: none;
+}
+
+.planInfo {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 10px 14px;
+  border-radius: 8px;
+  background: var(--color-bg-secondary);
+}
+.planInfoLabel {
+  font-size: 13px;
+  color: var(--color-text-secondary);
+}
+.planInfoValue {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--color-text-primary);
+}
+
+.methodGrid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+.methodBtn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 10px;
+  border: 0.5px solid var(--color-border);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--color-text-secondary);
+  font-size: 13px;
+  cursor: pointer;
+  transition: all 0.15s;
+  text-align: center;
+}
+.methodBtn:hover {
+  border-color: var(--color-primary);
+  color: var(--color-primary);
+}
+.methodBtnActive {
+  border-color: var(--color-primary);
+  background: var(--color-primary-light);
+  color: var(--color-primary);
+  font-weight: 600;
+}
+.methodBtnDisabled {
+  opacity: 0.4;
+}
+.methodBtnDisabled:hover {
+  border-color: var(--color-border);
+  color: var(--color-text-secondary);
+}
+
+.bookingList {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 220px;
+  overflow-y: auto;
+}
+.bookingRow {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px 12px;
+  border: 0.5px solid var(--color-border);
+  border-radius: 8px;
+  background: var(--color-bg);
+  cursor: pointer;
+  text-align: left;
+  transition: all 0.15s;
+}
+.bookingRow:hover {
+  border-color: var(--color-primary);
+}
+.bookingRowActive {
+  border-color: var(--color-primary);
+  background: var(--color-primary-light);
+}
+.bookingRowTop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.bookingRowBottom {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.bookingRowService {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--color-text-primary);
+}
+.bookingRowStaff {
+  font-size: 12px;
+  color: var(--color-text-secondary);
+}
+.bookingRowDate {
+  font-size: 12px;
+  color: var(--color-text-secondary);
+}
+.bookingRowAmount {
+  font-size: 13px;
+  font-weight: 600;
+  color: #d97706;
+}
+.bookingAmountWrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0;
+}
+.bookingAmountInput {
+  padding: 0;
+  margin: 0;
+  border: none;
+  border-radius: 0;
+  font-family: inherit;
+  /* 미수금/선결제/회원권 등 장바구니 금액 표시(.cartAmount)와 폰트를 통일 */
+  font-size: 14px;
+  font-weight: 600;
+  line-height: inherit;
+  text-align: right;
+  background: transparent;
+  color: var(--color-text-primary);
+  width: 70px;
+}
+.bookingAmountInput:focus {
+  outline: none;
+}
+.bookingAmountUnit {
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--color-text-primary);
+}
+
+.cartBox {
+  display: flex;
+  flex-direction: column;
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: var(--color-bg-secondary);
+  /* 항목이 늘어나도 오른쪽 박스 높이와 그 아래 결제 확인 버튼 위치가 고정되도록 미리 확보 */
+  min-height: 170px;
+  max-height: 170px;
+  overflow-y: auto;
+}
+.cartEmpty {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  font-size: 13px;
+  color: var(--color-text-secondary);
+}
+.cartItemsList {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  /* 항목이 위에서부터 순서대로 쌓이고, 남는 공간은 아래로 모이게 */
+  justify-content: flex-start;
+  gap: 8px;
+}
+.cartRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.cartLabel {
+  flex: 1;
+  min-width: 0;
+  font-size: 13px;
+  color: var(--color-text-secondary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cartAmount {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--color-text-primary);
+}
+.cartRowTotal {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding-top: 8px;
+  border-top: 0.5px solid var(--color-border);
+  /* 카드가 왼쪽 컬럼에 맞춰 늘어나도, 합계/결제 확인 버튼은 카드 맨 아래에 붙어있도록 */
+  margin-top: auto;
+}
+.cartRowTotal .cartLabel {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--color-text-primary);
+}
+.cartRowTotal .cartAmount {
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--color-primary);
+}
+
+.lineBox {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 12px;
+  border: 0.5px solid var(--color-border);
+  border-radius: 10px;
+  /* 최대 5줄(MAX_LINES) 기준으로 미리 높이를 확보해서 줄이 추가될 때마다 레이아웃이 늘어나지 않게 함 */
+  min-height: 170px;
+  max-height: 170px;
+  overflow-y: auto;
+}
+.lineEmpty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 12px;
+  font-size: 13px;
+  color: var(--color-text-secondary);
+}
+.lineRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.lineMethodIcon {
+  flex-shrink: 0;
+  color: var(--color-text-secondary);
+}
+.lineMethod {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--color-text-primary);
+  min-width: 56px;
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+.lineAmountWrap {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+}
+.lineInput {
+  padding: 2px 0;
+  border: none;
+  border-bottom: 0.5px solid var(--color-border);
+  border-radius: 0;
+  font-size: 14px;
+  text-align: right;
+  background: transparent;
+  color: var(--color-text-primary);
+  width: 90px;
+}
+.lineInput:focus {
+  outline: none;
+  border-color: var(--color-primary);
+}
+.lineUnit {
+  font-size: 14px;
+  color: var(--color-text-secondary);
+}
+.lineRemoveBtn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  flex-shrink: 0;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--color-text-secondary);
+  cursor: pointer;
+  transition: background 0.15s;
+}
+.lineRemoveBtn:hover {
+  background: var(--color-danger-bg);
+  color: var(--color-danger);
+}
+
+.modalList {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 50vh;
+  overflow-y: auto;
+}
+.modalRow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px;
+  border: 0.5px solid var(--color-border);
+  border-radius: 10px;
+  cursor: pointer;
+  color: var(--color-text-secondary);
+  transition: all 0.15s;
+}
+.modalRow:hover {
+  border-color: var(--color-primary);
+}
+.modalRowChecked {
+  border-color: var(--color-primary);
+  background: var(--color-primary-light);
+  color: var(--color-primary);
+}
+.modalRowStacked {
+  align-items: flex-start;
+}
+.modalRowBody {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.modalRowTop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.modalRowName {
+  flex: 1;
+  min-width: 0;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--color-text-primary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.modalRowMeta {
+  font-size: 12px;
+  color: var(--color-text-secondary);
+  flex-shrink: 0;
+}
+.modalRowPrice {
+  font-size: 13px;
+  font-weight: 600;
+  color: #d97706;
+  flex-shrink: 0;
+}
+
+.empty {
+  font-size: 13px;
+  color: var(--color-text-secondary);
+  text-align: center;
+  padding: 20px 0;
+}
+
+.confirmBtn {
+  padding: 11px 20px;
+  border: none;
+  border-radius: 8px;
+  background: var(--color-primary);
+  color: #fff;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+.confirmBtn:hover:not(:disabled) {
+  background: var(--color-primary-hover);
+}
+.confirmBtn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}

@@ -130,8 +130,9 @@
 .summaryBox {
   display: flex;
   flex-direction: column;
-  /* 서비스비용/할인적용/미수금차감/결제금액 4줄이 다 차도 모달 높이가 변하지 않게 미리 확보 */
-  min-height: 133px;
+  /* 원가(취소선)/할인적용 또는 서비스비용/선결제 잔액 사용/미수금차감/결제금액까지 최대 5줄이
+     동시에 다 차도 모달 높이가 변하지 않게 미리 확보 */
+  min-height: 166px;
   gap: 8px;
   padding: 10px 14px;
   border-radius: 10px;
@@ -180,6 +181,10 @@
 }
 
 .methodBtn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
   padding: 10px;
   border: 0.5px solid var(--color-border);
   border-radius: 8px;
@@ -239,6 +244,10 @@
   gap: 8px;
 }
 
+.lineMethodIcon {
+  flex-shrink: 0;
+  color: var(--color-text-secondary);
+}
 .lineMethod {
   font-size: 14px;
   font-weight: 500;

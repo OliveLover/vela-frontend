@@ -9,9 +9,13 @@ import {
   MdCardMembership,
   MdClose,
   MdDashboard,
+  MdLoyalty,
+  MdPayments,
   MdPeople,
   MdPerson,
+  MdReceiptLong,
   MdSettings,
+  MdShoppingCart,
   MdStore,
 } from 'react-icons/md'
 import { useLocation, useNavigate } from 'react-router-dom'
@@ -53,6 +57,16 @@ const menuByRole: Record<MenuRole, MenuItem[]> = {
     { label: '예약', icon: <MdCalendarMonth />, path: '/owner/bookings' },
     { label: '고객 관리', icon: <MdPeople />, path: '/owner/customers' },
     { label: '서비스 관리', icon: <MdStore />, path: '/owner/services' },
+    { label: '회원권 관리', icon: <MdLoyalty />, path: '/owner/memberships' },
+    {
+      label: '결제',
+      icon: <MdPayments />,
+      path: '#',
+      children: [
+        { label: '수납', icon: <MdShoppingCart />, path: '/owner/payments/checkout' },
+        { label: '결제 이력', icon: <MdReceiptLong />, path: '/owner/payments/history' },
+      ],
+    },
     { label: '직원 관리', icon: <MdPerson />, path: '/owner/staff' },
     { label: '매출', icon: <MdAttachMoney />, path: '/owner/revenues' },
     { label: '통계', icon: <MdBarChart />, path: '/owner/stats' },
@@ -71,6 +85,16 @@ const menuByRole: Record<MenuRole, MenuItem[]> = {
     { label: '예약', icon: <MdCalendarMonth />, path: '/shop/bookings' },
     { label: '고객 관리', icon: <MdPeople />, path: '/shop/customers' },
     { label: '서비스 관리', icon: <MdStore />, path: '/shop/services' },
+    { label: '회원권 관리', icon: <MdLoyalty />, path: '/shop/memberships' },
+    {
+      label: '결제',
+      icon: <MdPayments />,
+      path: '#',
+      children: [
+        { label: '수납', icon: <MdShoppingCart />, path: '/shop/payments/checkout' },
+        { label: '결제 이력', icon: <MdReceiptLong />, path: '/shop/payments/history' },
+      ],
+    },
     { label: '직원 관리', icon: <MdPerson />, path: '/shop/staff' },
     { label: '매출', icon: <MdAttachMoney />, path: '/shop/revenues' },
   ],
@@ -145,7 +169,7 @@ function Sidebar({ drawerOpen, onDrawerChange }: SidebarProps) {
     : undefined
   // 마이그레이션 중이라 핵심 로직(예약/고객/서비스/직원)에만 집중하려고 나머지 메뉴는 잠깐 숨김.
   // 다시 다 보이게 하려면 .filter(...) 줄만 지우면 됨.
-  const VISIBLE_MENU_LABELS = new Set(['예약', '고객 관리', '서비스 관리', '직원 관리'])
+  const VISIBLE_MENU_LABELS = new Set(['예약', '고객 관리', '서비스 관리', '회원권 관리', '결제', '직원 관리'])
   const menus: MenuItem[] = (menuByRole[effectiveRole] ?? []).filter((m) =>
     VISIBLE_MENU_LABELS.has(m.label)
   )
@@ -202,8 +226,13 @@ function Sidebar({ drawerOpen, onDrawerChange }: SidebarProps) {
 
         <nav className={styles.nav}>
           {menus.map((menu) => {
-            const isActive = location.pathname === menu.path
             const hasChildren = !!menu.children?.length
+            // path가 '#'인 부모 메뉴(하위메뉴만 있는 묶음)는 location.pathname이랑 절대 안 맞아서,
+            // 하위 메뉴 중 하나가 활성이면 부모도 같이 색이 유지되게 함 — 안 그러면 플라이아웃을
+            // 닫는 순간(= 하위 메뉴로 이동한 직후) "지금 이 섹션 안에 있다"는 표시가 사라져버림
+            const isActive =
+              location.pathname === menu.path ||
+              (hasChildren && menu.children!.some((c) => location.pathname === c.path))
             const isOpen = openFlyout === menu.path
 
             if (!menuRefs.current[menu.path]) {

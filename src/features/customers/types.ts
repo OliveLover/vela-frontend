@@ -13,6 +13,8 @@ export interface Customer {
   cancel_count: number
   unpaid_amount: number
   unpaid_count: number
+  // 초과결제/선결제로 쌓인 범용 크레딧 잔액 (회원권과 별개)
+  credit_amount: number
   last_visited_at?: string
   is_blacklisted: boolean
   blacklist_reason?: string
@@ -29,6 +31,7 @@ export type CustomerInput = Omit<
   | 'cancel_count'
   | 'unpaid_amount'
   | 'unpaid_count'
+  | 'credit_amount'
 >
 
 export interface TreatmentHistory {

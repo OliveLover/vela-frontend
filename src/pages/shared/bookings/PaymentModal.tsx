@@ -1,5 +1,12 @@
 import { useState } from 'react'
-import { MdClose } from 'react-icons/md'
+import {
+  MdAccountBalance,
+  MdAccountBalanceWallet,
+  MdAttachMoney,
+  MdClose,
+  MdCreditCard,
+} from 'react-icons/md'
+import type { IconType } from 'react-icons'
 import Modal from '../../../components/ui/modal/Modal.tsx'
 import DeleteConfirmInput from '../../../components/ui/deleteConfirmInput/DeleteConfirmInput.tsx'
 import { usePaymentHistory } from '../../../features/bookings/api/useBookings.ts'
@@ -49,10 +56,10 @@ interface PaymentLine {
   amount: string
 }
 
-const paymentMethods: { value: PaymentMethod; label: string }[] = [
-  { value: 'card', label: '카드' },
-  { value: 'cash', label: '현금' },
-  { value: 'transfer', label: '계좌이체' },
+const paymentMethods: { value: PaymentMethod; label: string; icon: IconType }[] = [
+  { value: 'card', label: '카드', icon: MdCreditCard },
+  { value: 'cash', label: '현금', icon: MdAttachMoney },
+  { value: 'transfer', label: '계좌이체', icon: MdAccountBalance },
 ]
 
 export default function PaymentModal({
@@ -64,7 +71,9 @@ export default function PaymentModal({
   const { user } = useAuthStore()
   const userId = user?.userId ?? ''
   const { data: customerList = [] } = useCustomers(userId)
-  const existingUnpaid = customerList.find((c) => c.customer_id === booking.customer_id)?.unpaid_amount ?? 0
+  const customerInfo = customerList.find((c) => c.customer_id === booking.customer_id)
+  const existingUnpaid = customerInfo?.unpaid_amount ?? 0
+  const existingCredit = customerInfo?.credit_amount ?? 0
 
   const { data: historyData } = usePaymentHistory(isOpen ? booking.booking_id : undefined)
   const savedHistory = historyData ?? []
@@ -81,6 +90,8 @@ export default function PaymentModal({
   const [lines, setLines] = useState<PaymentLine[]>([])
   const [memo, setMemo] = useState(booking.note ?? '')
   const [unlocked, setUnlocked] = useState(false)
+  const [applyCredit, setApplyCredit] = useState('0')
+  const [creditLineAdded, setCreditLineAdded] = useState(false)
   const [confirmDeletePayment, setConfirmDeletePayment] = useState(false)
   const [deleteConfirmText, setDeleteConfirmText] = useState('')
 
@@ -99,22 +110,36 @@ export default function PaymentModal({
   const totalLineCount = history.length + lines.length
   const linesTotal = lines.reduce((sum, l) => sum + (Number(l.amount) || 0), 0)
 
-  // 이 예약분에 지금까지 들어간 돈 전부(기존 내역 수정분 + 새로 추가한 줄).
+  // 이 예약분에 실제로(카드/현금/계좌이체로) 들어온 돈 전부(기존 내역 수정분 + 새로 추가한 줄).
+  // 선결제 잔액 사용분은 별도(아래 appliedCreditNum)
   const totalPaidForBooking = existingPaid + linesTotal
-  // existingUnpaid(고객 전체 미수금)엔 이 예약이 '이미 결제 확인된 상태'일 때만 그 몫이 반영돼 있음
-  // (결제 확인 전 예약은 미수금 집계에서 아예 빠짐). 그 몫을 '지금 화면에서 수정 중인 상태' 몫으로
-  // 바꿔치기해서 전체 미수금을 다시 구함 — 0 밑으로 깎지 않은 원값(음수 가능)끼리 비교해야, 이미
-  // 초과결제된 예약을 편집할 때도 정확함. 아직 결제 확인 전이면 원래 반영된 몫이 0이라, 지금 결제
-  // 확인을 누르면 현재 몫이 통째로 새로 더해지는 셈
-  const wasAlreadyConfirmed = isComplete
-  const originalRawContribution = wasAlreadyConfirmed
-    ? (booking.total_amount ?? 0) - (booking.discount_amount ?? 0) - (booking.paid_amount ?? 0)
-    : 0
-  const currentRawContribution = serviceCostNum - totalPaidForBooking
-  const unpaidAfter = Math.max(existingUnpaid + (currentRawContribution - originalRawContribution), 0)
+  const remainingBeforeCredit = Math.max(serviceCostNum - totalPaidForBooking, 0)
+  const maxApplicableCredit = Math.min(existingCredit, remainingBeforeCredit)
+  const appliedCreditNum = Math.min(Number(applyCredit) || 0, maxApplicableCredit)
+  const effectiveCovered = totalPaidForBooking + appliedCreditNum
+  // 실결제가 서비스 비용을 넘는 초과분은 결제 확인 시 고객 선결제 잔액으로 적립됨(서버와 동일 규칙)
+  const newCreditFromExcess = Math.max(totalPaidForBooking - serviceCostNum, 0)
+
+  // 이 예약 하나의 미수금 기여분(서버가 예약별로 클램프해서 더하는 값과 동일한 방식) — 결제
+  // 확인 전 예약은 애초에 고객 전체 미수금 집계에 안 들어가 있었으므로 기존 기여분은 0
+  const oldContribution = isComplete ? (booking.unpaid_amount ?? 0) : 0
+  const newContribution = Math.max(serviceCostNum - effectiveCovered, 0)
+  const unpaidAfter = Math.max(existingUnpaid - oldContribution + newContribution, 0)
   // 지금 보이는 전체 미수금(existingUnpaid)에서 이번 결제 확정 시 바뀔 양 — +면 늘어남, -면 줄어듦
   const unpaidDelta = unpaidAfter - existingUnpaid
   const unpaidReduction = Math.max(-unpaidDelta, 0)
+
+  // 미수금과 선결제 잔액을 따로 보여주면 "둘이 합치면 상쇄되는 거 아니야?"라는 혼란을 주므로,
+  // 고객 상세와 같은 방식으로 순액 하나로만 보여줌(실제 상계는 여전히 '선결제 잔액 사용'
+  // 입력으로 직원이 명시적으로 해야 함 — 이건 표시만 합친 것)
+  const netBefore = existingCredit - existingUnpaid
+  const netBeforeLabel = netBefore > 0 ? '선결제 잔액' : '미수금'
+  const netBeforeAmount = Math.abs(netBefore)
+  const creditAfter = existingCredit - appliedCreditNum + newCreditFromExcess
+  const netAfter = creditAfter - unpaidAfter
+  const netAfterLabel = netAfter > 0 ? '선결제 잔액' : '미수금'
+  const netAfterAmount = Math.abs(netAfter)
+  const netDelta = netAfter - netBefore
 
   const addLine = (method: PaymentMethod) => {
     if (totalLineCount >= MAX_LINES) {
@@ -130,6 +155,19 @@ export default function PaymentModal({
 
   const removeLine = (id: string) => {
     setLines((prev) => prev.filter((l) => l.id !== id))
+  }
+
+  // '선결제 차감'도 다른 결제 방법처럼 버튼을 누르면 목록에 줄로 추가됨(실제로는 booking_payments가
+  // 아니라 apply_credit_amount로 따로 보내짐 — UI만 통일, 전송 방식은 여전히 분리돼 있음)
+  const addCreditLine = () => {
+    if (maxApplicableCredit <= 0) return
+    setCreditLineAdded(true)
+    setApplyCredit(String(maxApplicableCredit))
+  }
+
+  const removeCreditLine = () => {
+    setCreditLineAdded(false)
+    setApplyCredit('0')
   }
 
   const updateLineAmount = (id: string, amount: string) => {
@@ -154,6 +192,7 @@ export default function PaymentModal({
       deleted_payment_ids: deletedIds,
       note: memo,
       reset_confirmation: false,
+      apply_credit_amount: appliedCreditNum,
     })
   }
 
@@ -167,6 +206,7 @@ export default function PaymentModal({
       deleted_payment_ids: savedHistory.map((h) => h.payment_id),
       note: '',
       reset_confirmation: true,
+      apply_credit_amount: 0,
     })
   }
 
@@ -256,17 +296,23 @@ export default function PaymentModal({
               <span className={styles.infoValue}>{booking.staff_name}</span>
             </div>
             <div className={styles.infoRow}>
-              <span className={styles.infoLabel}>미수금</span>
+              <span className={styles.infoLabel}>{netBeforeLabel}</span>
               <span className={styles.infoValue}>
-                {existingUnpaid.toLocaleString()}원
-                {!locked && unpaidDelta !== 0 && (
-                  <span className={unpaidDelta > 0 ? styles.unpaidDeltaDanger : styles.unpaidDeltaGood}>
-                    {' '}{unpaidDelta > 0 ? '+' : '-'}{Math.abs(unpaidDelta).toLocaleString()}원 (총 {unpaidAfter.toLocaleString()}원)
+                {netBeforeAmount.toLocaleString()}원
+                {!locked && netDelta !== 0 && (totalLineCount > 0 || appliedCreditNum > 0) && (
+                  <span className={netDelta > 0 ? styles.unpaidDeltaGood : styles.unpaidDeltaDanger}>
+                    {' '}→ {netAfterLabel} {netAfterAmount.toLocaleString()}원
                   </span>
                 )}
               </span>
             </div>
           </div>
+
+          {!locked && newCreditFromExcess > 0 && (
+            <p className={styles.helper}>
+              서비스 비용보다 {newCreditFromExcess.toLocaleString()}원 더 받아서, 결제 확인 시 선결제 잔액으로 적립됩니다.
+            </p>
+          )}
 
           <div className={styles.field}>
             <label className={styles.label}>할인</label>
@@ -309,21 +355,33 @@ export default function PaymentModal({
                   className={`${styles.methodBtn} ${totalLineCount >= MAX_LINES ? styles.methodBtnDisabled : ''}`}
                   onClick={() => addLine(m.value)}
                 >
+                  <m.icon size={18} />
                   {m.label}
                 </button>
               ))}
+              {existingCredit > 0 && (
+                <button
+                  type="button"
+                  className={`${styles.methodBtn} ${(creditLineAdded || maxApplicableCredit <= 0) ? styles.methodBtnDisabled : ''}`}
+                  onClick={addCreditLine}
+                >
+                  <MdAccountBalanceWallet size={15} />
+                  선결제 차감
+                </button>
+              )}
             </div>
             <span className={styles.helper}>카드/현금을 나눠 결제했으면 버튼을 여러 번 눌러 줄을 추가하세요.</span>
           </div>
 
           <div className={styles.lineBox}>
-            {history.length === 0 && lines.length === 0 && (
+            {history.length === 0 && lines.length === 0 && !creditLineAdded && (
               <span className={styles.lineEmpty}>위에서 결제 방법을 눌러 추가하세요</span>
             )}
               {history.map((item) => (
                 <PaymentHistoryRow
                   key={item.payment_id}
                   methodLabel={paymentMethods.find((m) => m.value === item.method)?.label ?? item.method}
+                  icon={paymentMethods.find((m) => m.value === item.method)?.icon}
                   value={historyEdits[item.payment_id] ?? String(item.amount)}
                   onChange={(v) => setHistoryEdits((prev) => ({ ...prev, [item.payment_id]: clampAmount(stripToDigits(v)) }))}
                   onBlur={() => {
@@ -337,10 +395,20 @@ export default function PaymentModal({
                   onDelete={() => setDeletedIds((prev) => [...prev, item.payment_id])}
                 />
               ))}
-            {lines.map((line) => (
+            {lines.map((line) => {
+                const method = paymentMethods.find((m) => m.value === line.method)
+                return (
                 <div key={line.id} className={styles.lineRow}>
+                  <button
+                    type="button"
+                    className={styles.lineRemoveBtn}
+                    onClick={() => removeLine(line.id)}
+                  >
+                    <MdClose size={14} />
+                  </button>
+                  {method && <method.icon size={16} className={styles.lineMethodIcon} />}
                   <span className={styles.lineMethod}>
-                    {paymentMethods.find((m) => m.value === line.method)?.label}
+                    {method?.label}
                   </span>
                   <div className={styles.lineAmountWrap}>
                     <input
@@ -353,15 +421,37 @@ export default function PaymentModal({
                     />
                     <span className={styles.lineUnit}>원</span>
                   </div>
-                  <button
-                    type="button"
-                    className={styles.lineRemoveBtn}
-                    onClick={() => removeLine(line.id)}
-                  >
-                    <MdClose size={14} />
-                  </button>
                 </div>
-            ))}
+                )
+            })}
+            {creditLineAdded && (
+              <div className={styles.lineRow}>
+                <button
+                  type="button"
+                  className={styles.lineRemoveBtn}
+                  onClick={removeCreditLine}
+                >
+                  <MdClose size={14} />
+                </button>
+                <MdAccountBalanceWallet size={13} className={styles.lineMethodIcon} />
+                <span className={styles.lineMethod}>선결제 차감</span>
+                <div className={styles.lineAmountWrap}>
+                  <input
+                    className={styles.lineInput}
+                    type="text"
+                    inputMode="numeric"
+                    placeholder="0"
+                    value={formatDisplay(applyCredit)}
+                    onChange={(e) => {
+                      const digits = stripToDigits(e.target.value)
+                      const capped = digits === '' ? digits : String(Math.min(Number(digits), maxApplicableCredit))
+                      setApplyCredit(clampAmount(capped))
+                    }}
+                  />
+                  <span className={styles.lineUnit}>원</span>
+                </div>
+              </div>
+            )}
           </div>
 
           <div className={styles.summaryBox}>
@@ -377,16 +467,22 @@ export default function PaymentModal({
                 {serviceCostNum.toLocaleString()}원
               </span>
             </div>
+            {!locked && appliedCreditNum > 0 && (
+              <div className={styles.summaryRow}>
+                <span className={styles.summaryLabel}>선결제 잔액 사용</span>
+                <span className={styles.summaryValueGood}>{appliedCreditNum.toLocaleString()}원</span>
+              </div>
+            )}
             {!locked && unpaidReduction > 0 && (
               <div className={styles.summaryRow}>
                 <span className={styles.summaryLabel}>미수금 차감</span>
                 <span className={styles.summaryValue}>{unpaidReduction.toLocaleString()}원</span>
               </div>
             )}
-            {totalLineCount > 0 && (
+            {(totalLineCount > 0 || appliedCreditNum > 0) && (
               <div className={styles.summaryRowTotal}>
                 <span className={styles.summaryLabel}>결제 금액</span>
-                <span className={styles.summaryValue}>{(existingPaid + linesTotal).toLocaleString()}원</span>
+                <span className={styles.summaryValue}>{effectiveCovered.toLocaleString()}원</span>
               </div>
             )}
           </div>
@@ -400,6 +496,7 @@ export default function PaymentModal({
 
 interface PaymentHistoryRowProps {
   methodLabel: string
+  icon?: IconType
   value: string
   onChange: (value: string) => void
   onBlur: () => void
@@ -407,9 +504,13 @@ interface PaymentHistoryRowProps {
 }
 
 // 이미 저장된 결제 내역 한 줄 — 수정/삭제는 부모 상태에만 반영되고 '결제 확인' 때 한꺼번에 저장됨
-function PaymentHistoryRow({ methodLabel, value, onChange, onBlur, onDelete }: PaymentHistoryRowProps) {
+function PaymentHistoryRow({ methodLabel, icon: Icon, value, onChange, onBlur, onDelete }: PaymentHistoryRowProps) {
   return (
     <div className={styles.lineRow}>
+      <button type="button" className={styles.lineRemoveBtn} onClick={onDelete}>
+        <MdClose size={14} />
+      </button>
+      {Icon && <Icon size={16} className={styles.lineMethodIcon} />}
       <span className={styles.lineMethod}>{methodLabel}</span>
       <div className={styles.lineAmountWrap}>
         <input
@@ -422,9 +523,6 @@ function PaymentHistoryRow({ methodLabel, value, onChange, onBlur, onDelete }: P
         />
         <span className={styles.lineUnit}>원</span>
       </div>
-      <button type="button" className={styles.lineRemoveBtn} onClick={onDelete}>
-        <MdClose size={14} />
-      </button>
     </div>
   )
 }

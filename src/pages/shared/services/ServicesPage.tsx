@@ -140,6 +140,7 @@ export default function ServicesPage() {
       field: 'price',
       headerName: '가격',
       flex: 1,
+      cellStyle: { display: 'flex', alignItems: 'center', justifyContent: 'flex-end' },
       valueFormatter: (p) => formatPrice(p.value),
     },
     {

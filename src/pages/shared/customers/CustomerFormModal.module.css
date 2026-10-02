@@ -414,6 +414,10 @@
   color: #d97706;
 }
 
+.statCredit {
+  color: var(--color-success);
+}
+
 .paymentWrap {
   display: flex;
   flex-direction: column;

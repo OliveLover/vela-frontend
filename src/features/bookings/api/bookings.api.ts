@@ -108,6 +108,7 @@ export async function processPayment(id: string, req: ProcessPaymentInput): Prom
     deleted_payment_ids: req.deleted_payment_ids,
     note: req.note,
     reset_confirmation: req.reset_confirmation,
+    apply_credit_amount: req.apply_credit_amount,
   })
   return toBooking(data.data, '')
 }
@@ -138,4 +139,12 @@ export async function getPaymentHistory(bookingId: string): Promise<PaymentHisto
 
 export async function deleteBooking(id: string): Promise<void> {
   await apiClient.delete(`/bookings/${id}`)
+}
+
+// 수납 화면에서 "이 고객 미수금 예약이 뭐가 있지?" 찾을 때 씀 (전체 이력, 취소/노쇼 포함)
+export async function getCustomerBookings(customerId: string): Promise<Booking[]> {
+  const { data } = await apiClient.get<ApiResponse<BookingResponseDto[]>>(
+    `/customers/${customerId}/bookings`
+  )
+  return data.data.map((dto) => toBooking(dto, ''))
 }

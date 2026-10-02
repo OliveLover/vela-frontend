@@ -14,9 +14,14 @@ export const qk = {
     detail: (id: string) => ['customers', 'detail', id] as const,
     histories: (customerId: string) => ['customers', 'histories', customerId] as const,
     payments: (customerId: string) => ['customers', 'payments', customerId] as const,
+    bookings: (customerId: string) => ['customers', 'bookings', customerId] as const,
+    memberships: (customerId: string) => ['customers', 'memberships', customerId] as const,
+    membershipTransactions: (membershipId: string) =>
+      ['customers', 'membershipTransactions', membershipId] as const,
   },
 
   services: { all: (userId: string) => ['services', userId] as const },
+  membershipPlans: { all: (userId: string) => ['membershipPlans', userId] as const },
   staff: {
     all: (userId: string) => ['staff', userId] as const,
     bookable: (userId: string) => ['staff', 'bookable', userId] as const,

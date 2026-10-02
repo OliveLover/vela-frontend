@@ -1,0 +1,50 @@
+export type MembershipType = 'AMOUNT' | 'COUNT'
+
+export interface MembershipPlan {
+  plan_id: string
+  name: string
+  type: MembershipType
+  service_id?: string
+  service_name?: string
+  price: number
+  // AMOUNT 타입만 사용
+  granted_amount?: number
+  // COUNT 타입만 사용
+  granted_count?: number
+  // 구매일로부터 유효 일수. 없으면 무기한
+  valid_days?: number
+  is_active: boolean
+  created_at: string
+}
+
+// 폼에서 입력받는 부분 (시스템 필드 제외)
+export type MembershipPlanInput = Omit<MembershipPlan, 'plan_id' | 'created_at' | 'service_name'>
+
+export type MembershipPaymentMethod = 'card' | 'cash' | 'transfer'
+
+// 고객이 실제로 구매한 회원권(상품의 스냅샷)
+export interface CustomerMembership {
+  membership_id: string
+  name: string
+  type: MembershipType
+  service_id?: string
+  service_name?: string
+  total_amount?: number
+  remaining_amount?: number
+  total_count?: number
+  remaining_count?: number
+  price_paid: number
+  payment_method?: MembershipPaymentMethod
+  purchased_at: string
+  expires_at?: string
+  is_expired: boolean
+}
+
+export interface MembershipTransaction {
+  transaction_id: string
+  booking_id?: string
+  amount: number
+  balance_after: number
+  note?: string
+  created_at: string
+}

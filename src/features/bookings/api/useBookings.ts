@@ -8,6 +8,7 @@ import {
   createBooking,
   deleteBooking,
   getBookings,
+  getCustomerBookings,
   getPaymentHistory,
   processPayment,
   updateBooking,
@@ -83,6 +84,7 @@ export function useProcessPayment(shopId: string) {
       mergeBookingIntoCache(qc, shopId, updated)
       qc.invalidateQueries({ queryKey: qk.bookings.all(shopId) })
       qc.invalidateQueries({ queryKey: qk.bookings.paymentHistory(id) })
+      qc.invalidateQueries({ queryKey: qk.customers.bookings(updated.customer_id) })
       invalidateCustomers(qc)
       toast.success('결제가 처리됐어요')
     },
@@ -98,6 +100,15 @@ export function usePaymentHistory(bookingId: string | undefined) {
     queryKey: qk.bookings.paymentHistory(bookingId ?? ''),
     queryFn: () => getPaymentHistory(bookingId!),
     enabled: !!bookingId,
+  })
+}
+
+// 수납 화면에서 특정 고객의 미수금 예약을 찾을 때 씀
+export function useCustomerBookings(customerId: string | undefined) {
+  return useQuery({
+    queryKey: qk.customers.bookings(customerId ?? ''),
+    queryFn: () => getCustomerBookings(customerId!),
+    enabled: !!customerId,
   })
 }
 

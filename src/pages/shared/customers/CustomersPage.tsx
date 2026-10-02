@@ -32,8 +32,12 @@ function formatDate(date?: string) {
   return new Date(date).toLocaleDateString('ko-KR')
 }
 
-function formatPrice(amount: number) {
-  return `₩${amount.toLocaleString()}`
+// 미수금과 선결제 잔액을 따로 보여주면 "합치면 상쇄되는 거 아니야?"라는 혼란을 주므로, 순액
+// 하나로 보여주고 부호로만 구분함(실제 상계는 결제 모달에서 직원이 명시적으로 해야 일어남 —
+// 이건 표시만 합친 것). 양수=선결제 잔액, 음수=미수금
+function formatNetBalance(net: number) {
+  if (net === 0) return '0원'
+  return `${net > 0 ? '+' : '-'}${Math.abs(net).toLocaleString()}원`
 }
 
 const genderLabel: Record<string, string> = {
@@ -156,11 +160,11 @@ export default function CustomersPage() {
       valueGetter: (p) => (p.node?.rowIndex ?? 0) + 1 + page * PAGE_SIZE,
     },
     { field: 'name', headerName: '이름', flex: 1 },
-    { field: 'phone', headerName: '전화번호', flex: 1 },
+    { field: 'phone', headerName: '전화번호', width: 130 },
     {
       field: 'birth_date',
       headerName: '생년월일',
-      flex: 1,
+      width: 110,
       valueFormatter: (p) => formatDate(p.value),
     },
     {
@@ -180,39 +184,40 @@ export default function CustomersPage() {
     {
       field: 'visit_count',
       headerName: '방문',
-      width: 80,
+      width: 100,
+      cellStyle: { display: 'flex', alignItems: 'center', justifyContent: 'flex-end' },
       valueFormatter: (p) => `${p.value}회`,
     },
     {
       field: 'no_show_count',
       headerName: '노쇼',
-      width: 80,
+      width: 100,
+      cellStyle: { display: 'flex', alignItems: 'center', justifyContent: 'flex-end' },
       valueFormatter: (p) => `${p.value}회`,
     },
     {
       field: 'cancel_count',
       headerName: '취소',
-      width: 80,
+      width: 100,
+      cellStyle: { display: 'flex', alignItems: 'center', justifyContent: 'flex-end' },
       valueFormatter: (p) => `${p.value}회`,
     },
     {
-      field: 'unpaid_amount',
-      headerName: '미수금',
+      headerName: '미수금/선결제',
       flex: 1,
-      cellRenderer: (p: { data: Customer }) =>
-        p.data.unpaid_amount > 0 ? (
-          <StatusBadge
-            label={formatPrice(p.data.unpaid_amount)}
-            variant="warning"
-          />
-        ) : (
-          <span>{formatPrice(p.data.unpaid_amount)}</span>
-        ),
+      cellStyle: { display: 'flex', alignItems: 'center', justifyContent: 'flex-end' },
+      valueGetter: (p) => (p.data ? p.data.credit_amount - p.data.unpaid_amount : 0),
+      cellRenderer: (p: { value: number }) => (
+        <StatusBadge
+          label={formatNetBalance(p.value)}
+          variant={p.value > 0 ? 'success' : p.value < 0 ? 'warning' : 'neutral'}
+        />
+      ),
     },
     {
       field: 'last_visited_at',
       headerName: '마지막 방문',
-      flex: 1,
+      width: 110,
       valueFormatter: (p) => formatDate(p.value),
     },
     {
@@ -427,8 +432,11 @@ export default function CustomersPage() {
                   label={customer.is_blacklisted ? '블랙리스트' : '정상'}
                   variant={customer.is_blacklisted ? 'danger' : 'success'}
                 />
-                {customer.unpaid_amount > 0 && (
-                  <StatusBadge label="미수금" variant="warning" />
+                {customer.credit_amount - customer.unpaid_amount !== 0 && (
+                  <StatusBadge
+                    label={customer.credit_amount - customer.unpaid_amount > 0 ? '선결제' : '미수금'}
+                    variant={customer.credit_amount - customer.unpaid_amount > 0 ? 'success' : 'warning'}
+                  />
                 )}
               </div>
               <div className={styles.cardBtns}>
@@ -480,12 +488,16 @@ export default function CustomersPage() {
                   {customer.cancel_count}회
                 </span>
               </div>
-              {customer.unpaid_amount > 0 && (
+              {customer.credit_amount - customer.unpaid_amount !== 0 && (
                 <div className={styles.cardRow}>
-                  <span className={styles.cardLabel}>미수금</span>
-                  <span className={styles.cardValueUnpaid}>
-                    {formatPrice(customer.unpaid_amount)} (
-                    {customer.unpaid_count}건)
+                  <span className={styles.cardLabel}>미수금/선결제</span>
+                  <span className={
+                    customer.credit_amount - customer.unpaid_amount > 0
+                      ? styles.cardValueGood
+                      : styles.cardValueUnpaid
+                  }>
+                    {formatNetBalance(customer.credit_amount - customer.unpaid_amount)}
+                    {customer.unpaid_amount > 0 && ` (${customer.unpaid_count}건)`}
                   </span>
                 </div>
               )}

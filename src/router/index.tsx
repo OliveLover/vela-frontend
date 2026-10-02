@@ -15,6 +15,9 @@ import SubscriptionPage from '../pages/owner/subscription/SubscriptionPage.tsx'
 import PlansPage from '../pages/public/PlansPage.tsx'
 import BookingsPage from '../pages/shared/bookings/BookingsPage.tsx'
 import CustomersPage from '../pages/shared/customers/CustomersPage.tsx'
+import MembershipPlansPage from '../pages/shared/memberships/MembershipPlansPage.tsx'
+import CheckoutPage from '../pages/shared/payments/CheckoutPage.tsx'
+import PaymentHistoryPage from '../pages/shared/payments/PaymentHistoryPage.tsx'
 import RevenuesPage from '../pages/shared/revenues/RevenuesPage.tsx'
 import ServicesPage from '../pages/shared/services/ServicesPage.tsx'
 import StaffPage from '../pages/shared/staff/StaffPage.tsx'
@@ -130,6 +133,36 @@ export const router = createBrowserRouter([
     ),
   },
   {
+    path: '/owner/memberships',
+    element: (
+      <PrivateRoute roles={['OWNER']}>
+        <AppLayout>
+          <MembershipPlansPage />
+        </AppLayout>
+      </PrivateRoute>
+    ),
+  },
+  {
+    path: '/owner/payments/checkout',
+    element: (
+      <PrivateRoute roles={['OWNER']}>
+        <AppLayout>
+          <CheckoutPage />
+        </AppLayout>
+      </PrivateRoute>
+    ),
+  },
+  {
+    path: '/owner/payments/history',
+    element: (
+      <PrivateRoute roles={['OWNER']}>
+        <AppLayout>
+          <PaymentHistoryPage />
+        </AppLayout>
+      </PrivateRoute>
+    ),
+  },
+  {
     path: '/owner/staff',
     element: (
       <PrivateRoute roles={['OWNER']}>
@@ -217,6 +250,36 @@ export const router = createBrowserRouter([
       <PrivateRoute roles={['MANAGER']}>
         <AppLayout>
           <ServicesPage />
+        </AppLayout>
+      </PrivateRoute>
+    ),
+  },
+  {
+    path: '/shop/memberships',
+    element: (
+      <PrivateRoute roles={['MANAGER']}>
+        <AppLayout>
+          <MembershipPlansPage />
+        </AppLayout>
+      </PrivateRoute>
+    ),
+  },
+  {
+    path: '/shop/payments/checkout',
+    element: (
+      <PrivateRoute roles={['MANAGER']}>
+        <AppLayout>
+          <CheckoutPage />
+        </AppLayout>
+      </PrivateRoute>
+    ),
+  },
+  {
+    path: '/shop/payments/history',
+    element: (
+      <PrivateRoute roles={['MANAGER']}>
+        <AppLayout>
+          <PaymentHistoryPage />
         </AppLayout>
       </PrivateRoute>
     ),

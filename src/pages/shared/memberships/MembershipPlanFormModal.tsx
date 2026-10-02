@@ -1,0 +1,206 @@
+import { useEffect, useState } from 'react'
+import Modal from '../../../components/ui/modal/Modal.tsx'
+import SearchSelectField from '../../../components/ui/searchSelect/SearchSelectField.tsx'
+import type { MembershipPlan, MembershipPlanInput, MembershipType } from '../../../features/memberships/types.ts'
+import { useServices } from '../../../features/services/api/useServices.ts'
+import { useAuthStore } from '../../../store/authStore.ts'
+import styles from './MembershipPlanFormModal.module.css'
+
+interface MembershipPlanFormModalProps {
+  isOpen: boolean
+  onClose: () => void
+  plan: MembershipPlan | null
+  onSave: (data: MembershipPlanInput) => void
+}
+
+const defaultForm: MembershipPlanInput = {
+  name: '',
+  type: 'AMOUNT',
+  service_id: undefined,
+  price: 0,
+  granted_amount: 0,
+  granted_count: undefined,
+  valid_days: undefined,
+  is_active: true,
+}
+
+function toNumberOrZero(raw: string): number {
+  const digits = raw.replace(/\D/g, '')
+  return digits === '' ? 0 : parseInt(digits, 10)
+}
+function toNumberOrUndefined(raw: string): number | undefined {
+  const digits = raw.replace(/\D/g, '')
+  return digits === '' ? undefined : parseInt(digits, 10)
+}
+
+export default function MembershipPlanFormModal({
+  isOpen,
+  onClose,
+  plan,
+  onSave,
+}: MembershipPlanFormModalProps) {
+  const { user } = useAuthStore()
+  const userId = user?.userId ?? ''
+  const { data: serviceList = [] } = useServices(userId)
+  const activeServices = serviceList.filter((s) => s.is_active)
+
+  const [form, setForm] = useState<MembershipPlanInput>(defaultForm)
+
+  useEffect(() => {
+    if (plan) {
+      setForm({
+        name: plan.name,
+        type: plan.type,
+        service_id: plan.service_id,
+        price: plan.price,
+        granted_amount: plan.granted_amount,
+        granted_count: plan.granted_count,
+        valid_days: plan.valid_days,
+        is_active: plan.is_active,
+      })
+    } else {
+      setForm(defaultForm)
+    }
+  }, [plan, isOpen])
+
+  const handleTypeChange = (type: MembershipType) => {
+    setForm({
+      ...form,
+      type,
+      service_id: type === 'AMOUNT' ? undefined : form.service_id,
+      granted_amount: type === 'AMOUNT' ? (form.granted_amount ?? 0) : undefined,
+      granted_count: type === 'COUNT' ? (form.granted_count ?? 0) : undefined,
+    })
+  }
+
+  return (
+    <Modal
+      isOpen={isOpen}
+      onClose={onClose}
+      title={plan ? '회원권 상품 상세' : '회원권 상품 추가'}
+      size="sm"
+      footer={
+        <>
+          <button className={styles.cancelBtn} onClick={onClose}>
+            취소
+          </button>
+          <button className={styles.saveBtn} onClick={() => onSave(form)}>
+            저장
+          </button>
+        </>
+      }
+    >
+      <div className={styles.form}>
+        <div className={styles.field}>
+          <label className={styles.label}>회원권 이름</label>
+          <input
+            className={styles.input}
+            type="text"
+            placeholder="예: 발관리 6회권"
+            value={form.name}
+            onChange={(e) => setForm({ ...form, name: e.target.value })}
+          />
+        </div>
+
+        <div className={styles.field}>
+          <label className={styles.label}>
+            타입
+            {plan && <span className={styles.hint}>(만든 뒤엔 바꿀 수 없어요)</span>}
+          </label>
+          <div className={styles.typeToggle}>
+            <button
+              type="button"
+              className={`${styles.typeBtn} ${form.type === 'AMOUNT' ? styles.typeBtnActive : ''}`}
+              disabled={!!plan}
+              onClick={() => handleTypeChange('AMOUNT')}
+            >
+              금액형
+            </button>
+            <button
+              type="button"
+              className={`${styles.typeBtn} ${form.type === 'COUNT' ? styles.typeBtnActive : ''}`}
+              disabled={!!plan}
+              onClick={() => handleTypeChange('COUNT')}
+            >
+              횟수형
+            </button>
+          </div>
+          <span className={styles.helper}>
+            {form.type === 'AMOUNT'
+              ? '아무 시술에나 쓸 수 있는 금액 선결제예요.'
+              : '특정 서비스에만 쓸 수 있고, 방문마다 1회씩 차감돼요.'}
+          </span>
+        </div>
+
+        {form.type === 'COUNT' && (
+          <SearchSelectField
+            label="연결 서비스"
+            placeholder="시술명으로 검색"
+            value={form.service_id}
+            options={activeServices.map((s) => ({ id: s.service_id, name: s.name }))}
+            onSelect={(id) => setForm({ ...form, service_id: id })}
+          />
+        )}
+
+        <div className={styles.row2}>
+          <div className={styles.field}>
+            <label className={styles.label}>판매가 (원)</label>
+            <input
+              className={styles.input}
+              type="text"
+              inputMode="numeric"
+              placeholder="270000"
+              value={String(form.price)}
+              onChange={(e) => setForm({ ...form, price: toNumberOrZero(e.target.value) })}
+            />
+          </div>
+          {form.type === 'AMOUNT' ? (
+            <div className={styles.field}>
+              <label className={styles.label}>충전 금액 (원)</label>
+              <input
+                className={styles.input}
+                type="text"
+                inputMode="numeric"
+                placeholder="500000"
+                value={String(form.granted_amount ?? 0)}
+                onChange={(e) => setForm({ ...form, granted_amount: toNumberOrZero(e.target.value) })}
+              />
+            </div>
+          ) : (
+            <div className={styles.field}>
+              <label className={styles.label}>충전 횟수</label>
+              <input
+                className={styles.input}
+                type="text"
+                inputMode="numeric"
+                placeholder="6"
+                value={String(form.granted_count ?? 0)}
+                onChange={(e) => setForm({ ...form, granted_count: toNumberOrZero(e.target.value) })}
+              />
+            </div>
+          )}
+        </div>
+
+        <div className={styles.field}>
+          <label className={styles.label}>유효기간 (일)</label>
+          <input
+            className={styles.input}
+            type="text"
+            inputMode="numeric"
+            placeholder="무기한이면 비워두세요"
+            value={form.valid_days === undefined ? '' : String(form.valid_days)}
+            onChange={(e) => setForm({ ...form, valid_days: toNumberOrUndefined(e.target.value) })}
+          />
+        </div>
+
+        <div className={styles.toggleRow}>
+          <span className={styles.label}>활성화</span>
+          <button
+            className={`${styles.toggle} ${form.is_active ? styles.toggleOn : ''}`}
+            onClick={() => setForm({ ...form, is_active: !form.is_active })}
+          />
+        </div>
+      </div>
+    </Modal>
+  )
+}

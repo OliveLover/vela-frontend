@@ -362,14 +362,25 @@ export default function CustomerFormModal({
                   <span className={styles.statLabel}>취소</span>
                 </div>
                 <div className={styles.statDivider} />
-                <div className={styles.statItem}>
-                  <span
-                    className={`${styles.statValue} ${customer.unpaid_amount > 0 ? styles.statUnpaid : ''}`}
-                  >
-                    {customer.unpaid_amount > 0 ? formatPrice(customer.unpaid_amount) : '없음'}
-                  </span>
-                  <span className={styles.statLabel}>미수금</span>
-                </div>
+                {(() => {
+                  // 미수금과 선결제 잔액은 실제 상계(차감)는 직원이 결제 화면에서 직접 선택해야
+                  // 일어나지만(그래야 한 예약의 초과결제가 다른 예약 미수금을 몰래 지워버리는 걸
+                  // 막을 수 있음), 고객 상세의 요약 숫자까지 둘 다 따로 보여주면 "둘이 합치면
+                  // 되는 거 아니야?"라는 혼란을 주므로, 여기서는 순액 하나로만 보여줌
+                  const net = customer.credit_amount - customer.unpaid_amount
+                  const label = net > 0 ? '선결제 잔액' : '미수금'
+                  const amount = Math.abs(net)
+                  return (
+                    <div className={styles.statItem}>
+                      <span
+                        className={`${styles.statValue} ${net > 0 ? styles.statCredit : net < 0 ? styles.statUnpaid : ''}`}
+                      >
+                        {amount > 0 ? formatPrice(amount) : '없음'}
+                      </span>
+                      <span className={styles.statLabel}>{label}</span>
+                    </div>
+                  )
+                })()}
               </div>
             )}
 

@@ -2,8 +2,10 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tansta
 import { qk } from '../../../api/queryKeys.ts'
 import type { ApiError } from '../../../api/client.ts'
 import { toast } from '../../../store/toastStore.ts'
+import type { PaymentLineItem } from '../../bookings/types.ts'
 import type { Customer, CustomerInput } from '../types.ts'
 import {
+  addCredit,
   blacklistCustomer,
   createCustomer,
   deleteCustomer,
@@ -60,6 +62,18 @@ export function useDeleteCustomer(userId: string) {
       toast.success('고객이 삭제됐어요')
     },
     onError: (err) => toast.error(apiMsg(err, '삭제에 실패했어요')),
+  })
+}
+
+export function useAddCredit(userId: string) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: ({ id, payments }: { id: string; payments: PaymentLineItem[] }) => addCredit(id, payments),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: qk.customers.all(userId) })
+      toast.success('선결제 잔액이 충전됐어요')
+    },
+    onError: (err) => toast.error(apiMsg(err, '충전에 실패했어요')),
   })
 }
 
