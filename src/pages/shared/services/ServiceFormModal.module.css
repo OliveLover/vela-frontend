@@ -32,6 +32,10 @@
   outline: none;
   border-color: var(--color-primary);
 }
+.input:disabled {
+  opacity: 0.7;
+  cursor: not-allowed;
+}
 .toggleRow {
   display: flex;
   align-items: center;
@@ -64,6 +68,10 @@
 }
 .toggleOn::after {
   transform: translateX(18px);
+}
+.toggle:disabled {
+  opacity: 0.7;
+  cursor: not-allowed;
 }
 .cancelBtn {
   padding: 9px 20px;

@@ -255,7 +255,7 @@ export default function CustomerFormModal({
               className={`${styles.tab} ${activeTab === 'payment' ? styles.tabActive : ''}`}
               onClick={() => setActiveTab('payment')}
             >
-              결제 이력
+              수납 이력
               {(customer?.unpaid_amount ?? 0) > 0 && (
                 <span className={styles.tabUnpaidBadge}>미수금</span>
               )}
@@ -436,7 +436,7 @@ export default function CustomerFormModal({
           </div>
         )}
 
-        {/* 결제 이력 */}
+        {/* 수납 이력 */}
         {activeTab === 'payment' && (
           <div className={styles.paymentWrap}>
             {paymentsLoading ? (
@@ -452,7 +452,7 @@ export default function CustomerFormModal({
                   </div>
                 )}
                 {paymentHistories.length === 0 ? (
-                  <p className={styles.empty}>결제 내역이 없습니다</p>
+                  <p className={styles.empty}>수납 내역이 없습니다</p>
                 ) : (
                   <div className={styles.paymentList}>
                     {paymentHistories.map((p) => {

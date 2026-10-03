@@ -7,10 +7,12 @@ import type { MembershipPlan, MembershipPlanInput } from '../types.ts'
 import {
   createMembershipPlan,
   deleteMembershipPlan,
+  getAllCustomerMemberships,
   getCustomerMemberships,
   getMembershipPlans,
   getMembershipTransactions,
   purchaseMembership,
+  updateCustomerMembershipExpiry,
   updateMembershipPlan,
 } from './memberships.api.ts'
 
@@ -59,6 +61,28 @@ export function useDeleteMembershipPlan(userId: string) {
     onError: (apiErr) => {
       toast.error(apiErr.message ?? '삭제에 실패했어요')
     },
+  })
+}
+
+export function useAllCustomerMemberships(userId: string) {
+  return useQuery({
+    queryKey: qk.allCustomerMemberships.all(userId),
+    queryFn: () => getAllCustomerMemberships(),
+    enabled: !!userId,
+    placeholderData: keepPreviousData,
+  })
+}
+
+export function useUpdateCustomerMembershipExpiry(userId: string) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: ({ membershipId, expiresAt }: { membershipId: string; expiresAt: string | null }) =>
+      updateCustomerMembershipExpiry(membershipId, expiresAt),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: qk.allCustomerMemberships.all(userId) })
+      toast.success('유효기간이 변경됐어요')
+    },
+    onError: () => toast.error('유효기간 변경에 실패했어요'),
   })
 }
 

@@ -16,7 +16,7 @@ export async function getStaff(): Promise<StaffMember[]> {
   return data.data
 }
 
-// 예약 시술자 선택용 — 사장님(OWNER)도 포함된 전체 목록
+// 예약 담당자 선택용 — 사장님(OWNER)도 포함된 전체 목록
 export async function getBookableStaff(): Promise<StaffMember[]> {
   const { data } = await apiClient.get<ApiResponse<StaffMember[]>>('/staff/bookable')
   return data.data

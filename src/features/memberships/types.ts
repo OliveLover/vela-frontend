@@ -40,6 +40,27 @@ export interface CustomerMembership {
   is_expired: boolean
 }
 
+// 회원권 현황 페이지(매장 전체 조회)용 — CustomerMembership에 고객 정보가 평탄화돼서 같이 옴
+export interface CustomerMembershipOverview {
+  membership_id: string
+  customer_id: string
+  customer_name: string
+  customer_phone: string
+  name: string
+  type: MembershipType
+  service_id?: string
+  service_name?: string
+  total_amount?: number
+  remaining_amount?: number
+  total_count?: number
+  remaining_count?: number
+  price_paid: number
+  payment_method?: MembershipPaymentMethod
+  purchased_at: string
+  expires_at?: string
+  is_expired: boolean
+}
+
 export interface MembershipTransaction {
   transaction_id: string
   booking_id?: string

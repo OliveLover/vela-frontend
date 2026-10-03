@@ -2,6 +2,7 @@ import apiClient from '../../../api/client.ts'
 import type { PaymentLineItem } from '../../bookings/types.ts'
 import type {
   CustomerMembership,
+  CustomerMembershipOverview,
   MembershipPaymentMethod,
   MembershipPlan,
   MembershipPlanInput,
@@ -73,6 +74,38 @@ export async function getCustomerMemberships(customerId: string): Promise<Custom
     `/customers/${customerId}/memberships`
   )
   return data.data.map(toCustomerMembership)
+}
+
+// 회원권 현황 페이지용 — 고객 하나가 아니라 매장 전체 회원권을 다 가져옴
+interface CustomerMembershipOverviewDto extends Omit<CustomerMembershipOverview, 'payment_method'> {
+  payment_method?: string
+}
+export async function getAllCustomerMemberships(): Promise<CustomerMembershipOverview[]> {
+  const { data } = await apiClient.get<ApiResponse<CustomerMembershipOverviewDto[]>>('/memberships')
+  return data.data.map((dto) => ({
+    ...dto,
+    payment_method: dto.payment_method
+      ? (dto.payment_method.toLowerCase() as MembershipPaymentMethod)
+      : undefined,
+  }))
+}
+
+// 유효기간만 조정 — expiresAt이 null이면 무기한으로 바뀜
+export async function updateCustomerMembershipExpiry(
+  membershipId: string,
+  expiresAt: string | null
+): Promise<CustomerMembershipOverview> {
+  const { data } = await apiClient.patch<ApiResponse<CustomerMembershipOverviewDto>>(
+    `/memberships/${membershipId}`,
+    { expires_at: expiresAt }
+  )
+  const dto = data.data
+  return {
+    ...dto,
+    payment_method: dto.payment_method
+      ? (dto.payment_method.toLowerCase() as MembershipPaymentMethod)
+      : undefined,
+  }
 }
 
 export async function getMembershipTransactions(

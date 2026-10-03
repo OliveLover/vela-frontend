@@ -76,6 +76,14 @@ export default function SearchSelectField({
   }, [options, search, searchable])
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    // 드롭다운이 열려있을 때 Esc는 그 드롭다운만 닫아야지, 상위 모달의 Esc 핸들러까지 같이 먹혀서
+    // 모달 자체가 닫히면 안 됨 — stopPropagation으로 버블링을 막음(닫혀있을 땐 그대로 버블시켜서
+    // 모달이 정상적으로 Esc에 반응하게 둠)
+    if (e.key === 'Escape' && open) {
+      e.stopPropagation()
+      setOpen(false)
+      return
+    }
     if (!open || filtered.length === 0) return
     if (e.key === 'ArrowDown') {
       e.preventDefault()
@@ -94,8 +102,6 @@ export default function SearchSelectField({
       onSelect(picked.id)
       setSearch(picked.name)
       setOpen(false)
-    } else if (e.key === 'Escape') {
-      setOpen(false)
     }
   }
 
@@ -113,6 +119,11 @@ export default function SearchSelectField({
             searchable
               ? (e) => {
                   setSearch(e.target.value)
+                  // 옵션을 고르면(마우스다운에서 preventDefault해서) 입력창이 포커스를 유지한 채
+                  // open만 false가 되는데, 그 상태에서 블러 없이 바로 또 수정하면 open이 그대로
+                  // false라 displayValue가 계속 selected?.name만 가리켜서 입력이 화면에 안 보이고
+                  // 드롭다운도 안 열리는 버그가 있었음 — 편집 중엔 항상 열어서 search값을 보여줌
+                  setOpen(true)
                   if (value) onSelect('')
                   setHighlightedIndex(0)
                 }

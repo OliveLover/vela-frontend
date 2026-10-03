@@ -68,7 +68,7 @@ const staffSummary = [
 
 const statusLabel: Record<string, string> = {
   confirmed: '예약',
-  paid: '결제',
+  paid: '수납',
   unpaid: '미수금',
   cancelled: '취소',
   noshow: '노쇼',
@@ -122,7 +122,7 @@ function StatusChips({ stats }: { stats: ReturnType<typeof calcStats> }) {
           className={styles.chipDot}
           style={{ background: statusColor.paid }}
         />
-        <span className={styles.chipLabel}>결제</span>
+        <span className={styles.chipLabel}>수납</span>
         <span className={styles.chipCount}>{stats.paid}건</span>
       </div>
       <div className={styles.statusChip}>
@@ -325,7 +325,7 @@ function Dashboard() {
           <StatusChips stats={calcStats(myBookings)} />
           <div className={styles.bookingList}>
             {myBookings.length === 0 ? (
-              <p className={styles.empty}>시술자로 배정된 예약이 없습니다</p>
+              <p className={styles.empty}>담당자로 배정된 예약이 없습니다</p>
             ) : (
               myBookings.map((b) => (
                 <div

@@ -112,10 +112,13 @@ export default function BookingFormModal({
   const filteredCustomers = useMemo(() => {
     const q = customerSearch.trim().toLowerCase()
     if (!q) return []
+    // 입력창은 "195-8"처럼 자동으로 하이픈이 붙지만, 저장된 번호 "010-3754-1958"엔 그 조합이
+    // 그대로 안 들어있어서 하이픈 빼고 숫자만 비교해야 뒷자리 검색이 맞음
+    const digitsOnly = customerSearch.replace(/-/g, '')
     return customerList
       .filter(
         (c) =>
-          c.name.toLowerCase().includes(q) || c.phone.includes(customerSearch.trim())
+          c.name.toLowerCase().includes(q) || c.phone.replace(/-/g, '').includes(digitsOnly)
       )
       .slice(0, 8)
   }, [customerList, customerSearch])
@@ -250,10 +253,10 @@ export default function BookingFormModal({
     ? customerList.find((c) => c.customer_id === form.customer_id)
     : undefined
 
-  const billedAmount = booking ? Math.max(booking.total_amount - booking.discount_amount, 0) : 0
-  const unpaidAmount = booking ? Math.max(billedAmount - booking.paid_amount, 0) : 0
   // 결제가 끝난 예약은 예약 상세에서 메모만 수정 가능(결제 내역을 바로잡아 미수가 생기면 다시 수정 가능)
-  const isPaidComplete = !!booking && booking.paid_amount > 0 && unpaidAmount === 0
+  // status로만 판단 — paid_amount는 실제 카드/현금/계좌이체로 들어온 돈만 세서, 선결제 크레딧이나
+  // 회원권만으로 전액 커버된 예약은 paid_amount가 0인데도 status는 'paid'인 경우가 있음
+  const isPaidComplete = !!booking && booking.status === 'paid'
   // 취소/노쇼는 이전 모달(예약 액션 모달)에서 처리되고, 예약 상세에선 조회만 가능
   const readOnly = !!booking && (booking.status === 'cancelled' || booking.status === 'noshow')
   const fieldsLocked = isPaidComplete || readOnly
@@ -370,7 +373,7 @@ export default function BookingFormModal({
               onSelect={handleServiceChange}
             />
             <SearchSelectField
-              label="시술자"
+              label="담당자"
               placeholder="이름으로 검색"
               value={form.staff_id}
               options={activeStaff.map((s) => ({ id: s.shop_user_id, name: s.name }))}

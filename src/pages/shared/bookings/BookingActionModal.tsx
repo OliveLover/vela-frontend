@@ -56,7 +56,7 @@ export default function BookingActionModal({
   const [assigningStaff, setAssigningStaff] = useState(false)
   const [selectedStaffId, setSelectedStaffId] = useState<string | undefined>(undefined)
 
-  // 모달이 어떤 경로(X/Esc/오버레이 클릭/액션 버튼 클릭)로 닫히든 시술자 지정 폼 상태를 초기화.
+  // 모달이 어떤 경로(X/Esc/오버레이 클릭/액션 버튼 클릭)로 닫히든 담당자 지정 폼 상태를 초기화.
   // 이 컴포넌트는 언마운트 없이 재사용되므로, 안 지우면 다음에 여는 다른 예약에도 폼이 남아있음
   const resetAndRun = (fn: () => void) => {
     setAssigningStaff(false)
@@ -68,10 +68,12 @@ export default function BookingActionModal({
   if (!booking) return null
 
   const readOnly = booking.status === 'cancelled' || booking.status === 'noshow'
-  const billedAmount = Math.max(booking.total_amount - booking.discount_amount, 0)
-  const isPaidComplete = booking.paid_amount > 0 && billedAmount - booking.paid_amount <= 0
-  // 결제가 끝났거나(완납) 결제 확인을 한 번이라도 거친(미수금, 0원 확인 포함) 예약은 실수로
-  // 상태를 되돌리지 못하게 취소/노쇼를 막음 — 되돌리려면 결제 정보에서 결제 삭제부터 해야 함.
+  // 완납 여부는 status로만 판단 — paid_amount는 실제 카드/현금/계좌이체로 들어온 돈만 세서,
+  // 선결제 크레딧이나 회원권만으로 전액 커버된 예약은 paid_amount가 0인데도 status는 'paid'라
+  // (paid_amount > 0) 조건으로 판단하면 완납인데도 미완납처럼 취급되는 버그가 있었음
+  const isPaidComplete = booking.status === 'paid'
+  // 결제가 끝났거나(완납) 수납 확인을 한 번이라도 거친(미수금, 0원 확인 포함) 예약은 실수로
+  // 상태를 되돌리지 못하게 취소/노쇼를 막음 — 되돌리려면 수납 정보에서 수납 삭제부터 해야 함.
   // 시술이 이미 시작된 예약도 취소/노쇼가 말이 안 되니 같이 막음
   const statusActionsDisabled = isPaidComplete || booking.status === 'in_progress' || booking.status === 'unpaid'
   const canStartService = booking.status === 'confirmed'
@@ -108,9 +110,9 @@ export default function BookingActionModal({
 
       {assigningStaff ? (
         <>
-          <p className={styles.lockNote}>시술자를 지정하면 시술중으로 바뀌어요.</p>
+          <p className={styles.lockNote}>담당자를 지정하면 시술중으로 바뀌어요.</p>
           <SearchSelectField
-            label="시술자"
+            label="담당자"
             placeholder="이름으로 검색"
             value={selectedStaffId}
             options={activeStaff.map((s) => ({ id: s.shop_user_id, name: s.name }))}
@@ -145,7 +147,7 @@ export default function BookingActionModal({
             <p className={styles.lockNote}>
               예약 상태로 되돌리려면
               <br />
-              결제 정보에서 결제 내역을 삭제해 주세요.
+              수납 정보에서 수납 내역을 삭제해 주세요.
             </p>
           )}
 
@@ -165,7 +167,7 @@ export default function BookingActionModal({
                   className={`${styles.actionBtn} ${styles.actionBtnPrimary}`}
                   onClick={() => resetAndRun(onPay)}
                 >
-                  {booking.paid_amount > 0 || booking.status === 'unpaid' ? '결제 정보' : '결제'}
+                  {isPaidComplete || booking.status === 'unpaid' ? '수납 정보' : '수납'}
                 </button>
                 {canStartService && (
                   <button

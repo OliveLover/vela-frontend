@@ -1,13 +1,19 @@
 .layout {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
+  display: flex;
   gap: 20px;
+  min-width: 0;
+}
+
+.lockFieldset {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
   margin: 0;
   padding: 0;
   border: 0;
   min-width: 0;
 }
-.layout:disabled {
+.lockFieldset:disabled {
   opacity: 0.55;
 }
 
@@ -25,7 +31,7 @@
 }
 @media (max-width: 560px) {
   .layout {
-    grid-template-columns: 1fr;
+    flex-direction: column;
   }
 }
 
@@ -34,7 +40,7 @@
   flex-direction: column;
   gap: 16px;
   min-width: 0;
-  height: 100%;
+  flex: 1;
 }
 
 .memoField {
@@ -44,6 +50,22 @@
 .memoTextarea {
   flex: 1;
   min-height: 80px;
+}
+
+.memoSaveBtn {
+  align-self: flex-end;
+  padding: 9px 20px;
+  border: none;
+  border-radius: 8px;
+  background: var(--color-primary);
+  color: #fff;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+.memoSaveBtn:hover {
+  background: var(--color-primary-hover);
 }
 
 .bookingInfo {
@@ -70,16 +92,6 @@
   color: var(--color-text-primary);
 }
 
-.unpaidDeltaDanger {
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--color-danger);
-}
-.unpaidDeltaGood {
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--color-success);
-}
 
 .field {
   display: flex;
@@ -127,12 +139,22 @@
   color: var(--color-text-secondary);
 }
 
+.paymentNote {
+  margin: 0;
+  /* 초과/부족 안내 문구가 2줄로 줄바꿈될 수 있어서, 안 보일 때도 2줄 높이만큼 미리 확보해둬야
+     문구가 나타났다 사라졌다 할 때 아래 '할인' 필드 위치가 흔들리지 않음 */
+  min-height: 32px;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--color-text-secondary);
+}
+
 .summaryBox {
   display: flex;
   flex-direction: column;
-  /* 원가(취소선)/할인적용 또는 서비스비용/선결제 잔액 사용/미수금차감/결제금액까지 최대 5줄이
-     동시에 다 차도 모달 높이가 변하지 않게 미리 확보 */
-  min-height: 166px;
+  /* 원가(취소선)/할인적용 또는 서비스비용/회원권 차감/선결제 잔액 사용/미수금차감/결제금액까지
+     최대 6줄이 동시에 다 차도 모달 높이가 변하지 않게 미리 확보 */
+  min-height: 199px;
   gap: 8px;
   padding: 10px 14px;
   border-radius: 10px;
@@ -212,7 +234,14 @@
   display: flex;
   flex-direction: column;
   gap: 6px;
+  margin: 0;
+  padding: 0;
+  border: 0;
   min-width: 0;
+  flex: 1;
+}
+.lineList:disabled {
+  opacity: 0.55;
 }
 
 .lineBox {
@@ -286,6 +315,11 @@
   color: var(--color-text-secondary);
 }
 
+.lineReadonlyAmount {
+  font-size: 14px;
+  color: var(--color-text-primary);
+}
+
 .lineRemoveBtn {
   display: flex;
   align-items: center;
@@ -357,6 +391,14 @@
   cursor: not-allowed;
 }
 
+.confirmBtnMuted {
+  background: var(--color-bg-secondary);
+  color: var(--color-text-secondary);
+}
+.confirmBtnMuted:hover {
+  background: var(--color-bg-secondary);
+}
+
 .deleteBtn {
   padding: 9px 16px;
   border: 0.5px solid var(--color-danger);
@@ -398,4 +440,129 @@
   font-size: 14px;
   color: var(--color-text-primary);
   line-height: 1.7;
+}
+
+.membershipList {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 50vh;
+  overflow-y: auto;
+}
+.showDeadBtn {
+  margin-top: 10px;
+  width: 100%;
+  padding: 9px;
+  border: 1px dashed var(--color-border);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--color-text-secondary);
+  font-size: 13px;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+.showDeadBtn:hover {
+  border-color: var(--color-primary);
+  color: var(--color-primary);
+}
+.membershipRow {
+  display: flex;
+  flex-direction: column;
+  border: 0.5px solid var(--color-border);
+  border-radius: 10px;
+  overflow: hidden;
+}
+.membershipRowDisabled {
+  opacity: 0.55;
+}
+.membershipRowMain {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: 100%;
+  padding: 12px 14px;
+  border: none;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+.membershipRowMain:hover:not(:disabled) {
+  background: var(--color-primary-light);
+}
+.membershipRowMain:disabled {
+  cursor: not-allowed;
+}
+.membershipRowTop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.membershipRowName {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--color-text-primary);
+}
+.membershipTypeBadge {
+  flex-shrink: 0;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--color-bg-secondary);
+  color: var(--color-text-secondary);
+  font-size: 11px;
+  font-weight: 500;
+}
+.membershipRowStat {
+  font-size: 12px;
+  color: var(--color-text-secondary);
+}
+.membershipRowReason {
+  font-size: 12px;
+  color: var(--color-danger);
+}
+.membershipExpandBtn {
+  padding: 8px 14px;
+  border: none;
+  border-top: 0.5px solid var(--color-border);
+  background: var(--color-bg-secondary);
+  color: var(--color-text-secondary);
+  font-size: 12px;
+  text-align: left;
+  cursor: pointer;
+}
+.membershipExpandBtn:hover {
+  color: var(--color-primary);
+}
+.membershipHistoryList {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 14px;
+  border-top: 0.5px solid var(--color-border);
+}
+.membershipHistoryItem {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 12px;
+  color: var(--color-text-secondary);
+}
+.membershipHistoryPositive {
+  font-weight: 600;
+  color: var(--color-success);
+}
+.membershipHistoryNegative {
+  font-weight: 600;
+  color: var(--color-text-primary);
+}
+.membershipHistoryNote {
+  color: var(--color-text-secondary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.membershipHistoryEmpty {
+  font-size: 12px;
+  color: var(--color-text-secondary);
 }

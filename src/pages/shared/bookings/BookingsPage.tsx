@@ -300,7 +300,7 @@ export default function BookingsPage() {
 
   const handleFormSave = (data: BookingFormData) => {
     if (editingBooking) {
-      // 시술자가 없던 예약에 시술자를 새로 지정해서 저장하면 시술이 시작된 걸로 보고 자동으로 시술중 전환
+      // 담당자가 없던 예약에 담당자를 새로 지정해서 저장하면 시술이 시작된 걸로 보고 자동으로 시술중 전환
       const autoInProgress =
         !editingBooking.staff_id && !!data.staff_id && editingBooking.status === 'confirmed'
       updateMut.mutate({
@@ -365,6 +365,29 @@ export default function BookingsPage() {
     setEditingBookingId(null)
   }
 
+  // 수납 정보 모달에서 메모만 저장 — 결제줄/회원권/크레딧 로직을 건드리는 /payments가 아니라
+  // 일반 예약 수정(/bookings/{id})으로 보내서 다른 값은 그대로 두고 메모만 바뀌게 함
+  const handleSaveMemo = (bookingId: string, note: string) => {
+    const booking = bookings.find((b) => b.booking_id === bookingId)
+    if (!booking) return
+    updateMut.mutate({
+      id: bookingId,
+      req: {
+        date: booking.date,
+        start_time: booking.start_time,
+        end_time: booking.end_time,
+        service_name: booking.service_name,
+        service_id: booking.service_id,
+        staff_name: booking.staff_name,
+        staff_id: booking.staff_id,
+        status: booking.status,
+        note,
+        total_amount: booking.total_amount,
+        paid_amount: booking.paid_amount,
+      },
+    })
+  }
+
   const handleDelete = (bookingId: string) => {
     deleteMut.mutate(bookingId)
     // 삭제 후엔 첫 모달(예약 액션)로 돌아가지 않고 완전히 닫음
@@ -425,7 +448,7 @@ export default function BookingsPage() {
             />
 
             <SearchSelectField
-              label="시술자"
+              label="담당자"
               value={staffFilter}
               searchable={false}
               options={[
@@ -625,7 +648,7 @@ export default function BookingsPage() {
                 <span className={styles.statValue}>{stats.confirmed}건</span>
               </div>
               <div className={styles.statCard}>
-                <span className={styles.statLabel}>결제</span>
+                <span className={styles.statLabel}>수납</span>
                 <span className={`${styles.statValue} ${styles.statPaid}`}>
                   {stats.paid}건
                 </span>
@@ -818,6 +841,7 @@ export default function BookingsPage() {
           }}
           booking={editingBooking}
           onConfirm={handlePaymentConfirm}
+          onSaveMemo={handleSaveMemo}
         />
       )}
     </div>

@@ -19,7 +19,7 @@ export function useStaff(userId: string) {
   })
 }
 
-// 예약 시술자 드롭다운용 — 사장님(OWNER)도 포함된 전체 목록
+// 예약 담당자 드롭다운용 — 사장님(OWNER)도 포함된 전체 목록
 export function useBookableStaff(userId: string) {
   return useQuery({
     queryKey: qk.staff.bookable(userId),

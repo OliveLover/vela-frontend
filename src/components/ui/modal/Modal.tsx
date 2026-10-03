@@ -23,9 +23,7 @@ function Modal({
   size = 'md',
   footer,
 }: ModalProps) {
-  const overlayRef = useRef<HTMLDivElement>(null)
   const modalRef = useRef<HTMLDivElement>(null)
-  const mouseDownTargetRef = useRef<EventTarget | null>(null)
   const [pos, setPos] = useState<{ x: number; y: number } | null>(null)
   const stackIdRef = useRef(Symbol('modal'))
 
@@ -113,14 +111,7 @@ function Modal({
   if (!isOpen) return null
 
   return createPortal(
-    <div
-      className={styles.overlay}
-      ref={overlayRef}
-      onMouseDown={(e) => { mouseDownTargetRef.current = e.target }}
-      onClick={(e) => {
-        if (e.target === overlayRef.current && mouseDownTargetRef.current === overlayRef.current) onClose()
-      }}
-    >
+    <div className={styles.overlay}>
       <div
         className={`${styles.modal} ${styles[size]}`}
         ref={modalRef}

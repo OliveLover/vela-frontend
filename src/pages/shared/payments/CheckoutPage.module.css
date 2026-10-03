@@ -103,10 +103,6 @@
   font-weight: 700;
   color: var(--color-text-primary);
 }
-.summaryPhone {
-  font-size: 13px;
-  color: var(--color-text-secondary);
-}
 .summaryRow {
   display: flex;
   align-items: center;
@@ -121,11 +117,21 @@
   font-weight: 500;
   color: var(--color-text-primary);
 }
+.summaryMetaWithBadge {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
 
 .actionGrid {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(4, 1fr);
   gap: 10px;
+}
+@media (max-width: 680px) {
+  .actionGrid {
+    grid-template-columns: repeat(2, 1fr);
+  }
 }
 .actionBtn {
   display: flex;
@@ -187,9 +193,7 @@
 
 .mismatchWarning {
   display: block;
-  /* 문구가 길어서 2줄로 줄바꿈될 수 있어서, 안 보일 때도 2줄 높이만큼 미리 확보해둬야
-     문구가 나타났다 사라졌다 할 때 카드 높이가 미세하게 흔들리지 않음 */
-  min-height: 32px;
+  min-height: 16px;
   font-size: 12px;
   line-height: 16px;
   font-weight: 500;

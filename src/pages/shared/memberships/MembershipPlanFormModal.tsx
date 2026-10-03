@@ -32,6 +32,10 @@ function toNumberOrUndefined(raw: string): number | undefined {
   const digits = raw.replace(/\D/g, '')
   return digits === '' ? undefined : parseInt(digits, 10)
 }
+// 금액 입력창엔 천단위 콤마를 붙여서 보여줌(0은 빈칸으로)
+function formatMoney(value: number): string {
+  return value === 0 ? '' : value.toLocaleString()
+}
 
 export default function MembershipPlanFormModal({
   isOpen,
@@ -149,8 +153,8 @@ export default function MembershipPlanFormModal({
               className={styles.input}
               type="text"
               inputMode="numeric"
-              placeholder="270000"
-              value={String(form.price)}
+              placeholder="270,000"
+              value={formatMoney(form.price)}
               onChange={(e) => setForm({ ...form, price: toNumberOrZero(e.target.value) })}
             />
           </div>
@@ -161,8 +165,8 @@ export default function MembershipPlanFormModal({
                 className={styles.input}
                 type="text"
                 inputMode="numeric"
-                placeholder="500000"
-                value={String(form.granted_amount ?? 0)}
+                placeholder="500,000"
+                value={formatMoney(form.granted_amount ?? 0)}
                 onChange={(e) => setForm({ ...form, granted_amount: toNumberOrZero(e.target.value) })}
               />
             </div>

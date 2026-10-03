@@ -33,6 +33,11 @@ interface BookingResponseDto {
   discount_amount: number
   paid_amount: number
   unpaid_amount: number
+  membership_id?: string | null
+  membership_amount?: number
+  subscription_item_id?: string | null
+  subscription_amount?: number
+  credit_delta?: number
 }
 
 // LocalTime이 "HH:mm:ss"로 내려올 수 있어 "HH:mm"로 통일
@@ -59,6 +64,11 @@ function toBooking(dto: BookingResponseDto, shopId: string): Booking {
     discount_amount: dto.discount_amount,
     paid_amount: dto.paid_amount,
     unpaid_amount: dto.unpaid_amount,
+    membership_id: dto.membership_id ?? undefined,
+    membership_amount: dto.membership_amount ?? 0,
+    subscription_item_id: dto.subscription_item_id ?? undefined,
+    subscription_amount: dto.subscription_amount ?? 0,
+    credit_delta: dto.credit_delta ?? 0,
   }
 }
 
@@ -109,11 +119,13 @@ export async function processPayment(id: string, req: ProcessPaymentInput): Prom
     note: req.note,
     reset_confirmation: req.reset_confirmation,
     apply_credit_amount: req.apply_credit_amount,
+    use_membership_id: req.use_membership_id,
+    use_subscription_item_id: req.use_subscription_item_id,
   })
   return toBooking(data.data, '')
 }
 
-// 백엔드 GET/PATCH/DELETE .../payments 응답의 결제 내역 한 줄
+// 백엔드 GET/PATCH/DELETE .../payments 응답의 수납 내역 한 줄
 interface PaymentLineItemResponseDto {
   payment_id: string
   method: string

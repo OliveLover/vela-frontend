@@ -15,12 +15,14 @@ import SubscriptionPage from '../pages/owner/subscription/SubscriptionPage.tsx'
 import PlansPage from '../pages/public/PlansPage.tsx'
 import BookingsPage from '../pages/shared/bookings/BookingsPage.tsx'
 import CustomersPage from '../pages/shared/customers/CustomersPage.tsx'
+import MembershipOverviewPage from '../pages/shared/memberships/MembershipOverviewPage.tsx'
 import MembershipPlansPage from '../pages/shared/memberships/MembershipPlansPage.tsx'
 import CheckoutPage from '../pages/shared/payments/CheckoutPage.tsx'
 import PaymentHistoryPage from '../pages/shared/payments/PaymentHistoryPage.tsx'
 import RevenuesPage from '../pages/shared/revenues/RevenuesPage.tsx'
 import ServicesPage from '../pages/shared/services/ServicesPage.tsx'
 import StaffPage from '../pages/shared/staff/StaffPage.tsx'
+import SubscriptionPlansPage from '../pages/shared/subscriptions/SubscriptionPlansPage.tsx'
 import ShopDashboardPage from '../pages/shop/dashboard/DashboardPage.tsx'
 import PrivateRoute from './PrivateRoute.tsx'
 
@@ -143,6 +145,26 @@ export const router = createBrowserRouter([
     ),
   },
   {
+    path: '/owner/memberships/overview',
+    element: (
+      <PrivateRoute roles={['OWNER']}>
+        <AppLayout>
+          <MembershipOverviewPage />
+        </AppLayout>
+      </PrivateRoute>
+    ),
+  },
+  {
+    path: '/owner/subscription-plans',
+    element: (
+      <PrivateRoute roles={['OWNER']}>
+        <AppLayout>
+          <SubscriptionPlansPage />
+        </AppLayout>
+      </PrivateRoute>
+    ),
+  },
+  {
     path: '/owner/payments/checkout',
     element: (
       <PrivateRoute roles={['OWNER']}>
@@ -260,6 +282,26 @@ export const router = createBrowserRouter([
       <PrivateRoute roles={['MANAGER']}>
         <AppLayout>
           <MembershipPlansPage />
+        </AppLayout>
+      </PrivateRoute>
+    ),
+  },
+  {
+    path: '/shop/memberships/overview',
+    element: (
+      <PrivateRoute roles={['MANAGER']}>
+        <AppLayout>
+          <MembershipOverviewPage />
+        </AppLayout>
+      </PrivateRoute>
+    ),
+  },
+  {
+    path: '/shop/subscription-plans',
+    element: (
+      <PrivateRoute roles={['MANAGER']}>
+        <AppLayout>
+          <SubscriptionPlansPage />
         </AppLayout>
       </PrivateRoute>
     ),

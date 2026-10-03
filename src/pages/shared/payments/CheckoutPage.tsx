@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import {
   MdAccountBalance,
   MdAttachMoney,
+  MdAutorenew,
   MdCardGiftcard,
   MdCheckBox,
   MdCheckBoxOutlineBlank,
@@ -20,12 +21,14 @@ import { useAddCredit, useCustomers } from '../../../features/customers/api/useC
 import type { Customer } from '../../../features/customers/types.ts'
 import { useMembershipPlans, usePurchaseMembership } from '../../../features/memberships/api/useMemberships.ts'
 import type { MembershipPlan } from '../../../features/memberships/types.ts'
+import { useSubscriptionPlans, usePurchaseSubscription } from '../../../features/subscriptions/api/useSubscriptions.ts'
+import type { SubscriptionPlan } from '../../../features/subscriptions/types.ts'
 import { getActiveShop, useAuthStore } from '../../../store/authStore.ts'
 import { toast } from '../../../store/toastStore.ts'
 import { formatPhoneNumber, formatPrice } from '../../../utils/format.ts'
 import styles from './CheckoutPage.module.css'
 
-type Action = 'membership' | 'unpaid' | 'credit'
+type Action = 'membership' | 'subscription' | 'unpaid' | 'credit'
 
 const MAX_LINES = 5
 
@@ -42,6 +45,12 @@ interface PoolLine {
 }
 
 interface MembershipCartItem {
+  planId: string
+  name: string
+  price: number
+}
+
+interface SubscriptionCartItem {
   planId: string
   name: string
   price: number
@@ -99,6 +108,7 @@ export default function CheckoutPage() {
   const selectedCustomer = customerList.find((c) => c.customer_id === selectedCustomerId)
 
   const [membershipItems, setMembershipItems] = useState<MembershipCartItem[]>([])
+  const [subscriptionItems, setSubscriptionItems] = useState<SubscriptionCartItem[]>([])
   const [bookingAmounts, setBookingAmounts] = useState<Record<string, string>>({})
   const [creditAmount, setCreditAmount] = useState('')
   const [lines, setLines] = useState<PoolLine[]>([])
@@ -106,6 +116,7 @@ export default function CheckoutPage() {
 
   const resetCart = () => {
     setMembershipItems([])
+    setSubscriptionItems([])
     setBookingAmounts({})
     setCreditAmount('')
     setLines([])
@@ -133,10 +144,14 @@ export default function CheckoutPage() {
   const { data: plans = [] } = useMembershipPlans(userId)
   const activePlans = plans.filter((p) => p.is_active)
 
+  const { data: subscriptionPlans = [] } = useSubscriptionPlans(userId)
+  const activeSubscriptionPlans = subscriptionPlans.filter((p) => p.is_active)
+
   const { data: bookings = [], isLoading: bookingsLoading } = useCustomerBookings(selectedCustomer?.customer_id)
   const unpaidBookings = bookings.filter((b) => b.status === 'unpaid')
 
   const purchaseMut = usePurchaseMembership(selectedCustomer?.customer_id)
+  const purchaseSubscriptionMut = usePurchaseSubscription(selectedCustomer?.customer_id)
   const processPaymentMut = useProcessPayment(shopId)
   const addCreditMut = useAddCredit(selectedCustomer?.customer_id ?? '')
 
@@ -149,6 +164,17 @@ export default function CheckoutPage() {
   }
   const removeMembership = (planId: string) => {
     setMembershipItems((prev) => prev.filter((m) => m.planId !== planId))
+  }
+
+  const toggleSubscription = (plan: SubscriptionPlan) => {
+    setSubscriptionItems((prev) =>
+      prev.some((s) => s.planId === plan.plan_id)
+        ? prev.filter((s) => s.planId !== plan.plan_id)
+        : [...prev, { planId: plan.plan_id, name: plan.name, price: plan.price }]
+    )
+  }
+  const removeSubscription = (planId: string) => {
+    setSubscriptionItems((prev) => prev.filter((s) => s.planId !== planId))
   }
 
   const toggleBooking = (b: Booking) => {
@@ -175,11 +201,12 @@ export default function CheckoutPage() {
   }
 
   const membershipTotal = membershipItems.reduce((sum, m) => sum + m.price, 0)
+  const subscriptionTotal = subscriptionItems.reduce((sum, s) => sum + s.price, 0)
   const unpaidTotal = Object.values(bookingAmounts).reduce((sum, a) => sum + (Number(a) || 0), 0)
   const creditAmountNum = Number(creditAmount) || 0
-  const grandTotal = membershipTotal + unpaidTotal + creditAmountNum
+  const grandTotal = membershipTotal + subscriptionTotal + unpaidTotal + creditAmountNum
   const selectedBookings = unpaidBookings.filter((b) => b.booking_id in bookingAmounts)
-  const hasCartItems = membershipItems.length > 0 || selectedBookings.length > 0 || creditAmountNum > 0
+  const hasCartItems = membershipItems.length > 0 || subscriptionItems.length > 0 || selectedBookings.length > 0 || creditAmountNum > 0
 
   const linesTotal = lines.reduce((sum, l) => sum + (Number(l.amount) || 0), 0)
   const canConfirm = grandTotal > 0 && linesTotal === grandTotal
@@ -204,8 +231,9 @@ export default function CheckoutPage() {
   const handleConfirm = async () => {
     if (!selectedCustomer || !canConfirm) return
 
-    const targets: { type: 'membership' | 'booking' | 'credit'; amount: number; booking?: Booking; planId?: string }[] = []
+    const targets: { type: 'membership' | 'subscription' | 'booking' | 'credit'; amount: number; booking?: Booking; planId?: string }[] = []
     for (const m of membershipItems) targets.push({ type: 'membership', amount: m.price, planId: m.planId })
+    for (const s of subscriptionItems) targets.push({ type: 'subscription', amount: s.price, planId: s.planId })
     for (const b of selectedBookings) {
       const amt = Number(bookingAmounts[b.booking_id]) || 0
       if (amt > 0) targets.push({ type: 'booking', amount: amt, booking: b })
@@ -220,6 +248,8 @@ export default function CheckoutPage() {
         const payments = allocations[i]
         if (t.type === 'membership' && t.planId) {
           await purchaseMut.mutateAsync({ planId: t.planId, payments })
+        } else if (t.type === 'subscription' && t.planId) {
+          await purchaseSubscriptionMut.mutateAsync({ planId: t.planId, payments })
         } else if (t.type === 'booking' && t.booking) {
           await processPaymentMut.mutateAsync({
             id: t.booking.booking_id,
@@ -238,18 +268,18 @@ export default function CheckoutPage() {
           await addCreditMut.mutateAsync({ id: selectedCustomer.customer_id, payments })
         }
       }
-      toast.success('결제가 완료됐어요')
+      toast.success('수납이 완료됐어요')
       resetCart()
     } catch {
-      toast.error('결제 처리 중 일부 항목이 실패했어요. 내역을 확인해주세요')
+      toast.error('수납 처리 중 일부 항목이 실패했어요. 내역을 확인해주세요')
     }
   }
 
-  const isPending = purchaseMut.isPending || processPaymentMut.isPending || addCreditMut.isPending
+  const isPending = purchaseMut.isPending || purchaseSubscriptionMut.isPending || processPaymentMut.isPending || addCreditMut.isPending
 
   return (
     <div className={styles.page}>
-      <AdminPageHeader title="수납" subtitle="예약 없이 바로 처리하는 결제예요" />
+      <AdminPageHeader title="수납 처리" subtitle="예약 없이 바로 처리하는 수납이에요" />
 
       <div className={styles.searchCard}>
         <CustomerSearchField customerList={customerList} onSelect={handleSelectCustomer} />
@@ -261,15 +291,26 @@ export default function CheckoutPage() {
             <div className={styles.summaryCard}>
               <div className={styles.summaryTop}>
                 <span className={styles.summaryName}>{selectedCustomer.name}</span>
-                <span className={styles.summaryPhone}>{selectedCustomer.phone}</span>
+              </div>
+              <div className={styles.summaryRow}>
+                <span className={styles.summaryLabel}>전화번호</span>
+                <span className={styles.summaryMeta}>{selectedCustomer.phone}</span>
               </div>
               {(selectedCustomer.birth_date || selectedCustomer.gender) && (
                 <div className={styles.summaryRow}>
                   <span className={styles.summaryLabel}>생년월일 / 성별</span>
-                  <span className={styles.summaryMeta}>
-                    {formatBirthDate(selectedCustomer.birth_date)}
-                    {selectedCustomer.gender ? ` / ${genderLabel[selectedCustomer.gender] ?? selectedCustomer.gender}` : ''}
-                  </span>
+                  <div className={styles.summaryMetaWithBadge}>
+                    <span className={styles.summaryMeta}>{formatBirthDate(selectedCustomer.birth_date)}</span>
+                    {selectedCustomer.gender && (
+                      <>
+                        <span className={styles.summaryMeta}>/</span>
+                        <StatusBadge
+                          label={genderLabel[selectedCustomer.gender] ?? selectedCustomer.gender}
+                          variant={selectedCustomer.gender === 'MALE' ? 'info' : 'danger'}
+                        />
+                      </>
+                    )}
+                  </div>
                 </div>
               )}
               {(() => {
@@ -295,6 +336,14 @@ export default function CheckoutPage() {
               >
                 <MdCardGiftcard size={22} />
                 회원권 판매
+              </button>
+              <button
+                type="button"
+                className={`${styles.actionBtn} ${subscriptionItems.length > 0 ? styles.actionBtnActive : ''}`}
+                onClick={() => setOpenModal('subscription')}
+              >
+                <MdAutorenew size={22} />
+                구독 판매
               </button>
               <button
                 type="button"
@@ -375,7 +424,7 @@ export default function CheckoutPage() {
 
               <span className={styles.mismatchWarning}>
                 {grandTotal > 0 && linesTotal !== grandTotal
-                  ? "'입력한 금액 합계'와 '총 결제 금액'이 일치해야 합니다."
+                  ? "'입력한 금액 합계'와 '총 수납 금액'이 일치해야 합니다."
                   : ' '}
               </span>
             </div>
@@ -384,7 +433,7 @@ export default function CheckoutPage() {
           <div className={styles.cartColumn}>
             <div className={`${styles.section} ${styles.cartCard}`}>
               <div className={styles.field}>
-                <label className={styles.label}>결제해야 할 내역</label>
+                <label className={styles.label}>수납해야 할 내역</label>
                 <div className={styles.cartBox}>
                   {!hasCartItems ? (
                     <span className={styles.cartEmpty}>위에서 항목을 선택하면 여기 표시돼요</span>
@@ -398,6 +447,16 @@ export default function CheckoutPage() {
                           <MdCardGiftcard size={16} className={styles.lineMethodIcon} />
                           <span className={styles.cartLabel}>회원권 · {m.name}</span>
                           <span className={styles.cartAmount}>{m.price.toLocaleString()}원</span>
+                        </div>
+                      ))}
+                      {subscriptionItems.map((s) => (
+                        <div key={s.planId} className={styles.cartRow}>
+                          <button type="button" className={styles.lineRemoveBtn} onClick={() => removeSubscription(s.planId)}>
+                            <MdClose size={14} />
+                          </button>
+                          <MdAutorenew size={16} className={styles.lineMethodIcon} />
+                          <span className={styles.cartLabel}>구독 · {s.name}</span>
+                          <span className={styles.cartAmount}>{s.price.toLocaleString()}원</span>
                         </div>
                       ))}
                       {selectedBookings.map((b) => (
@@ -435,7 +494,7 @@ export default function CheckoutPage() {
               </div>
 
               <div className={styles.cartRowTotal}>
-                <span className={styles.cartLabel}>총 결제 금액</span>
+                <span className={styles.cartLabel}>총 수납 금액</span>
                 <span className={styles.cartAmount}>{grandTotal.toLocaleString()}원</span>
               </div>
 
@@ -445,7 +504,7 @@ export default function CheckoutPage() {
                 disabled={!canConfirm || isPending}
                 onClick={handleConfirm}
               >
-                결제 확인
+                수납 확인
               </button>
             </div>
           </div>
@@ -466,6 +525,31 @@ export default function CheckoutPage() {
                   key={p.plan_id}
                   className={`${styles.modalRow} ${checked ? styles.modalRowChecked : ''}`}
                   onClick={() => toggleMembership(p)}
+                >
+                  {checked ? <MdCheckBox size={20} /> : <MdCheckBoxOutlineBlank size={20} />}
+                  <span className={styles.modalRowName}>{p.name}</span>
+                  <span className={styles.modalRowPrice}>{formatPrice(p.price)}</span>
+                </div>
+              )
+            })}
+          </div>
+        )}
+      </Modal>
+
+      <Modal isOpen={openModal === 'subscription'} onClose={() => setOpenModal(null)} title="구독 판매" size="sm" footer={
+        <button type="button" className={styles.confirmBtn} onClick={() => setOpenModal(null)}>완료</button>
+      }>
+        {activeSubscriptionPlans.length === 0 ? (
+          <p className={styles.empty}>판매 가능한 구독 상품이 없어요.</p>
+        ) : (
+          <div className={styles.modalList}>
+            {activeSubscriptionPlans.map((p) => {
+              const checked = subscriptionItems.some((s) => s.planId === p.plan_id)
+              return (
+                <div
+                  key={p.plan_id}
+                  className={`${styles.modalRow} ${checked ? styles.modalRowChecked : ''}`}
+                  onClick={() => toggleSubscription(p)}
                 >
                   {checked ? <MdCheckBox size={20} /> : <MdCheckBoxOutlineBlank size={20} />}
                   <span className={styles.modalRowName}>{p.name}</span>
@@ -546,8 +630,11 @@ function CustomerSearchField({ customerList, onSelect }: { customerList: Custome
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase()
     if (!q) return []
+    // 입력창은 "195-8"처럼 자동으로 하이픈이 붙지만, 저장된 번호 "010-3754-1958"엔 그 조합이
+    // 그대로 안 들어있어서 하이픈 빼고 숫자만 비교해야 뒷자리 검색이 맞음
+    const digitsOnly = search.replace(/-/g, '')
     return customerList
-      .filter((c) => c.name.toLowerCase().includes(q) || c.phone.includes(search.trim()))
+      .filter((c) => c.name.toLowerCase().includes(q) || c.phone.replace(/-/g, '').includes(digitsOnly))
       .slice(0, 8)
   }, [customerList, search])
 

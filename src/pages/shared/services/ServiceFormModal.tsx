@@ -8,6 +8,9 @@ interface ServiceFormModalProps {
   onClose: () => void
   service: Service | null
   onSave: (data: ServiceInput) => void
+  // true면 조회 전용 — 입력 비활성화하고 저장 버튼 없이 닫기만 가능. 다른 화면(구독 상품 구성 등)에서
+  // 서비스 상세를 보여줄 때 전용 뷰를 새로 안 만들고 이 모달을 그대로 재사용하려고 추가함
+  readOnly?: boolean
 }
 
 const defaultForm = {
@@ -17,11 +20,17 @@ const defaultForm = {
   is_active: true,
 }
 
+// 가격 입력창엔 천단위 콤마를 붙여서 보여줌(0은 빈칸으로)
+function formatMoney(value: number): string {
+  return value === 0 ? '' : value.toLocaleString()
+}
+
 export default function ServiceFormModal({
   isOpen,
   onClose,
   service,
   onSave,
+  readOnly = false,
 }: ServiceFormModalProps) {
   const [form, setForm] = useState(defaultForm)
 
@@ -45,14 +54,20 @@ export default function ServiceFormModal({
       title={service ? '서비스 상세' : '서비스 추가'}
       size="sm"
       footer={
-        <>
+        readOnly ? (
           <button className={styles.cancelBtn} onClick={onClose}>
-            취소
+            닫기
           </button>
-          <button className={styles.saveBtn} onClick={() => onSave(form)}>
-            저장
-          </button>
-        </>
+        ) : (
+          <>
+            <button className={styles.cancelBtn} onClick={onClose}>
+              취소
+            </button>
+            <button className={styles.saveBtn} onClick={() => onSave(form)}>
+              저장
+            </button>
+          </>
+        )
       }
     >
       <div className={styles.form}>
@@ -63,6 +78,7 @@ export default function ServiceFormModal({
             type="text"
             placeholder="예: 커트"
             value={form.name}
+            disabled={readOnly}
             onChange={(e) => setForm({ ...form, name: e.target.value })}
           />
         </div>
@@ -74,8 +90,9 @@ export default function ServiceFormModal({
               className={styles.input}
               type="text"
               inputMode="numeric"
-              placeholder="30000"
-              value={String(form.price)}
+              placeholder="30,000"
+              value={formatMoney(form.price)}
+              disabled={readOnly}
               onChange={(e) => {
                 const raw = e.target.value.replace(/\D/g, '')
                 setForm({ ...form, price: raw === '' ? 0 : parseInt(raw, 10) })
@@ -90,6 +107,7 @@ export default function ServiceFormModal({
               inputMode="numeric"
               placeholder="60"
               value={String(form.duration_minutes)}
+              disabled={readOnly}
               onChange={(e) => {
                 const raw = e.target.value.replace(/\D/g, '')
                 setForm({ ...form, duration_minutes: raw === '' ? 0 : parseInt(raw, 10) })
@@ -108,6 +126,7 @@ export default function ServiceFormModal({
           <span className={styles.label}>활성화</span>
           <button
             className={`${styles.toggle} ${form.is_active ? styles.toggleOn : ''}`}
+            disabled={readOnly}
             onClick={() => setForm({ ...form, is_active: !form.is_active })}
           />
         </div>

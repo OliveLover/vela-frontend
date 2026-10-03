@@ -1,14 +1,16 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { BsLayoutSidebar, BsMoonStars, BsSun } from 'react-icons/bs'
 import { IoLogOutOutline } from 'react-icons/io5'
 import {
   MdAttachMoney,
+  MdAutorenew,
   MdBarChart,
   MdCalendarMonth,
   MdCardMembership,
   MdClose,
   MdDashboard,
+  MdFactCheck,
   MdLoyalty,
   MdPayments,
   MdPeople,
@@ -57,14 +59,30 @@ const menuByRole: Record<MenuRole, MenuItem[]> = {
     { label: '예약', icon: <MdCalendarMonth />, path: '/owner/bookings' },
     { label: '고객 관리', icon: <MdPeople />, path: '/owner/customers' },
     { label: '서비스 관리', icon: <MdStore />, path: '/owner/services' },
-    { label: '회원권 관리', icon: <MdLoyalty />, path: '/owner/memberships' },
     {
-      label: '결제',
-      icon: <MdPayments />,
-      path: '#',
+      label: '회원권',
+      icon: <MdLoyalty />,
+      path: '#owner-membership',
       children: [
-        { label: '수납', icon: <MdShoppingCart />, path: '/owner/payments/checkout' },
-        { label: '결제 이력', icon: <MdReceiptLong />, path: '/owner/payments/history' },
+        { label: '회원권 관리', icon: <MdLoyalty />, path: '/owner/memberships' },
+        { label: '회원권 현황', icon: <MdFactCheck />, path: '/owner/memberships/overview' },
+      ],
+    },
+    {
+      label: '정기구독',
+      icon: <MdAutorenew />,
+      path: '#owner-subscription',
+      children: [
+        { label: '정기구독 관리', icon: <MdAutorenew />, path: '/owner/subscription-plans' },
+      ],
+    },
+    {
+      label: '수납',
+      icon: <MdPayments />,
+      path: '#owner-payment',
+      children: [
+        { label: '수납 처리', icon: <MdShoppingCart />, path: '/owner/payments/checkout' },
+        { label: '수납 이력', icon: <MdReceiptLong />, path: '/owner/payments/history' },
       ],
     },
     { label: '직원 관리', icon: <MdPerson />, path: '/owner/staff' },
@@ -73,7 +91,7 @@ const menuByRole: Record<MenuRole, MenuItem[]> = {
     {
       label: '관리',
       icon: <MdSettings />,
-      path: '#',
+      path: '#owner-settings',
       children: [
         { label: '매장 설정', icon: <MdStore />, path: '/owner/settings' },
         { label: '구독', icon: <MdCardMembership />, path: '/owner/subscription' },
@@ -85,14 +103,30 @@ const menuByRole: Record<MenuRole, MenuItem[]> = {
     { label: '예약', icon: <MdCalendarMonth />, path: '/shop/bookings' },
     { label: '고객 관리', icon: <MdPeople />, path: '/shop/customers' },
     { label: '서비스 관리', icon: <MdStore />, path: '/shop/services' },
-    { label: '회원권 관리', icon: <MdLoyalty />, path: '/shop/memberships' },
     {
-      label: '결제',
-      icon: <MdPayments />,
-      path: '#',
+      label: '회원권',
+      icon: <MdLoyalty />,
+      path: '#shop-membership',
       children: [
-        { label: '수납', icon: <MdShoppingCart />, path: '/shop/payments/checkout' },
-        { label: '결제 이력', icon: <MdReceiptLong />, path: '/shop/payments/history' },
+        { label: '회원권 관리', icon: <MdLoyalty />, path: '/shop/memberships' },
+        { label: '회원권 현황', icon: <MdFactCheck />, path: '/shop/memberships/overview' },
+      ],
+    },
+    {
+      label: '정기구독',
+      icon: <MdAutorenew />,
+      path: '#shop-subscription',
+      children: [
+        { label: '정기구독 관리', icon: <MdAutorenew />, path: '/shop/subscription-plans' },
+      ],
+    },
+    {
+      label: '수납',
+      icon: <MdPayments />,
+      path: '#shop-payment',
+      children: [
+        { label: '수납 처리', icon: <MdShoppingCart />, path: '/shop/payments/checkout' },
+        { label: '수납 이력', icon: <MdReceiptLong />, path: '/shop/payments/history' },
       ],
     },
     { label: '직원 관리', icon: <MdPerson />, path: '/shop/staff' },
@@ -112,9 +146,15 @@ interface FlyoutPortalProps {
 }
 
 function FlyoutPortal({ anchorRef, children, onClose }: FlyoutPortalProps) {
-  const [pos, setPos] = useState({ top: 0, left: 0 })
+  // 초기값을 {0,0}으로 두고 effect에서 재계산하면, 화면에 (0,0)으로 한 프레임 그려졌다가
+  // 제 위치로 튀는 깜빡임이 생김 — 마운트 시점에 이미 anchorRef는 채워져 있으니 최초 렌더부터
+  // 바로 계산하고, 혹시 모를 레이아웃 변동 대비로 useLayoutEffect(페인트 전에 동기 실행)로 보정
+  const [pos, setPos] = useState(() => {
+    const rect = anchorRef.current?.getBoundingClientRect()
+    return rect ? { top: rect.top, left: rect.right + 4 } : { top: 0, left: 0 }
+  })
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!anchorRef.current) return
     const rect = anchorRef.current.getBoundingClientRect()
     setPos({ top: rect.top, left: rect.right + 4 })
@@ -127,7 +167,7 @@ function FlyoutPortal({ anchorRef, children, onClose }: FlyoutPortalProps) {
       }
     }
     document.addEventListener('click', handler)
-    return () => document.removeEventListener('mousedown', handler)
+    return () => document.removeEventListener('click', handler)
   }, [anchorRef, onClose])
 
   return createPortal(
@@ -169,7 +209,7 @@ function Sidebar({ drawerOpen, onDrawerChange }: SidebarProps) {
     : undefined
   // 마이그레이션 중이라 핵심 로직(예약/고객/서비스/직원)에만 집중하려고 나머지 메뉴는 잠깐 숨김.
   // 다시 다 보이게 하려면 .filter(...) 줄만 지우면 됨.
-  const VISIBLE_MENU_LABELS = new Set(['예약', '고객 관리', '서비스 관리', '회원권 관리', '결제', '직원 관리'])
+  const VISIBLE_MENU_LABELS = new Set(['예약', '고객 관리', '서비스 관리', '회원권', '정기구독', '수납', '직원 관리'])
   const menus: MenuItem[] = (menuByRole[effectiveRole] ?? []).filter((m) =>
     VISIBLE_MENU_LABELS.has(m.label)
   )
