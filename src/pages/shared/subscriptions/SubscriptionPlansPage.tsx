@@ -36,7 +36,11 @@ const STATUS_OPTIONS = [
 const cycleLabel: Record<CycleUnit, string> = { WEEK: '주', MONTH: '월' }
 
 function formatItems(plan: SubscriptionPlan) {
-  return plan.items.map((i) => `${i.service_name} ${i.count_per_cycle}회/${cycleLabel[i.cycle_unit]}`).join(', ')
+  return plan.items
+    .map((i) => i.type === 'AMOUNT'
+      ? `${i.service_name} ${(i.amount_per_cycle ?? 0).toLocaleString()}원/${cycleLabel[i.cycle_unit]}`
+      : `${i.service_name} ${i.count_per_cycle}회/${cycleLabel[i.cycle_unit]}`)
+    .join(', ')
 }
 
 function formatDuration(months: number) {
@@ -48,8 +52,11 @@ function formatDuration(months: number) {
 function calcValuePercent(plan: SubscriptionPlan, serviceList: Service[]): number | null {
   if (plan.price <= 0) return null
   const configuredValue = plan.items.reduce((sum, item) => {
+    if (item.type === 'AMOUNT') {
+      return sum + (item.amount_per_cycle ?? 0)
+    }
     const price = serviceList.find((s) => s.service_id === item.service_id)?.price ?? 0
-    return sum + price * item.count_per_cycle
+    return sum + price * (item.count_per_cycle ?? 0)
   }, 0)
   const totalValue = configuredValue * plan.duration_months
   return Math.round((totalValue / plan.price) * 100)

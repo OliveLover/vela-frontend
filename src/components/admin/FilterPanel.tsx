@@ -13,8 +13,12 @@ export interface BubbleOption {
 export interface BubbleConfig {
   label: string
   value: BubbleValue
-  options: BubbleOption[]
   onChange: (value: BubbleValue) => void
+  // 기본(select) 버블은 options 중 하나를 고르는 식 — 자유 텍스트 검색이 필요하면
+  // type: 'text'로 바꾸고 options 대신 textPlaceholder만 넘기면 드롭다운에 입력창이 뜸
+  type?: 'select' | 'text'
+  options?: BubbleOption[]
+  textPlaceholder?: string
 }
 
 export interface FilterPanelProps {
@@ -157,7 +161,9 @@ export default function FilterPanel({
         >
           {bubbles.map((bubble, idx) => {
             const isActive = bubble.value !== undefined
-            const activeLabel = bubble.options.find((o) => o.value === bubble.value)?.label
+            const activeLabel = bubble.type === 'text'
+              ? (typeof bubble.value === 'string' ? bubble.value : undefined)
+              : bubble.options?.find((o) => o.value === bubble.value)?.label
 
             return (
               <div
@@ -178,19 +184,27 @@ export default function FilterPanel({
                 {openBubbleIdx === idx && (
                   <div className={styles.dropdown}>
                     <div className={styles.dropdownInner}>
-                      {bubble.options.map((opt) => (
-                        <button
-                          key={String(opt.value)}
-                          className={`${styles.dropdownItem} ${bubble.value === opt.value ? styles.dropdownItemActive : ''}`}
-                          onClick={() => {
-                            bubble.onChange(opt.value)
-                            setOpenBubbleIdx(null)
-                          }}
-                        >
-                          {bubble.value === opt.value && <MdCheck size={14} />}
-                          {opt.label}
-                        </button>
-                      ))}
+                      {bubble.type === 'text' ? (
+                        <TextBubbleInput
+                          value={typeof bubble.value === 'string' ? bubble.value : ''}
+                          placeholder={bubble.textPlaceholder}
+                          onChange={(v) => bubble.onChange(v || undefined)}
+                        />
+                      ) : (
+                        bubble.options?.map((opt) => (
+                          <button
+                            key={String(opt.value)}
+                            className={`${styles.dropdownItem} ${bubble.value === opt.value ? styles.dropdownItemActive : ''}`}
+                            onClick={() => {
+                              bubble.onChange(opt.value)
+                              setOpenBubbleIdx(null)
+                            }}
+                          >
+                            {bubble.value === opt.value && <MdCheck size={14} />}
+                            {opt.label}
+                          </button>
+                        ))
+                      )}
                     </div>
                   </div>
                 )}
@@ -201,5 +215,42 @@ export default function FilterPanel({
       )}
     </>,
     document.body
+  )
+}
+
+interface TextBubbleInputProps {
+  value: string
+  placeholder?: string
+  onChange: (value: string) => void
+}
+
+// 자유 텍스트 버블의 입력창 — 메인 검색창과 같은 디바운스 패턴. Enter는 패널 전체를 닫는
+// 전역 Escape/Enter 핸들러로 전파되면 안 되니 여기서 막음(입력 중 Enter로 패널째 닫히는 사고 방지)
+function TextBubbleInput({ value, placeholder, onChange }: TextBubbleInputProps) {
+  const [inputValue, setInputValue] = useState(value)
+  const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+
+  const handleChange = (v: string) => {
+    setInputValue(v)
+    if (debounceRef.current) clearTimeout(debounceRef.current)
+    debounceRef.current = setTimeout(() => onChange(v.trim()), 300)
+  }
+
+  return (
+    <div className={styles.textInputWrap}>
+      <input
+        className={styles.textInput}
+        placeholder={placeholder}
+        value={inputValue}
+        autoFocus
+        onChange={(e) => handleChange(e.target.value)}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter') {
+            e.stopPropagation()
+            e.currentTarget.blur()
+          }
+        }}
+      />
+    </div>
   )
 }

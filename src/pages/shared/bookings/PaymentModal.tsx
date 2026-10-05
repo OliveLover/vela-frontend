@@ -134,6 +134,7 @@ export default function PaymentModal({
   // 기본으론 숨기고 눌러야만 펼쳐서 보여줌(서비스 불일치처럼 이 예약에만 못 쓰는 건 계속 보여줌)
   const [showDeadMemberships, setShowDeadMemberships] = useState(false)
   const [appliedSubscriptionItem, setAppliedSubscriptionItem] = useState<FlatSubscriptionItem | null>(null)
+  const [subscriptionAmount, setSubscriptionAmount] = useState('0')
   const [subscriptionPickerOpen, setSubscriptionPickerOpen] = useState(false)
   const [confirmDeletePayment, setConfirmDeletePayment] = useState(false)
   const [deleteConfirmText, setDeleteConfirmText] = useState('')
@@ -171,11 +172,12 @@ export default function PaymentModal({
       const existing = s.items.find((i) => i.item_id === booking.subscription_item_id)
       if (existing) {
         setAppliedSubscriptionItem({ ...existing, subscription_id: s.subscription_id, subscription_name: s.name, is_expired: s.is_expired })
+        setSubscriptionAmount(String(booking.subscription_amount ?? 0))
         break
       }
     }
     subscriptionInitialized.current = true
-  }, [subscriptions, booking.subscription_item_id])
+  }, [subscriptions, booking.subscription_item_id, booking.subscription_amount])
 
   // 회원권과 같은 이유로 — 이 예약이 이미 선결제 크레딧을 쓰고 있었으면(booking.credit_delta > 0)
   // 재조회 시 한 줄로 복원해서 보여줌. 음수(초과결제로 적립)면 복원할 "쓴 줄"이 없음
@@ -239,9 +241,24 @@ export default function PaymentModal({
       ? Math.min(Number(membershipAmount) || 0, membershipMaxApplicable)
       : membershipMaxApplicable
 
-  // 구독 차감은 회원권 횟수형과 같은 고정 1회 차감 — 선택돼 있으면 그 시점 남은 청구액 전부를 커버
+  // 구독 차감 미리보기 — 회원권과 같은 규칙. 횟수형은 고정으로 남은 청구액 전부를 커버,
+  // 금액형은 남은 청구액/잔액 중 작은 값까지 조절 가능(이유도 회원권 금액형과 동일 —
+  // 재수정 시 이 예약이 전에 썼던 몫을 다시 더해줘야 상한이 안 깎여 보임)
   const remainingBeforeSubscription = Math.max(remainingBeforeMembership - appliedMembershipNum, 0)
-  const appliedSubscriptionNum = appliedSubscriptionItem ? remainingBeforeSubscription : 0
+  const ownPreviousSubscriptionAmount =
+    appliedSubscriptionItem && booking.subscription_item_id === appliedSubscriptionItem.item_id
+      ? booking.subscription_amount ?? 0
+      : 0
+  const subscriptionMaxApplicable = !appliedSubscriptionItem
+    ? 0
+    : appliedSubscriptionItem.type === 'AMOUNT'
+      ? Math.min((appliedSubscriptionItem.remaining_amount ?? 0) + ownPreviousSubscriptionAmount, remainingBeforeSubscription)
+      : remainingBeforeSubscription
+  const appliedSubscriptionNum = !appliedSubscriptionItem
+    ? 0
+    : appliedSubscriptionItem.type === 'AMOUNT'
+      ? Math.min(Number(subscriptionAmount) || 0, subscriptionMaxApplicable)
+      : subscriptionMaxApplicable
 
   const remainingBeforeCredit = Math.max(remainingBeforeSubscription - appliedSubscriptionNum, 0)
   // existingCredit도 같은 이유로 이 예약이 전에 썼던 크레딧만큼 이미 차감된 값이라 되돌려 더해줌
@@ -331,14 +348,19 @@ export default function PaymentModal({
   }
 
   // 구독 차감 모달에서 고르면 바로 줄로 추가(실제로는 use_subscription_item_id로 따로 보내짐) —
-  // 고정 1회 차감이라 금액 입력은 없음(회원권 횟수형과 같은 패턴)
+  // 회원권과 같은 패턴: 금액형은 그 시점 최대 적용 가능액으로 기본 채움, 횟수형은 고정이라 안 씀
   const selectSubscriptionItem = (item: FlatSubscriptionItem) => {
     setAppliedSubscriptionItem(item)
+    if (item.type === 'AMOUNT') {
+      const max = Math.min(item.remaining_amount ?? 0, remainingBeforeSubscription)
+      setSubscriptionAmount(String(max))
+    }
     setSubscriptionPickerOpen(false)
   }
 
   const removeSubscriptionLine = () => {
     setAppliedSubscriptionItem(null)
+    setSubscriptionAmount('0')
   }
 
   const openSubscriptionPicker = () => {
@@ -712,9 +734,27 @@ export default function PaymentModal({
                 </button>
                 <MdAutorenew size={13} className={styles.lineMethodIcon} />
                 <span className={styles.lineMethod}>{appliedSubscriptionItem.subscription_name}</span>
-                <div className={styles.lineAmountWrap}>
-                  <span className={styles.lineReadonlyAmount}>1회 · {appliedSubscriptionNum.toLocaleString()}원</span>
-                </div>
+                {appliedSubscriptionItem.type === 'AMOUNT' ? (
+                  <div className={styles.lineAmountWrap}>
+                    <input
+                      className={styles.lineInput}
+                      type="text"
+                      inputMode="numeric"
+                      placeholder="0"
+                      value={formatDisplay(subscriptionAmount)}
+                      onChange={(e) => {
+                        const digits = stripToDigits(e.target.value)
+                        const capped = digits === '' ? digits : String(Math.min(Number(digits), subscriptionMaxApplicable))
+                        setSubscriptionAmount(clampAmount(capped))
+                      }}
+                    />
+                    <span className={styles.lineUnit}>원</span>
+                  </div>
+                ) : (
+                  <div className={styles.lineAmountWrap}>
+                    <span className={styles.lineReadonlyAmount}>1회 · {appliedSubscriptionNum.toLocaleString()}원</span>
+                  </div>
+                )}
               </div>
             )}
           </div>
@@ -974,17 +1014,20 @@ function SubscriptionPickerRow({ item, customerId, bookingServiceId, onSelect }:
     expanded ? item.item_id : undefined
   )
 
+  const remaining = item.type === 'AMOUNT' ? (item.remaining_amount ?? 0) : (item.remaining_count ?? 0)
+
   let usable = true
   let reason = ''
   if (item.is_expired) {
     usable = false
     reason = '만료된 구독이에요'
-  } else if (!bookingServiceId || item.service_id !== bookingServiceId) {
+  } else if (item.service_id && item.service_id !== bookingServiceId) {
+    // 금액형(서비스 없음)은 회원권 금액형처럼 아무 시술에나 쓸 수 있어서 이 검증을 건너뜀
     usable = false
     reason = `${item.service_name} 전용 구독 항목이라 이 예약엔 쓸 수 없어요`
-  } else if (item.remaining_count <= 0) {
+  } else if (remaining <= 0) {
     usable = false
-    reason = '남은 횟수가 없어요'
+    reason = item.type === 'AMOUNT' ? '남은 금액이 없어요' : '남은 횟수가 없어요'
   }
 
   return (
@@ -1000,7 +1043,9 @@ function SubscriptionPickerRow({ item, customerId, bookingServiceId, onSelect }:
           <span className={styles.membershipTypeBadge}>{item.service_name}</span>
         </div>
         <div className={styles.membershipRowStat}>
-          남은 횟수 {item.remaining_count}회 · 다음 충전 {formatMonthDay(item.next_refill_at)}
+          {item.type === 'AMOUNT'
+            ? `남은 금액 ${remaining.toLocaleString()}원`
+            : `남은 횟수 ${remaining}회`} · 다음 충전 {formatMonthDay(item.next_refill_at)}
         </div>
         {!usable && <div className={styles.membershipRowReason}>{reason}</div>}
       </button>
@@ -1024,7 +1069,7 @@ function SubscriptionPickerRow({ item, customerId, bookingServiceId, onSelect }:
               <div key={t.transaction_id} className={styles.membershipHistoryItem}>
                 <span>{formatMonthDay(t.created_at)}</span>
                 <span className={t.amount > 0 ? styles.membershipHistoryPositive : styles.membershipHistoryNegative}>
-                  {t.amount > 0 ? '+' : ''}{t.amount.toLocaleString()}회
+                  {t.amount > 0 ? '+' : ''}{t.amount.toLocaleString()}{item.type === 'AMOUNT' ? '원' : '회'}
                 </span>
                 {t.note && <span className={styles.membershipHistoryNote}>{t.note}</span>}
               </div>

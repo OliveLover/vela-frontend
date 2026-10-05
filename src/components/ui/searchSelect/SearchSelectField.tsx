@@ -107,7 +107,7 @@ export default function SearchSelectField({
 
   return (
     <div className={styles.field}>
-      <label className={styles.label}>{label}</label>
+      {label && <label className={styles.label}>{label}</label>}
       <div className={styles.wrap} ref={wrapRef}>
         <input
           className={`${styles.input} ${error ? styles.inputError : ''} ${!searchable ? styles.readOnlyInput : ''}`}

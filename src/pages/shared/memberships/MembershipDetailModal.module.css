@@ -56,6 +56,26 @@
   cursor: not-allowed;
 }
 
+.remainingRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.remainingRow .input {
+  width: auto;
+  flex: 1;
+}
+.remainingTotal {
+  font-size: 13px;
+  color: var(--color-text-secondary);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.helper {
+  font-size: 12px;
+  color: var(--color-text-secondary);
+}
+
 .toggleRow {
   display: flex;
   align-items: center;

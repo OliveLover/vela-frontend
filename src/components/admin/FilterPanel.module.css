@@ -75,6 +75,7 @@
 
 .bubble {
   min-width: 88px;
+  max-width: 200px;
   height: 50px;
   padding: 0 22px;
   border: 0.5px solid var(--color-border);
@@ -93,6 +94,8 @@
     color 0.15s,
     box-shadow 0.15s;
   white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .bubble:hover {
@@ -168,4 +171,22 @@
 .dropdownItemActive {
   color: var(--color-primary);
   font-weight: 500;
+}
+
+.textInputWrap {
+  padding: 8px;
+}
+
+.textInput {
+  width: 180px;
+  padding: 9px 12px;
+  border: 0.5px solid var(--color-border);
+  border-radius: 8px;
+  font-size: 13px;
+  background: var(--color-bg);
+  color: var(--color-text-primary);
+}
+.textInput:focus {
+  outline: none;
+  border-color: var(--color-primary);
 }

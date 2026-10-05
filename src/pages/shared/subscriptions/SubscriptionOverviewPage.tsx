@@ -1,0 +1,499 @@
+import type { ColDef } from 'ag-grid-community'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { MdClose, MdKeyboardArrowDown, MdSearch } from 'react-icons/md'
+import AdminPageHeader from '../../../components/admin/AdminPageHeader.tsx'
+import FilterPanel from '../../../components/admin/FilterPanel.tsx'
+import DataGrid from '../../../components/grid/DataGrid.tsx'
+import StatusBadge from '../../../components/ui/badge/StatusBadge.tsx'
+import Spinner from '../../../components/ui/loader/Spinner.tsx'
+import Pagination from '../../../components/ui/pagination/Pagination.tsx'
+import { useAllCustomerSubscriptions } from '../../../features/subscriptions/api/useSubscriptions.ts'
+import type { CustomerSubscriptionOverview, CycleUnit, SubscriptionItemType } from '../../../features/subscriptions/types.ts'
+import { useIsMobile } from '../../../hooks/useIsMobile.ts'
+import { useAuthStore } from '../../../store/authStore.ts'
+import { useUIStore } from '../../../store/uiStore.ts'
+import styles from './SubscriptionOverviewPage.module.css'
+
+const PAGE_SIZE = 15
+
+type UsageStatus = 'active' | 'exhausted' | 'expired'
+
+const STATUS_OPTIONS: { label: string; value: UsageStatus | undefined }[] = [
+  { label: '전체', value: undefined },
+  { label: '사용중', value: 'active' },
+  { label: '소진', value: 'exhausted' },
+  { label: '만료', value: 'expired' },
+]
+
+const CYCLE_OPTIONS: { label: string; value: CycleUnit | undefined }[] = [
+  { label: '전체', value: undefined },
+  { label: '주', value: 'WEEK' },
+  { label: '월', value: 'MONTH' },
+]
+
+const TYPE_OPTIONS: { label: string; value: SubscriptionItemType | undefined }[] = [
+  { label: '전체', value: undefined },
+  { label: '금액형', value: 'AMOUNT' },
+  { label: '횟수형', value: 'COUNT' },
+]
+
+const cycleLabel: Record<CycleUnit, string> = { WEEK: '주', MONTH: '월' }
+const typeLabel: Record<SubscriptionItemType, string> = { AMOUNT: '금액형', COUNT: '횟수형' }
+const statusLabel: Record<UsageStatus, string> = { active: '사용중', exhausted: '소진', expired: '만료' }
+const statusVariant: Record<UsageStatus, 'success' | 'warning' | 'neutral'> = {
+  active: 'success', exhausted: 'warning', expired: 'neutral',
+}
+
+// 구독 항목은 횟수형이면 항상, 금액형도 이월 없이 설정돼 있으면 주기마다 그대로 리셋되므로
+// "소진"은 회원권처럼 영구적인 게 아니라 이번 주기만 다 쓴 상태 — 만료만 영구적인 상태임
+function getUsageStatus(s: CustomerSubscriptionOverview): UsageStatus {
+  if (s.is_expired) return 'expired'
+  const remaining = s.type === 'AMOUNT' ? (s.remaining_amount ?? 0) : (s.remaining_count ?? 0)
+  if (remaining <= 0) return 'exhausted'
+  return 'active'
+}
+
+function formatUsage(s: CustomerSubscriptionOverview): string {
+  if (s.type === 'AMOUNT') {
+    return `${(s.remaining_amount ?? 0).toLocaleString()} / ${(s.amount_per_cycle ?? 0).toLocaleString()}원`
+  }
+  return `${s.remaining_count ?? 0} / ${s.count_per_cycle ?? 0}회`
+}
+
+function getUsagePercent(s: CustomerSubscriptionOverview): number {
+  const total = s.type === 'AMOUNT' ? (s.amount_per_cycle ?? 0) : (s.count_per_cycle ?? 0)
+  const remaining = s.type === 'AMOUNT' ? (s.remaining_amount ?? 0) : (s.remaining_count ?? 0)
+  if (total <= 0) return 0
+  return Math.min(100, Math.max(0, Math.round((remaining / total) * 100)))
+}
+
+// 상태 뱃지(사용중/소진/만료)랑 같은 색 언어를 쓰는 바 — 회원권 이력 페이지와 같은 패턴.
+// 바 시작 위치가 행마다 흔들리면 비교가 안 되니 괄호 텍스트 길이와 무관하게 왼쪽 정렬로 둠
+function UsageBar({ s }: { s: CustomerSubscriptionOverview }) {
+  const percent = getUsagePercent(s)
+  const status = getUsageStatus(s)
+  return (
+    <div className={styles.usageBarCell}>
+      <div className={styles.usageBarTrack}>
+        <div
+          className={`${styles.usageBarFill} ${styles[`usageBarFill_${statusVariant[status]}`]}`}
+          style={{ width: `${percent}%` }}
+        />
+      </div>
+      <span className={styles.usagePercentText}>{percent}%</span>
+      <span className={styles.usageFractionText}>({formatUsage(s)})</span>
+    </div>
+  )
+}
+
+function formatDate(iso: string): string {
+  return new Date(iso).toLocaleDateString('ko-KR')
+}
+
+function formatValidPeriod(s: CustomerSubscriptionOverview): string {
+  return `${formatDate(s.purchased_at)} ~ ${formatDate(s.expires_at)}`
+}
+
+const DAYS_LEFT_WARNING_THRESHOLD = 14
+
+// 만료 지났으면 음수(또는 0)까지 그대로 반환 — 날짜 차이만 계산, 자정 기준
+function getDaysLeft(s: CustomerSubscriptionOverview): number {
+  const diffMs = new Date(s.expires_at).setHours(0, 0, 0, 0) - new Date().setHours(0, 0, 0, 0)
+  return Math.round(diffMs / (1000 * 60 * 60 * 24))
+}
+
+function formatDaysLeftLabel(days: number): string {
+  if (days < 0) return '만료'
+  return `${days}일 남음`
+}
+
+function getDaysLeftVariant(days: number): 'success' | 'warning' | 'neutral' {
+  if (days < 0) return 'neutral'
+  if (days <= DAYS_LEFT_WARNING_THRESHOLD) return 'warning'
+  return 'success'
+}
+
+export default function SubscriptionOverviewPage() {
+  const { user } = useAuthStore()
+  const userId = user?.userId ?? ''
+  const isMobile = useIsMobile(1279)
+  const isTrulyMobile = useIsMobile(767)
+  const { sidebarOpen } = useUIStore()
+
+  const [page, setPage] = useState(0)
+  const [search, setSearch] = useState<string | undefined>()
+  const [status, setStatus] = useState<UsageStatus | undefined>()
+  const [cycle, setCycle] = useState<CycleUnit | undefined>()
+  const [itemType, setItemType] = useState<SubscriptionItemType | undefined>()
+  const [subscriptionName, setSubscriptionName] = useState<string | undefined>()
+  const [filterModalOpen, setFilterModalOpen] = useState(false)
+  const [mobileSearchInput, setMobileSearchInput] = useState('')
+  const [mobileExpanded, setMobileExpanded] = useState(false)
+  const mobileFilterRef = useRef<HTMLDivElement>(null)
+  const mobileDebounceRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+
+  const { data: subscriptions = [], isLoading, isFetching } = useAllCustomerSubscriptions(userId)
+
+  useEffect(() => {
+    if (!mobileExpanded) return
+    const handler = (e: MouseEvent) => {
+      if (!mobileFilterRef.current?.contains(e.target as Node))
+        setMobileExpanded(false)
+    }
+    document.addEventListener('mousedown', handler)
+    return () => document.removeEventListener('mousedown', handler)
+  }, [mobileExpanded])
+
+  useEffect(() => {
+    setMobileSearchInput(search ?? '')
+  }, [search])
+
+  useEffect(() => {
+    const handler = (e: KeyboardEvent) => {
+      const tag = (e.target as HTMLElement).tagName
+      const isTyping =
+        tag === 'INPUT' || tag === 'TEXTAREA' || (e.target as HTMLElement).isContentEditable
+      if ((e.ctrlKey || e.metaKey) && e.key === 'f') {
+        e.preventDefault()
+        if (!isMobile) setFilterModalOpen(true)
+        return
+      }
+      if (e.key === 'Backspace' && !filterModalOpen && !isTyping) {
+        resetFilter()
+      }
+    }
+    window.addEventListener('keydown', handler)
+    return () => window.removeEventListener('keydown', handler)
+  }, [filterModalOpen, isMobile])
+
+  const handleMobileSearchChange = (value: string) => {
+    setMobileSearchInput(value)
+    if (mobileDebounceRef.current) clearTimeout(mobileDebounceRef.current)
+    mobileDebounceRef.current = setTimeout(() => {
+      setSearch(value.trim() || undefined)
+      setPage(0)
+    }, 300)
+  }
+
+  const resetFilter = () => {
+    setSearch(undefined)
+    setStatus(undefined)
+    setCycle(undefined)
+    setItemType(undefined)
+    setSubscriptionName(undefined)
+    setMobileSearchInput('')
+    setPage(0)
+  }
+
+  const hasFilter = search !== undefined || status !== undefined || cycle !== undefined
+    || itemType !== undefined || subscriptionName !== undefined
+
+  const filtered = useMemo(() => {
+    let result = subscriptions
+    if (search) {
+      const q = search.toLowerCase()
+      result = result.filter(
+        (s) => s.customer_name.toLowerCase().includes(q) || s.customer_phone.includes(search.trim())
+      )
+    }
+    if (status !== undefined) {
+      result = result.filter((s) => getUsageStatus(s) === status)
+    }
+    if (cycle !== undefined) {
+      result = result.filter((s) => s.cycle_unit === cycle)
+    }
+    if (itemType !== undefined) {
+      result = result.filter((s) => s.type === itemType)
+    }
+    if (subscriptionName) {
+      const q = subscriptionName.toLowerCase()
+      result = result.filter((s) => s.name.toLowerCase().includes(q))
+    }
+    return result
+  }, [subscriptions, search, status, cycle, itemType, subscriptionName])
+
+  const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE))
+  const pageItems = useMemo(
+    () => filtered.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE),
+    [filtered, page]
+  )
+
+  const colDefs: ColDef<CustomerSubscriptionOverview>[] = [
+    {
+      headerName: '#',
+      width: 56,
+      pinned: 'left',
+      resizable: false,
+      sortable: false,
+      valueGetter: (p) => (p.node?.rowIndex ?? 0) + 1 + page * PAGE_SIZE,
+    },
+    { field: 'customer_name', headerName: '고객명', width: 110 },
+    { field: 'customer_phone', headerName: '전화번호', width: 130 },
+    { field: 'name', headerName: '구독명', flex: 1 },
+    { field: 'service_name', headerName: '서비스', flex: 1 },
+    {
+      field: 'type',
+      headerName: '타입',
+      width: 90,
+      cellRenderer: (p: { value: SubscriptionItemType }) => (
+        <StatusBadge label={typeLabel[p.value]} variant={p.value === 'AMOUNT' ? 'info' : 'teal'} />
+      ),
+    },
+    {
+      field: 'cycle_unit',
+      headerName: '주기',
+      width: 70,
+      cellRenderer: (p: { value: CycleUnit }) => (
+        <StatusBadge label={cycleLabel[p.value]} variant="neutral" />
+      ),
+    },
+    {
+      headerName: '사용량',
+      flex: 1,
+      minWidth: 190,
+      cellStyle: { display: 'flex', alignItems: 'center', justifyContent: 'flex-start' },
+      cellRenderer: (p: { data?: CustomerSubscriptionOverview }) => (p.data ? <UsageBar s={p.data} /> : null),
+    },
+    {
+      headerName: '다음 충전일',
+      flex: 1,
+      valueGetter: (p) => (p.data && !p.data.is_expired ? formatDate(p.data.next_refill_at) : '-'),
+    },
+    {
+      headerName: '유효기간',
+      flex: 1,
+      valueGetter: (p) => (p.data ? formatValidPeriod(p.data) : ''),
+    },
+    {
+      headerName: '남은기간',
+      width: 110,
+      cellRenderer: (p: { data?: CustomerSubscriptionOverview }) => {
+        if (!p.data) return null
+        const days = getDaysLeft(p.data)
+        return <StatusBadge label={formatDaysLeftLabel(days)} variant={getDaysLeftVariant(days)} />
+      },
+    },
+    {
+      headerName: '상태',
+      width: 100,
+      cellRenderer: (p: { data?: CustomerSubscriptionOverview }) => {
+        if (!p.data) return null
+        const s = getUsageStatus(p.data)
+        return <StatusBadge label={statusLabel[s]} variant={statusVariant[s]} />
+      },
+    },
+  ]
+
+  if (isLoading && !subscriptions.length) {
+    return <div className={styles.pageLoader}><Spinner /></div>
+  }
+
+  return (
+    <div className={styles.page}>
+      <AdminPageHeader
+        title="정기구독 이력"
+        subtitle={`총 ${filtered.length}건의 구독이 있습니다`}
+        hasFilter={hasFilter}
+        onFilterOpen={() => setFilterModalOpen(true)}
+        onFilterReset={resetFilter}
+      />
+
+      {/* 모바일: 인라인 필터 */}
+      {isMobile && (
+        <div ref={mobileFilterRef} className={styles.mobileFilter}>
+          <div
+            className={`${styles.mobileFilterPanel} ${mobileExpanded ? styles.mobileFilterPanelOpen : ''} ${hasFilter ? styles.mobileFilterPanelActive : ''}`}
+          >
+            <MdSearch size={18} className={styles.mobileFilterIcon} />
+            <input
+              className={styles.mobileFilterInput}
+              placeholder="고객명 또는 전화번호로 검색..."
+              value={mobileSearchInput}
+              onChange={(e) => handleMobileSearchChange(e.target.value)}
+            />
+            {hasFilter && (
+              <button className={styles.mobileResetBtn} onClick={resetFilter}>
+                <MdClose size={14} />
+              </button>
+            )}
+            <span className={styles.mobileFilterDivider} />
+            <button
+              className={`${styles.mobileExpandToggle} ${(status !== undefined || cycle !== undefined || itemType !== undefined || subscriptionName !== undefined) ? styles.mobileExpandToggleActive : ''}`}
+              onClick={() => setMobileExpanded((v) => !v)}
+            >
+              <MdKeyboardArrowDown
+                size={20}
+                className={`${styles.mobileExpandIcon} ${mobileExpanded ? styles.mobileExpandIconOpen : ''}`}
+              />
+            </button>
+          </div>
+
+          <div className={`${styles.mobileExpandSection} ${mobileExpanded ? styles.mobileExpandSectionOpen : ''}`}>
+            <div className={styles.mobileExpandInner}>
+              <div className={styles.mobileExpandRow}>
+                <span className={styles.mobileExpandLabel}>상태</span>
+                <div className={styles.mobileStatusChips}>
+                  {STATUS_OPTIONS.map((opt) => (
+                    <button
+                      key={String(opt.value)}
+                      className={`${styles.mobileStatusChip} ${status === opt.value ? styles.mobileStatusChipActive : ''}`}
+                      onClick={() => { setStatus(opt.value); setPage(0) }}
+                    >
+                      {opt.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <div className={styles.mobileExpandRow}>
+                <span className={styles.mobileExpandLabel}>주기</span>
+                <div className={styles.mobileStatusChips}>
+                  {CYCLE_OPTIONS.map((opt) => (
+                    <button
+                      key={String(opt.value)}
+                      className={`${styles.mobileStatusChip} ${cycle === opt.value ? styles.mobileStatusChipActive : ''}`}
+                      onClick={() => { setCycle(opt.value); setPage(0) }}
+                    >
+                      {opt.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <div className={styles.mobileExpandRow}>
+                <span className={styles.mobileExpandLabel}>타입</span>
+                <div className={styles.mobileStatusChips}>
+                  {TYPE_OPTIONS.map((opt) => (
+                    <button
+                      key={String(opt.value)}
+                      className={`${styles.mobileStatusChip} ${itemType === opt.value ? styles.mobileStatusChipActive : ''}`}
+                      onClick={() => { setItemType(opt.value); setPage(0) }}
+                    >
+                      {opt.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <div className={styles.mobileExpandRow}>
+                <span className={styles.mobileExpandLabel}>구독명</span>
+                <input
+                  className={styles.mobileNameInput}
+                  placeholder="구독 이름으로 검색..."
+                  value={subscriptionName ?? ''}
+                  onChange={(e) => { setSubscriptionName(e.target.value.trim() || undefined); setPage(0) }}
+                />
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* PC: AG Grid */}
+      <DataGrid
+        rowData={pageItems}
+        columnDefs={colDefs}
+        fixedRows={PAGE_SIZE}
+        isFetching={isFetching}
+      />
+
+      {/* 데스크탑 페이지네이션 */}
+      <div className={styles.desktopPagination}>
+        <Pagination page={page} totalPages={totalPages} total={filtered.length} onChange={setPage} />
+      </div>
+
+      {/* 모바일 하단 고정 페이지네이션 바 */}
+      {isMobile && (
+        <div
+          className={styles.mobilePaginationBar}
+          style={isTrulyMobile ? {} : { left: sidebarOpen ? '270px' : '64px' }}
+        >
+          <Pagination page={page} totalPages={totalPages} total={filtered.length} onChange={setPage} />
+        </div>
+      )}
+
+      {/* 모바일: 카드 */}
+      <div className={`${styles.cardList}${isFetching ? ` ${styles.contentFading}` : ''}`}>
+        {pageItems.map((s) => {
+          const usageStatus = getUsageStatus(s)
+          return (
+            <div key={s.item_id} className={styles.card}>
+              <div className={styles.cardHeader}>
+                <div className={styles.cardLeft}>
+                  <span className={styles.cardName}>{s.customer_name}</span>
+                  <StatusBadge label={typeLabel[s.type]} variant={s.type === 'AMOUNT' ? 'info' : 'teal'} />
+                  <StatusBadge label={cycleLabel[s.cycle_unit]} variant="neutral" />
+                  <StatusBadge label={statusLabel[usageStatus]} variant={statusVariant[usageStatus]} />
+                </div>
+              </div>
+              <div className={styles.cardBody}>
+                <div className={styles.cardRow}>
+                  <span className={styles.cardLabel}>전화번호</span>
+                  <span className={styles.cardValue}>{s.customer_phone}</span>
+                </div>
+                <div className={styles.cardRow}>
+                  <span className={styles.cardLabel}>구독명</span>
+                  <span className={styles.cardValue}>{s.name}</span>
+                </div>
+                <div className={styles.cardRow}>
+                  <span className={styles.cardLabel}>서비스</span>
+                  <span className={styles.cardValue}>{s.service_name}</span>
+                </div>
+                <div className={styles.cardRow}>
+                  <span className={styles.cardLabel}>사용량</span>
+                  <UsageBar s={s} />
+                </div>
+                <div className={styles.cardRow}>
+                  <span className={styles.cardLabel}>다음 충전일</span>
+                  <span className={styles.cardValue}>{s.is_expired ? '-' : formatDate(s.next_refill_at)}</span>
+                </div>
+                <div className={styles.cardRow}>
+                  <span className={styles.cardLabel}>유효기간</span>
+                  <span className={styles.cardValue}>{formatValidPeriod(s)}</span>
+                </div>
+                <div className={styles.cardRow}>
+                  <span className={styles.cardLabel}>남은기간</span>
+                  <StatusBadge label={formatDaysLeftLabel(getDaysLeft(s))} variant={getDaysLeftVariant(getDaysLeft(s))} />
+                </div>
+              </div>
+            </div>
+          )
+        })}
+      </div>
+
+      {!isMobile && (
+        <FilterPanel
+          isOpen={filterModalOpen}
+          onClose={() => setFilterModalOpen(false)}
+          searchPlaceholder="고객명 또는 전화번호로 검색..."
+          searchValue={search}
+          onSearchChange={(v) => { setSearch(v); setPage(0) }}
+          bubbles={[
+            {
+              label: '상태',
+              value: status,
+              options: STATUS_OPTIONS,
+              onChange: (v) => { setStatus(v as UsageStatus | undefined); setPage(0) },
+            },
+            {
+              label: '주기',
+              value: cycle,
+              options: CYCLE_OPTIONS,
+              onChange: (v) => { setCycle(v as CycleUnit | undefined); setPage(0) },
+            },
+            {
+              label: '타입',
+              value: itemType,
+              options: TYPE_OPTIONS,
+              onChange: (v) => { setItemType(v as SubscriptionItemType | undefined); setPage(0) },
+            },
+            {
+              label: '구독명',
+              value: subscriptionName,
+              type: 'text',
+              textPlaceholder: '구독 이름으로 검색...',
+              onChange: (v) => { setSubscriptionName(v as string | undefined); setPage(0) },
+            },
+          ]}
+        />
+      )}
+    </div>
+  )
+}

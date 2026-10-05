@@ -8,16 +8,20 @@ interface MembershipDetailModalProps {
   isOpen: boolean
   onClose: () => void
   membership: CustomerMembershipOverview | null
-  onSave: (membershipId: string, expiresAt: string | null) => void
+  onSave: (membershipId: string, expiresAt: string | null, remainingValue: number) => void
 }
 
 const typeLabel: Record<MembershipType, string> = { AMOUNT: '금액형', COUNT: '횟수형' }
 
-function formatUsage(m: CustomerMembershipOverview): string {
-  if (m.type === 'AMOUNT') {
-    return `${(m.remaining_amount ?? 0).toLocaleString()} / ${(m.total_amount ?? 0).toLocaleString()}원`
-  }
-  return `${m.remaining_count ?? 0} / ${m.total_count ?? 0}회`
+function getTotalValue(m: CustomerMembershipOverview): number {
+  return m.type === 'AMOUNT' ? (m.total_amount ?? 0) : (m.total_count ?? 0)
+}
+function getRemainingValue(m: CustomerMembershipOverview): number {
+  return m.type === 'AMOUNT' ? (m.remaining_amount ?? 0) : (m.remaining_count ?? 0)
+}
+function toNumberOrZero(raw: string): number {
+  const digits = raw.replace(/\D/g, '')
+  return digits === '' ? 0 : parseInt(digits, 10)
 }
 
 function formatDate(iso: string): string {
@@ -42,11 +46,13 @@ export default function MembershipDetailModal({
 }: MembershipDetailModalProps) {
   const [unlimited, setUnlimited] = useState(false)
   const [dateValue, setDateValue] = useState('')
+  const [remainingInput, setRemainingInput] = useState('0')
 
   useEffect(() => {
     if (membership) {
       setUnlimited(!membership.expires_at)
       setDateValue(toDateInputValue(membership.expires_at))
+      setRemainingInput(String(getRemainingValue(membership)))
     }
   }, [membership, isOpen])
 
@@ -55,7 +61,7 @@ export default function MembershipDetailModal({
   const handleSave = () => {
     // 선택한 날짜 끝(23:59:59)까지는 유효하게 — 자정 기준으로 하면 그날 당일에 바로 만료된 것처럼 보임
     const expiresAt = unlimited ? null : (dateValue ? new Date(`${dateValue}T23:59:59`).toISOString() : null)
-    onSave(membership.membership_id, expiresAt)
+    onSave(membership.membership_id, expiresAt, toNumberOrZero(remainingInput))
     onClose()
   }
 
@@ -95,13 +101,26 @@ export default function MembershipDetailModal({
             <StatusBadge label={typeLabel[membership.type]} variant={membership.type === 'AMOUNT' ? 'info' : 'teal'} />
           </div>
           <div className={styles.infoRow}>
-            <span className={styles.infoLabel}>사용량</span>
-            <span className={styles.infoValue}>{formatUsage(membership)}</span>
-          </div>
-          <div className={styles.infoRow}>
             <span className={styles.infoLabel}>구매일</span>
             <span className={styles.infoValue}>{formatDate(membership.purchased_at)}</span>
           </div>
+        </div>
+
+        <div className={styles.field}>
+          <label className={styles.label}>남은 {membership.type === 'AMOUNT' ? '금액' : '횟수'}</label>
+          <div className={styles.remainingRow}>
+            <input
+              className={styles.input}
+              type="text"
+              inputMode="numeric"
+              value={membership.type === 'AMOUNT' ? Number(remainingInput || '0').toLocaleString() : remainingInput}
+              onChange={(e) => setRemainingInput(e.target.value.replace(/\D/g, ''))}
+            />
+            <span className={styles.remainingTotal}>
+              / {getTotalValue(membership).toLocaleString()}{membership.type === 'AMOUNT' ? '원' : '회'}
+            </span>
+          </div>
+          <span className={styles.helper}>원래 충전량(총 {getTotalValue(membership).toLocaleString()}{membership.type === 'AMOUNT' ? '원' : '회'})을 넘겨도 돼요 — 직원이 직접 조정하는 값이에요.</span>
         </div>
 
         <div className={styles.toggleRow}>

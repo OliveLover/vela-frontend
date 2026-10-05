@@ -90,14 +90,15 @@ export async function getAllCustomerMemberships(): Promise<CustomerMembershipOve
   }))
 }
 
-// 유효기간만 조정 — expiresAt이 null이면 무기한으로 바뀜
-export async function updateCustomerMembershipExpiry(
+// "회원권·구독 조정" 화면용 — 유효기간(null이면 무기한) + 남은 금액/횟수를 한 번에 조정
+export async function adjustCustomerMembership(
   membershipId: string,
-  expiresAt: string | null
+  expiresAt: string | null,
+  remainingValue: number
 ): Promise<CustomerMembershipOverview> {
   const { data } = await apiClient.patch<ApiResponse<CustomerMembershipOverviewDto>>(
     `/memberships/${membershipId}`,
-    { expires_at: expiresAt }
+    { expires_at: expiresAt, remaining_value: remainingValue }
   )
   const dto = data.data
   return {

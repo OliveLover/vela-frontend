@@ -1,10 +1,24 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
+import { MdSearch } from 'react-icons/md'
 import Calendar from '../../../components/ui/calendar/Calendar.tsx'
 import Modal from '../../../components/ui/modal/Modal.tsx'
+import Pagination from '../../../components/ui/pagination/Pagination.tsx'
 import Spinner from '../../../components/ui/loader/Spinner.tsx'
 import SearchSelectField from '../../../components/ui/searchSelect/SearchSelectField.tsx'
+import StatusBadge from '../../../components/ui/badge/StatusBadge.tsx'
 import { useCustomerHistories } from '../../../features/customers/api/useCustomerHistory.ts'
 import { useCustomerPayments, useSettlePayment } from '../../../features/customers/api/useCustomerPayments.ts'
+import {
+  useAdjustCustomerMembership,
+  useCustomerMemberships,
+} from '../../../features/memberships/api/useMemberships.ts'
+import type { CustomerMembership, CustomerMembershipOverview, MembershipType } from '../../../features/memberships/types.ts'
+import {
+  useAdjustCustomerSubscriptionExpiry,
+  useAdjustCustomerSubscriptionItem,
+  useCustomerSubscriptions,
+} from '../../../features/subscriptions/api/useSubscriptions.ts'
+import type { CustomerSubscription } from '../../../features/subscriptions/types.ts'
 import { useAuthStore } from '../../../store/authStore.ts'
 import type {
   Customer,
@@ -12,8 +26,78 @@ import type {
   Gender,
   PaymentHistory,
 } from '../../../features/customers/types.ts'
+import MembershipDetailModal from '../memberships/MembershipDetailModal.tsx'
+import SubscriptionAdjustModal, { type SubscriptionAdjustDetail } from '../subscriptions/SubscriptionAdjustModal.tsx'
 import styles from './CustomerFormModal.module.css'
 import TreatmentHistoryModal from './TreatmentHistoryModal.tsx'
+
+const membershipTypeLabel: Record<MembershipType, string> = { AMOUNT: '금액형', COUNT: '횟수형' }
+
+function formatMembershipUsage(m: CustomerMembership): string {
+  if (m.type === 'AMOUNT') {
+    return `${(m.remaining_amount ?? 0).toLocaleString()} / ${(m.total_amount ?? 0).toLocaleString()}원`
+  }
+  return `${m.remaining_count ?? 0} / ${m.total_count ?? 0}회`
+}
+
+function formatMembershipPeriod(m: CustomerMembership): string {
+  return `${formatDate(m.purchased_at)} ~ ${m.expires_at ? formatDate(m.expires_at) : '무기한'}`
+}
+
+function isMembershipExhausted(m: CustomerMembership): boolean {
+  const remaining = m.type === 'AMOUNT' ? (m.remaining_amount ?? 0) : (m.remaining_count ?? 0)
+  return remaining <= 0
+}
+
+// 구독은 항목(서비스)별로 잔여량이 갈리므로, 모든 항목이 소진됐을 때만 "소진"으로 침
+function isSubscriptionExhausted(s: CustomerSubscription): boolean {
+  if (s.items.length === 0) return false
+  return s.items.every((item) => (item.type === 'AMOUNT' ? (item.remaining_amount ?? 0) : (item.remaining_count ?? 0)) <= 0)
+}
+
+// 오래전에 만료된 회원권/구독까지 계속 쌓이면 목록이 끝없이 길어지므로, 만료일로부터 3개월까지만 보여줌
+function getRetentionCutoff(): Date {
+  const cutoff = new Date()
+  cutoff.setMonth(cutoff.getMonth() - 3)
+  return cutoff
+}
+
+// 카드 높이를 회원권과 맞추려고 항목별 리스트 대신 "N/총M회차" 한 줄로 요약함 — 주기는 항목들이
+// 공유한다고 가정하고(구독 하나에 항목마다 다른 주기를 쓰는 경우는 없음) 첫 항목 기준으로 계산
+function getSubscriptionCycleLabel(s: CustomerSubscription): string {
+  const unit = s.items[0]?.cycle_unit
+  if (!unit) return '-'
+
+  const purchased = new Date(s.purchased_at)
+  const expires = new Date(s.expires_at)
+  const now = new Date()
+
+  let totalCycles: number
+  let elapsedCycles: number
+
+  if (unit === 'MONTH') {
+    totalCycles =
+      (expires.getFullYear() - purchased.getFullYear()) * 12 +
+      (expires.getMonth() - purchased.getMonth())
+    elapsedCycles =
+      (now.getFullYear() - purchased.getFullYear()) * 12 +
+      (now.getMonth() - purchased.getMonth()) +
+      (now.getDate() >= purchased.getDate() ? 0 : -1)
+  } else {
+    const msPerWeek = 7 * 24 * 60 * 60 * 1000
+    totalCycles = Math.round((expires.getTime() - purchased.getTime()) / msPerWeek)
+    elapsedCycles = Math.floor((now.getTime() - purchased.getTime()) / msPerWeek)
+  }
+
+  totalCycles = Math.max(1, totalCycles)
+  const currentCycle = s.is_expired ? totalCycles : Math.min(totalCycles, Math.max(1, elapsedCycles + 1))
+  return `${currentCycle} / ${totalCycles}회차`
+}
+
+type StatusFilter = 'EXPIRED' | 'EXHAUSTED'
+
+// 고정 높이 탭 패널에 카드 3개가 깔끔하게 들어가는 선이라 페이지당 3개로 맞춤
+const PAGE_SIZE = 3
 
 const paymentMethodLabel: Record<PaymentHistory['payment_method'], string> = {
   cash: '현금',
@@ -31,7 +115,7 @@ interface CustomerFormModalProps {
   initialName?: string
 }
 
-type Tab = 'basic' | 'history' | 'payment'
+type Tab = 'basic' | 'history' | 'payment' | 'membership' | 'subscription'
 
 const defaultForm = {
   name: '',
@@ -163,7 +247,118 @@ export default function CustomerFormModal({
     customer?.customer_id
   )
   const { user } = useAuthStore()
+  const userId = user?.userId ?? ''
   const settleMut = useSettlePayment(customer?.customer_id, user?.userId)
+
+  const { data: memberships = [], isLoading: membershipsLoading } = useCustomerMemberships(customer?.customer_id)
+  const { data: subscriptions = [], isLoading: subscriptionsLoading } = useCustomerSubscriptions(customer?.customer_id)
+  const adjustMembershipMut = useAdjustCustomerMembership(userId)
+  const adjustSubExpiryMut = useAdjustCustomerSubscriptionExpiry(userId)
+  const adjustSubItemMut = useAdjustCustomerSubscriptionItem(userId)
+  const [membershipModalOpen, setMembershipModalOpen] = useState(false)
+  const [selectedMembership, setSelectedMembership] = useState<CustomerMembershipOverview | null>(null)
+  const [subscriptionModalOpen, setSubscriptionModalOpen] = useState(false)
+  const [selectedSubscription, setSelectedSubscription] = useState<SubscriptionAdjustDetail | null>(null)
+
+  const [membershipSearch, setMembershipSearch] = useState('')
+  const [membershipFilters, setMembershipFilters] = useState<Set<StatusFilter>>(new Set())
+  const [membershipPage, setMembershipPage] = useState(0)
+  // 검색/필터가 바뀌면 이전 페이지 번호가 더 이상 유효하지 않을 수 있어서 1페이지로 되돌림
+  const changeMembershipSearch = (v: string) => {
+    setMembershipSearch(v)
+    setMembershipPage(0)
+  }
+  const toggleMembershipFilter = (f: StatusFilter) => {
+    setMembershipFilters((prev) => {
+      const next = new Set(prev)
+      if (next.has(f)) next.delete(f)
+      else next.add(f)
+      return next
+    })
+    setMembershipPage(0)
+  }
+  const filteredMemberships = useMemo(() => {
+    const q = membershipSearch.trim().toLowerCase()
+    const cutoff = getRetentionCutoff()
+    return memberships.filter((m) => {
+      if (m.expires_at && new Date(m.expires_at) < cutoff) return false
+      if (q && !m.name.toLowerCase().includes(q)) return false
+      if (membershipFilters.size === 0) return true
+      return (
+        (membershipFilters.has('EXPIRED') && m.is_expired) ||
+        (membershipFilters.has('EXHAUSTED') && isMembershipExhausted(m))
+      )
+    })
+  }, [memberships, membershipSearch, membershipFilters])
+  const membershipTotalPages = Math.max(1, Math.ceil(filteredMemberships.length / PAGE_SIZE))
+  const pagedMemberships = filteredMemberships.slice(
+    membershipPage * PAGE_SIZE,
+    (membershipPage + 1) * PAGE_SIZE
+  )
+
+  const [subscriptionSearch, setSubscriptionSearch] = useState('')
+  const [subscriptionFilters, setSubscriptionFilters] = useState<Set<StatusFilter>>(new Set())
+  const [subscriptionPage, setSubscriptionPage] = useState(0)
+  const changeSubscriptionSearch = (v: string) => {
+    setSubscriptionSearch(v)
+    setSubscriptionPage(0)
+  }
+  const toggleSubscriptionFilter = (f: StatusFilter) => {
+    setSubscriptionFilters((prev) => {
+      const next = new Set(prev)
+      if (next.has(f)) next.delete(f)
+      else next.add(f)
+      return next
+    })
+    setSubscriptionPage(0)
+  }
+  const filteredSubscriptions = useMemo(() => {
+    const q = subscriptionSearch.trim().toLowerCase()
+    const cutoff = getRetentionCutoff()
+    return subscriptions.filter((s) => {
+      if (new Date(s.expires_at) < cutoff) return false
+      if (q && !s.name.toLowerCase().includes(q)) return false
+      if (subscriptionFilters.size === 0) return true
+      return (
+        (subscriptionFilters.has('EXPIRED') && s.is_expired) ||
+        (subscriptionFilters.has('EXHAUSTED') && isSubscriptionExhausted(s))
+      )
+    })
+  }, [subscriptions, subscriptionSearch, subscriptionFilters])
+  const subscriptionTotalPages = Math.max(1, Math.ceil(filteredSubscriptions.length / PAGE_SIZE))
+  const pagedSubscriptions = filteredSubscriptions.slice(
+    subscriptionPage * PAGE_SIZE,
+    (subscriptionPage + 1) * PAGE_SIZE
+  )
+
+  const openMembershipModal = (m: CustomerMembership) => {
+    if (!customer) return
+    setSelectedMembership({
+      ...m,
+      customer_id: customer.customer_id,
+      customer_name: customer.name,
+      customer_phone: customer.phone,
+    })
+    setMembershipModalOpen(true)
+  }
+  const handleSaveMembership = (membershipId: string, expiresAt: string | null, remainingValue: number) => {
+    adjustMembershipMut.mutate({ membershipId, expiresAt, remainingValue, customerId: customer?.customer_id })
+  }
+  const openSubscriptionModal = (s: CustomerSubscription) => {
+    if (!customer) return
+    setSelectedSubscription({
+      ...s,
+      customer_name: customer.name,
+      customer_phone: customer.phone,
+    })
+    setSubscriptionModalOpen(true)
+  }
+  // 모달에서 순서대로 await하므로 mutateAsync로 완료를 기다릴 수 있게 함(동시에 여러 건 보내면
+  // 캐시 재조회 응답이 역전되는 문제 방지 — SubscriptionAdjustModal.handleSave 주석 참고)
+  const handleSaveSubscriptionExpiry = (subscriptionId: string, expiresAt: string) =>
+    adjustSubExpiryMut.mutateAsync({ subscriptionId, expiresAt, customerId: customer?.customer_id })
+  const handleSaveSubscriptionItem = (itemId: string, remainingValue: number) =>
+    adjustSubItemMut.mutateAsync({ itemId, remainingValue, customerId: customer?.customer_id })
 
   const historiesByDate = histories.reduce<Record<string, typeof histories>>(
     (acc, h) => {
@@ -194,6 +389,12 @@ export default function CustomerFormModal({
       setForm({ ...defaultForm, name: initialName ?? '' })
     }
     setActiveTab('basic')
+    setMembershipSearch('')
+    setMembershipFilters(new Set())
+    setMembershipPage(0)
+    setSubscriptionSearch('')
+    setSubscriptionFilters(new Set())
+    setSubscriptionPage(0)
   }, [customer, isOpen, initialName])
 
   const handleDateClick = (date: string) => {
@@ -219,7 +420,7 @@ export default function CustomerFormModal({
         isOpen={isOpen}
         onClose={onClose}
         title={customer ? '고객 상세' : '고객 추가'}
-        size="md"
+        size={customer ? 'lg' : 'md'}
         footer={
           activeTab === 'basic' ? (
             <>
@@ -260,12 +461,28 @@ export default function CustomerFormModal({
                 <span className={styles.tabUnpaidBadge}>미수금</span>
               )}
             </button>
+            {canManage && (
+              <button
+                className={`${styles.tab} ${activeTab === 'membership' ? styles.tabActive : ''}`}
+                onClick={() => setActiveTab('membership')}
+              >
+                회원권
+              </button>
+            )}
+            {canManage && (
+              <button
+                className={`${styles.tab} ${activeTab === 'subscription' ? styles.tabActive : ''}`}
+                onClick={() => setActiveTab('subscription')}
+              >
+                정기구독
+              </button>
+            )}
           </div>
         )}
 
         {/* 기본 정보 */}
         {activeTab === 'basic' && (
-          <div className={styles.form}>
+          <div className={`${styles.form} ${styles.tabPanel}`}>
             <div className={styles.row2}>
               <div className={styles.field}>
                 <label className={styles.label}>이름</label>
@@ -326,14 +543,13 @@ export default function CustomerFormModal({
               />
             </div>
 
-            <div className={styles.field}>
+            <div className={`${styles.field} ${styles.memoField}`}>
               <label className={styles.label}>메모</label>
               <textarea
-                className={styles.textarea}
+                className={`${styles.textarea} ${styles.memoTextarea}`}
                 placeholder="고객 메모 (알러지, 선호 스타일 등)"
                 value={form.memo}
                 onChange={(e) => setForm({ ...form, memo: e.target.value })}
-                rows={3}
               />
             </div>
 
@@ -396,20 +612,18 @@ export default function CustomerFormModal({
                   />
                 </div>
 
-                {form.is_blacklisted && (
-                  <div className={styles.field}>
-                    <label className={styles.label}>블랙리스트 사유</label>
-                    <input
-                      className={styles.input}
-                      type="text"
-                      placeholder="사유를 입력하세요"
-                      value={form.blacklist_reason}
-                      onChange={(e) =>
-                        setForm({ ...form, blacklist_reason: e.target.value })
-                      }
-                    />
-                  </div>
-                )}
+                <div className={styles.field}>
+                  <input
+                    className={styles.input}
+                    type="text"
+                    placeholder="블랙리스트 사유를 입력하세요"
+                    value={form.blacklist_reason}
+                    disabled={!form.is_blacklisted}
+                    onChange={(e) =>
+                      setForm({ ...form, blacklist_reason: e.target.value })
+                    }
+                  />
+                </div>
               </>
             )}
           </div>
@@ -417,7 +631,7 @@ export default function CustomerFormModal({
 
         {/* 시술 히스토리 */}
         {activeTab === 'history' && (
-          <div className={styles.historyWrap}>
+          <div className={`${styles.historyWrap} ${styles.tabPanel}`}>
             {historiesLoading ? (
               <div className={styles.tabLoader}><Spinner /></div>
             ) : histories.length === 0 ? (
@@ -438,7 +652,7 @@ export default function CustomerFormModal({
 
         {/* 수납 이력 */}
         {activeTab === 'payment' && (
-          <div className={styles.paymentWrap}>
+          <div className={`${styles.paymentWrap} ${styles.tabPanel}`}>
             {paymentsLoading ? (
               <div className={styles.tabLoader}><Spinner /></div>
             ) : (
@@ -508,6 +722,164 @@ export default function CustomerFormModal({
             )}
           </div>
         )}
+
+        {/* 회원권 */}
+        {activeTab === 'membership' && (
+          <div className={styles.tabPanel}>
+            <div className={styles.listToolbar}>
+              <div className={styles.listSearchWrap}>
+                <MdSearch size={16} className={styles.listSearchIcon} />
+                <input
+                  className={styles.listSearchInput}
+                  type="text"
+                  placeholder="회원권 이름으로 검색"
+                  value={membershipSearch}
+                  onChange={(e) => changeMembershipSearch(e.target.value)}
+                />
+              </div>
+              <div className={styles.filterChips}>
+                <button
+                  className={`${styles.filterChip} ${membershipFilters.has('EXPIRED') ? styles.filterChipActive : ''}`}
+                  onClick={() => toggleMembershipFilter('EXPIRED')}
+                >
+                  만료
+                </button>
+                <button
+                  className={`${styles.filterChip} ${membershipFilters.has('EXHAUSTED') ? styles.filterChipActive : ''}`}
+                  onClick={() => toggleMembershipFilter('EXHAUSTED')}
+                >
+                  소진
+                </button>
+              </div>
+            </div>
+            <p className={styles.retentionNotice}>만료일로부터 3개월 이내인 회원권만 조회돼요</p>
+            {membershipsLoading ? (
+              <div className={styles.tabLoader}><Spinner /></div>
+            ) : filteredMemberships.length === 0 ? (
+              <p className={styles.empty}>
+                {memberships.length === 0 ? '보유한 회원권이 없어요' : '조건에 맞는 회원권이 없어요'}
+              </p>
+            ) : (
+              <>
+                <div className={styles.cardListScroll}>
+                  <div className={styles.cardList}>
+                    {pagedMemberships.map((m) => (
+                      <div key={m.membership_id} className={styles.card}>
+                        <div className={styles.cardHeader}>
+                          <div className={styles.cardLeft}>
+                            <span className={styles.cardName}>{m.name}</span>
+                            <StatusBadge
+                              label={membershipTypeLabel[m.type]}
+                              variant={m.type === 'AMOUNT' ? 'info' : 'teal'}
+                            />
+                            {m.is_expired && <StatusBadge label="만료" variant="neutral" />}
+                          </div>
+                          <button className={styles.editBtn} onClick={() => openMembershipModal(m)}>
+                            <MdSearch size={16} />
+                          </button>
+                        </div>
+                        <div className={styles.cardBody}>
+                          <div className={styles.cardRow}>
+                            <span className={styles.cardLabel}>사용량</span>
+                            <span className={styles.cardValue}>{formatMembershipUsage(m)}</span>
+                          </div>
+                          <div className={styles.cardRow}>
+                            <span className={styles.cardLabel}>유효기간</span>
+                            <span className={styles.cardValue}>{formatMembershipPeriod(m)}</span>
+                          </div>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+                <Pagination
+                  page={membershipPage}
+                  totalPages={membershipTotalPages}
+                  total={filteredMemberships.length}
+                  onChange={setMembershipPage}
+                />
+              </>
+            )}
+          </div>
+        )}
+
+        {/* 정기구독 */}
+        {activeTab === 'subscription' && (
+          <div className={styles.tabPanel}>
+            <div className={styles.listToolbar}>
+              <div className={styles.listSearchWrap}>
+                <MdSearch size={16} className={styles.listSearchIcon} />
+                <input
+                  className={styles.listSearchInput}
+                  type="text"
+                  placeholder="구독 이름으로 검색"
+                  value={subscriptionSearch}
+                  onChange={(e) => changeSubscriptionSearch(e.target.value)}
+                />
+              </div>
+              <div className={styles.filterChips}>
+                <button
+                  className={`${styles.filterChip} ${subscriptionFilters.has('EXPIRED') ? styles.filterChipActive : ''}`}
+                  onClick={() => toggleSubscriptionFilter('EXPIRED')}
+                >
+                  만료
+                </button>
+                <button
+                  className={`${styles.filterChip} ${subscriptionFilters.has('EXHAUSTED') ? styles.filterChipActive : ''}`}
+                  onClick={() => toggleSubscriptionFilter('EXHAUSTED')}
+                >
+                  소진
+                </button>
+              </div>
+            </div>
+            <p className={styles.retentionNotice}>만료일로부터 3개월 이내인 정기구독만 조회돼요</p>
+            {subscriptionsLoading ? (
+              <div className={styles.tabLoader}><Spinner /></div>
+            ) : filteredSubscriptions.length === 0 ? (
+              <p className={styles.empty}>
+                {subscriptions.length === 0 ? '보유한 정기구독이 없어요' : '조건에 맞는 정기구독이 없어요'}
+              </p>
+            ) : (
+              <>
+                <div className={styles.cardListScroll}>
+                  <div className={styles.cardList}>
+                    {pagedSubscriptions.map((s) => (
+                      <div key={s.subscription_id} className={styles.card}>
+                        <div className={styles.cardHeader}>
+                          <div className={styles.cardLeft}>
+                            <span className={styles.cardName}>{s.name}</span>
+                            {s.is_expired && <StatusBadge label="만료" variant="neutral" />}
+                          </div>
+                          <button className={styles.editBtn} onClick={() => openSubscriptionModal(s)}>
+                            <MdSearch size={16} />
+                          </button>
+                        </div>
+                        <div className={styles.cardBody}>
+                          <div className={styles.cardRow}>
+                            <span className={styles.cardLabel}>유효기간</span>
+                            <span className={styles.cardValue}>
+                              {formatDate(s.purchased_at)} ~ {formatDate(s.expires_at)}
+                            </span>
+                          </div>
+                          <div className={styles.cardRow}>
+                            <span className={styles.cardLabel}>회차</span>
+                            <span className={styles.cardValue}>{getSubscriptionCycleLabel(s)}</span>
+                          </div>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+                <Pagination
+                  page={subscriptionPage}
+                  totalPages={subscriptionTotalPages}
+                  total={filteredSubscriptions.length}
+                  onChange={setSubscriptionPage}
+                />
+              </>
+            )}
+          </div>
+        )}
       </Modal>
 
       <TreatmentHistoryModal
@@ -525,6 +897,21 @@ export default function CustomerFormModal({
           isPending={settleMut.isPending}
         />
       )}
+
+      <MembershipDetailModal
+        isOpen={membershipModalOpen}
+        onClose={() => setMembershipModalOpen(false)}
+        membership={selectedMembership}
+        onSave={handleSaveMembership}
+      />
+
+      <SubscriptionAdjustModal
+        isOpen={subscriptionModalOpen}
+        onClose={() => setSubscriptionModalOpen(false)}
+        subscription={selectedSubscription}
+        onSaveExpiry={handleSaveSubscriptionExpiry}
+        onSaveItem={handleSaveSubscriptionItem}
+      />
     </>
   )
 }

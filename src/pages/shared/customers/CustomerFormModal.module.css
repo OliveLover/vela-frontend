@@ -28,11 +28,30 @@
   font-weight: 500;
 }
 
+/* 탭을 옮겨도 모달 높이가 들쭉날쭉하지 않도록 모든 탭 내용 영역 높이를 고정 — 검색+필터+카드 3개가
+   들어가는 회원권/정기구독 탭 기준으로 잡았고, 내용이 더 많으면 내부 스크롤로 처리 */
+.tabPanel {
+  height: 554px;
+  display: flex;
+  flex-direction: column;
+}
+
 /* ─── 기본 정보 폼 ───────────────────────────── */
 .form {
   display: flex;
   flex-direction: column;
   gap: 16px;
+  overflow-y: auto;
+}
+
+.memoField {
+  flex: 1;
+  min-height: 0;
+}
+
+.memoTextarea {
+  height: 100%;
+  min-height: 60px;
 }
 
 .row2 {
@@ -67,6 +86,12 @@
 .input:focus {
   outline: none;
   border-color: var(--color-primary);
+}
+
+.input:disabled {
+  background: var(--color-bg-secondary);
+  color: var(--color-text-secondary);
+  cursor: not-allowed;
 }
 
 .textarea {
@@ -287,6 +312,7 @@
   display: flex;
   flex-direction: column;
   gap: 20px;
+  overflow-y: auto;
 }
 
 .calendarWrap {
@@ -422,6 +448,7 @@
   display: flex;
   flex-direction: column;
   gap: 12px;
+  overflow-y: auto;
 }
 
 .unpaidSummary {
@@ -574,4 +601,174 @@
 .hint {
   font-size: 12px;
   color: var(--color-text-secondary);
+}
+
+/* ─── 회원권·정기구독 ─────────────────────────── */
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.listToolbar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+  margin-bottom: 12px;
+}
+
+.retentionNotice {
+  font-size: 12px;
+  color: var(--color-text-secondary);
+  margin: 0 0 10px;
+  flex-shrink: 0;
+}
+
+.listSearchWrap {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+}
+
+.listSearchIcon {
+  position: absolute;
+  top: 50%;
+  left: 10px;
+  transform: translateY(-50%);
+  color: var(--color-text-secondary);
+  pointer-events: none;
+}
+
+.listSearchInput {
+  width: 100%;
+  padding: 8px 10px 8px 32px;
+  border: 0.5px solid var(--color-border);
+  border-radius: 8px;
+  font-size: 13px;
+  background: var(--color-bg);
+  color: var(--color-text-primary);
+}
+
+.listSearchInput:focus {
+  outline: none;
+  border-color: var(--color-primary);
+}
+
+.filterChips {
+  display: flex;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.filterChip {
+  padding: 7px 12px;
+  border: 0.5px solid var(--color-border);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--color-text-secondary);
+  font-size: 12px;
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s, border-color 0.15s;
+  white-space: nowrap;
+}
+
+.filterChip:hover {
+  background: var(--color-bg-secondary);
+}
+
+.filterChipActive {
+  background: var(--color-primary-light);
+  color: var(--color-primary);
+  border-color: var(--color-primary);
+}
+
+.cardListScroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  margin-bottom: 10px;
+}
+
+.cardList {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.card {
+  background: var(--color-bg);
+  border: 0.5px solid var(--color-border);
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+.cardHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 14px;
+  border-bottom: 0.5px solid var(--color-border);
+  gap: 10px;
+}
+
+.cardLeft {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.cardName {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--color-text-primary);
+}
+
+.editBtn {
+  flex-shrink: 0;
+  width: 30px;
+  height: 30px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--color-text-secondary);
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s;
+}
+
+.editBtn:hover {
+  background: var(--color-primary-light);
+  color: var(--color-primary);
+  border-color: var(--color-primary);
+}
+
+.cardBody {
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.cardRow {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+
+.cardLabel {
+  font-size: 13px;
+  color: var(--color-text-secondary);
+  flex-shrink: 0;
+}
+
+.cardValue {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--color-text-primary);
+  text-align: right;
 }

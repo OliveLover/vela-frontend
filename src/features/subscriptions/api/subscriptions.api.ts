@@ -2,6 +2,8 @@ import apiClient from '../../../api/client.ts'
 import type { PaymentLineItem } from '../../bookings/types.ts'
 import type {
   CustomerSubscription,
+  CustomerSubscriptionItem,
+  CustomerSubscriptionOverview,
   SubscriptionPaymentMethod,
   SubscriptionPlan,
   SubscriptionPlanInput,
@@ -73,6 +75,44 @@ export async function getCustomerSubscriptions(customerId: string): Promise<Cust
     `/customers/${customerId}/subscriptions`
   )
   return data.data.map(toCustomerSubscription)
+}
+
+// 정기구독 현황 페이지용 — 고객 하나가 아니라 매장 전체 구독 항목을 다 가져옴
+interface CustomerSubscriptionOverviewDto extends Omit<CustomerSubscriptionOverview, 'payment_method'> {
+  payment_method?: string
+}
+export async function getAllCustomerSubscriptions(): Promise<CustomerSubscriptionOverview[]> {
+  const { data } = await apiClient.get<ApiResponse<CustomerSubscriptionOverviewDto[]>>('/subscriptions')
+  return data.data.map((dto) => ({
+    ...dto,
+    payment_method: dto.payment_method
+      ? (dto.payment_method.toLowerCase() as SubscriptionPaymentMethod)
+      : undefined,
+  }))
+}
+
+// "회원권·구독 조정" 화면용 — 구독의 유효기간을 직접 조정(회원권과 달리 무기한 없음, null 불가)
+export async function adjustCustomerSubscriptionExpiry(
+  subscriptionId: string,
+  expiresAt: string
+): Promise<CustomerSubscription> {
+  const { data } = await apiClient.patch<ApiResponse<CustomerSubscriptionDto>>(
+    `/subscriptions/${subscriptionId}`,
+    { expires_at: expiresAt }
+  )
+  return toCustomerSubscription(data.data)
+}
+
+// "회원권·구독 조정" 화면용 — 구독 항목 하나의 남은 금액/횟수를 직접 조정
+export async function adjustCustomerSubscriptionItem(
+  itemId: string,
+  remainingValue: number
+): Promise<CustomerSubscriptionItem> {
+  const { data } = await apiClient.patch<ApiResponse<CustomerSubscriptionItem>>(
+    `/subscriptions/items/${itemId}`,
+    { remaining_value: remainingValue }
+  )
+  return data.data
 }
 
 export async function getSubscriptionTransactions(

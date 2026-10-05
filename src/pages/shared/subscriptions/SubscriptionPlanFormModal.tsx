@@ -3,7 +3,12 @@ import { MdAdd, MdCalendarMonth, MdCalendarViewWeek, MdClose, MdSearch } from 'r
 import Modal from '../../../components/ui/modal/Modal.tsx'
 import SearchSelectField from '../../../components/ui/searchSelect/SearchSelectField.tsx'
 import { useServices } from '../../../features/services/api/useServices.ts'
-import type { CycleUnit, SubscriptionPlan, SubscriptionPlanInput } from '../../../features/subscriptions/types.ts'
+import type {
+  CycleUnit,
+  SubscriptionItemType,
+  SubscriptionPlan,
+  SubscriptionPlanInput,
+} from '../../../features/subscriptions/types.ts'
 import ServiceFormModal from '../services/ServiceFormModal.tsx'
 import { useAuthStore } from '../../../store/authStore.ts'
 import { toast } from '../../../store/toastStore.ts'
@@ -50,13 +55,29 @@ export default function SubscriptionPlanFormModal({
 
   const [form, setForm] = useState<SubscriptionPlanInput>(defaultForm)
   // 검색해서 고른 뒤 아직 "서비스 추가"를 안 눌러 확정 전인 후보 — 돋보기로 상세를 확인하고
-  // 주기당 횟수/주기도 여기서 미리 정한 뒤 추가하면 그제서야 오른쪽 목록에 한 줄로 쌓임
+  // 타입/주기당 횟수(또는 금액)/주기도 여기서 미리 정한 뒤 추가하면 그제서야 오른쪽 목록에 한 줄로 쌓임
   const [candidateServiceId, setCandidateServiceId] = useState<string | undefined>(undefined)
+  const [candidateName, setCandidateName] = useState('')
+  const [candidateType, setCandidateType] = useState<SubscriptionItemType>('COUNT')
   const [candidateCount, setCandidateCount] = useState(1)
+  const [candidateAmount, setCandidateAmount] = useState(0)
   const [candidateCycleUnit, setCandidateCycleUnit] = useState<CycleUnit>('MONTH')
+  const [candidateAllowRollover, setCandidateAllowRollover] = useState(false)
+  const [candidateRolloverCap, setCandidateRolloverCap] = useState(0)
   const [candidateDetailOpen, setCandidateDetailOpen] = useState(false)
   const [pricePickerOpen, setPricePickerOpen] = useState(false)
   const [customPercent, setCustomPercent] = useState('')
+
+  const resetCandidate = () => {
+    setCandidateServiceId(undefined)
+    setCandidateName('')
+    setCandidateType('COUNT')
+    setCandidateCount(1)
+    setCandidateAmount(0)
+    setCandidateCycleUnit('MONTH')
+    setCandidateAllowRollover(false)
+    setCandidateRolloverCap(0)
+  }
 
   useEffect(() => {
     if (plan) {
@@ -66,17 +87,21 @@ export default function SubscriptionPlanFormModal({
         duration_months: plan.duration_months,
         items: plan.items.map((i) => ({
           service_id: i.service_id,
+          // AMOUNT 타입은 서비스가 없어서 service_name이 곧 직접 지은 이름(백엔드가 그렇게 내려줌)
+          name: i.type === 'AMOUNT' ? i.service_name : undefined,
+          type: i.type,
           count_per_cycle: i.count_per_cycle,
+          amount_per_cycle: i.amount_per_cycle,
           cycle_unit: i.cycle_unit,
+          allow_rollover: i.allow_rollover,
+          rollover_cap_amount: i.rollover_cap_amount,
         })),
         is_active: plan.is_active,
       })
     } else {
       setForm(defaultForm)
     }
-    setCandidateServiceId(undefined)
-    setCandidateCount(1)
-    setCandidateCycleUnit('MONTH')
+    resetCandidate()
   }, [plan, isOpen])
 
   // 이미 추가된 서비스는 검색 후보에서 빼서 같은 서비스가 중복으로 쌓이지 않게 함
@@ -84,23 +109,45 @@ export default function SubscriptionPlanFormModal({
   const candidateOptions = activeServices.filter((s) => !addedServiceIds.has(s.service_id))
   const candidateService = serviceList.find((s) => s.service_id === candidateServiceId) ?? null
 
-  // 지금 구성한 서비스들을 낱개로 따로따로 샀다면 얼마였을지 — 가격 × 주기당 횟수를 다 더한 값
-  // (주/월 주기가 섞여 있어도 보정 없이 단순 합산. 판매가 대비 할인폭 가늠용 참고치)
+  // 지금 구성한 서비스들을 낱개로 따로따로 샀다면 얼마였을지 — 횟수형은 가격 × 주기당 횟수,
+  // 금액형은 주기당 금액을 그대로 다 더한 값(주/월 주기가 섞여 있어도 보정 없이 단순 합산.
+  // 판매가 대비 할인폭 가늠용 참고치)
   const configuredValue = form.items.reduce((sum, item) => {
+    if (item.type === 'AMOUNT') {
+      return sum + (item.amount_per_cycle ?? 0)
+    }
     const price = serviceList.find((s) => s.service_id === item.service_id)?.price ?? 0
-    return sum + price * item.count_per_cycle
+    return sum + price * (item.count_per_cycle ?? 0)
   }, 0)
   const totalValue = configuredValue * form.duration_months
 
   const addItem = () => {
-    if (!candidateServiceId) {
+    if (candidateType === 'COUNT' && !candidateServiceId) {
       toast.warning('먼저 서비스를 검색해서 선택해주세요')
       return
     }
-    setForm({ ...form, items: [...form.items, { service_id: candidateServiceId, count_per_cycle: Math.max(candidateCount, 1), cycle_unit: candidateCycleUnit }] })
-    setCandidateServiceId(undefined)
-    setCandidateCount(1)
-    setCandidateCycleUnit('MONTH')
+    if (candidateType === 'AMOUNT' && !candidateName.trim()) {
+      toast.warning('이름을 입력해주세요')
+      return
+    }
+    if (candidateType === 'AMOUNT' && candidateAllowRollover && candidateRolloverCap <= 0) {
+      toast.warning('이월 한도를 입력해주세요')
+      return
+    }
+    setForm({
+      ...form,
+      items: [...form.items, {
+        service_id: candidateType === 'COUNT' ? candidateServiceId : undefined,
+        name: candidateType === 'AMOUNT' ? candidateName.trim() : undefined,
+        type: candidateType,
+        count_per_cycle: candidateType === 'COUNT' ? Math.max(candidateCount, 1) : undefined,
+        amount_per_cycle: candidateType === 'AMOUNT' ? Math.max(candidateAmount, 1) : undefined,
+        cycle_unit: candidateCycleUnit,
+        allow_rollover: candidateType === 'AMOUNT' && candidateAllowRollover,
+        rollover_cap_amount: candidateType === 'AMOUNT' && candidateAllowRollover ? candidateRolloverCap : undefined,
+      }],
+    })
+    resetCandidate()
   }
 
   const removeItem = (index: number) => {
@@ -200,69 +247,175 @@ export default function SubscriptionPlanFormModal({
           </div>
 
           <div className={styles.field}>
-            <label className={`${styles.label} ${styles.searchLabelRow}`}>
-              서비스 검색
-              {candidateServiceId && (
-                <button
-                  type="button"
-                  className={styles.candidateDetailBtn}
-                  onClick={() => setCandidateDetailOpen(true)}
-                  aria-label="서비스 상세 보기"
-                >
-                  <MdSearch size={14} />
-                </button>
-              )}
-            </label>
-            <SearchSelectField
-              label=""
-              placeholder="시술명으로 검색"
-              value={candidateServiceId}
-              options={candidateOptions.map((s) => ({ id: s.service_id, name: s.name }))}
-              onSelect={(id) => setCandidateServiceId(id)}
-            />
-          </div>
-
-          <div className={styles.field}>
-            <label className={styles.label}>주기당 횟수</label>
-            <div className={styles.candidateConfigRow}>
-              <div className={styles.itemCountWrap}>
-                <input
-                  className={styles.itemCountInput}
-                  type="text"
-                  inputMode="numeric"
-                  placeholder="횟수"
-                  value={candidateCount === 0 ? '' : String(candidateCount)}
-                  onChange={(e) => setCandidateCount(toNumberOrZero(e.target.value))}
-                  onBlur={() => setCandidateCount((c) => (c === 0 ? 1 : c))}
-                />
-                <span className={styles.itemCountUnit}>회</span>
-              </div>
+            <label className={styles.label}>타입</label>
+            <div className={styles.typeToggle}>
               <button
                 type="button"
-                className={`${styles.itemCycleBtn} ${candidateCycleUnit === 'WEEK' ? styles.itemCycleBtnActive : ''}`}
-                onClick={() => setCandidateCycleUnit('WEEK')}
+                className={`${styles.typeBtn} ${candidateType === 'COUNT' ? styles.typeBtnActive : ''}`}
+                onClick={() => setCandidateType('COUNT')}
               >
-                <MdCalendarViewWeek size={18} />
-                주
+                횟수형
               </button>
               <button
                 type="button"
-                className={`${styles.itemCycleBtn} ${candidateCycleUnit === 'MONTH' ? styles.itemCycleBtnActive : ''}`}
-                onClick={() => setCandidateCycleUnit('MONTH')}
+                className={`${styles.typeBtn} ${candidateType === 'AMOUNT' ? styles.typeBtnActive : ''}`}
+                onClick={() => setCandidateType('AMOUNT')}
               >
-                <MdCalendarMonth size={18} />
-                월
+                금액형
               </button>
             </div>
             <span className={styles.helper}>
-              {candidateServiceId && (
-                <>
-                  이 서비스는 {cycleLabel[candidateCycleUnit]}마다 {candidateCount}회 이용할 수 있고,
-                  <br />
-                  {cycleLabel[candidateCycleUnit]}마다 남은 횟수가 초기화돼요(이월 없음).
-                </>
-              )}
+              {candidateType === 'COUNT'
+                ? '특정 서비스에만 쓸 수 있고, 주기마다 남은 횟수가 초기화돼요.'
+                : '서비스에 묶이지 않고 아무 시술에나 쓸 수 있는 포인트예요.'}
             </span>
+          </div>
+
+          {/* 횟수형/금액형 중 뭘 고르냐에 따라 이 박스 안 내용이 통째로 바뀜 — 하나의 눈에 보이는
+              영역으로 묶어서 "여기가 타입 따라 바뀌는 부분"임을 분명히 보여줌 */}
+          <div className={styles.candidateConfigBox}>
+            {candidateType === 'COUNT' ? (
+              <>
+                <div className={styles.field}>
+                  <label className={`${styles.label} ${styles.searchLabelRow}`}>
+                    서비스 검색
+                    {candidateServiceId && (
+                      <button
+                        type="button"
+                        className={styles.candidateDetailBtn}
+                        onClick={() => setCandidateDetailOpen(true)}
+                        aria-label="서비스 상세 보기"
+                      >
+                        <MdSearch size={14} />
+                      </button>
+                    )}
+                  </label>
+                  <SearchSelectField
+                    label=""
+                    placeholder="시술명으로 검색"
+                    value={candidateServiceId}
+                    options={candidateOptions.map((s) => ({ id: s.service_id, name: s.name }))}
+                    onSelect={(id) => setCandidateServiceId(id)}
+                  />
+                </div>
+
+                <div className={styles.field}>
+                  <label className={styles.label}>주기당 횟수</label>
+                  <div className={styles.candidateConfigRow}>
+                    <div className={styles.itemCountWrap}>
+                      <input
+                        className={styles.itemCountInput}
+                        type="text"
+                        inputMode="numeric"
+                        placeholder="횟수"
+                        value={candidateCount === 0 ? '' : String(candidateCount)}
+                        onChange={(e) => setCandidateCount(toNumberOrZero(e.target.value))}
+                        onBlur={() => setCandidateCount((c) => (c === 0 ? 1 : c))}
+                      />
+                      <span className={styles.itemCountUnit}>회</span>
+                    </div>
+                    <button
+                      type="button"
+                      className={`${styles.itemCycleBtn} ${candidateCycleUnit === 'WEEK' ? styles.itemCycleBtnActive : ''}`}
+                      onClick={() => setCandidateCycleUnit('WEEK')}
+                    >
+                      <MdCalendarViewWeek size={18} />
+                      주
+                    </button>
+                    <button
+                      type="button"
+                      className={`${styles.itemCycleBtn} ${candidateCycleUnit === 'MONTH' ? styles.itemCycleBtnActive : ''}`}
+                      onClick={() => setCandidateCycleUnit('MONTH')}
+                    >
+                      <MdCalendarMonth size={18} />
+                      월
+                    </button>
+                  </div>
+                  <span className={styles.helper}>
+                    {candidateServiceId && (
+                      <>
+                        이 서비스는 {cycleLabel[candidateCycleUnit]}마다 {candidateCount}회 이용할 수 있고,
+                        <br />
+                        {cycleLabel[candidateCycleUnit]}마다 남은 횟수가 초기화돼요(이월 없음).
+                      </>
+                    )}
+                  </span>
+                </div>
+              </>
+            ) : (
+              <>
+                <div className={styles.field}>
+                  <label className={styles.label}>서비스명</label>
+                  <input
+                    className={styles.input}
+                    type="text"
+                    placeholder="예: 포인트"
+                    value={candidateName}
+                    onChange={(e) => setCandidateName(e.target.value)}
+                  />
+                </div>
+
+                <div className={styles.field}>
+                  <label className={styles.label}>주기당 금액 (원)</label>
+                  <div className={styles.candidateConfigRow}>
+                    <div className={styles.itemCountWrap}>
+                      <input
+                        className={styles.itemCountInput}
+                        type="text"
+                        inputMode="numeric"
+                        placeholder="30,000"
+                        value={formatMoney(candidateAmount)}
+                        onChange={(e) => setCandidateAmount(toNumberOrZero(e.target.value))}
+                      />
+                    </div>
+                    <button
+                      type="button"
+                      className={`${styles.itemCycleBtn} ${candidateCycleUnit === 'WEEK' ? styles.itemCycleBtnActive : ''}`}
+                      onClick={() => setCandidateCycleUnit('WEEK')}
+                    >
+                      <MdCalendarViewWeek size={18} />
+                      주
+                    </button>
+                    <button
+                      type="button"
+                      className={`${styles.itemCycleBtn} ${candidateCycleUnit === 'MONTH' ? styles.itemCycleBtnActive : ''}`}
+                      onClick={() => setCandidateCycleUnit('MONTH')}
+                    >
+                      <MdCalendarMonth size={18} />
+                      월
+                    </button>
+                  </div>
+
+                  <div className={styles.toggleRow}>
+                    <span className={styles.label}>이월 허용</span>
+                    <button
+                      type="button"
+                      className={`${styles.toggle} ${candidateAllowRollover ? styles.toggleOn : ''}`}
+                      onClick={() => setCandidateAllowRollover((v) => !v)}
+                    />
+                  </div>
+
+                  {candidateAllowRollover ? (
+                    <div className={styles.itemCountWrap}>
+                      <input
+                        className={styles.itemCountInput}
+                        type="text"
+                        inputMode="numeric"
+                        placeholder="이월 한도 (예: 20,000)"
+                        value={formatMoney(candidateRolloverCap)}
+                        onChange={(e) => setCandidateRolloverCap(toNumberOrZero(e.target.value))}
+                      />
+                    </div>
+                  ) : null}
+
+                  <span className={styles.helper}>
+                    {candidateAllowRollover
+                      ? <>{cycleLabel[candidateCycleUnit]}마다 {candidateAmount.toLocaleString()}원이 채워지고, 못 쓴 금액은 최대 {candidateRolloverCap.toLocaleString()}원까지 다음 주기로 이월돼요.</>
+                      : <>{cycleLabel[candidateCycleUnit]}마다 {candidateAmount.toLocaleString()}원으로 초기화돼요(이월 없음).</>}
+                  </span>
+                </div>
+              </>
+            )}
           </div>
 
           <button type="button" className={styles.addItemBtn} onClick={addItem}>
@@ -279,7 +432,9 @@ export default function SubscriptionPlanFormModal({
                 <span className={styles.itemListEmpty}>왼쪽에서 서비스를 검색해 추가하세요</span>
               )}
               {form.items.map((item, index) => {
-                const serviceName = serviceList.find((s) => s.service_id === item.service_id)?.name ?? '알 수 없는 서비스'
+                const serviceName = item.type === 'AMOUNT'
+                  ? (item.name ?? '')
+                  : (serviceList.find((s) => s.service_id === item.service_id)?.name ?? '알 수 없는 서비스')
                 return (
                 <div key={index} className={styles.itemRow}>
                   <button
@@ -291,7 +446,9 @@ export default function SubscriptionPlanFormModal({
                   </button>
                   <span className={styles.itemServiceName}>{serviceName}</span>
                   <span className={styles.itemReadonlyCount}>
-                    {item.count_per_cycle}회 / {cycleLabel[item.cycle_unit]}
+                    {item.type === 'AMOUNT'
+                      ? `${(item.amount_per_cycle ?? 0).toLocaleString()}원 / ${cycleLabel[item.cycle_unit]}${item.allow_rollover ? ` · 이월 ~${(item.rollover_cap_amount ?? 0).toLocaleString()}원` : ''}`
+                      : `${item.count_per_cycle}회 / ${cycleLabel[item.cycle_unit]}`}
                   </span>
                 </div>
                 )

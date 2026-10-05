@@ -65,7 +65,7 @@ const menuByRole: Record<MenuRole, MenuItem[]> = {
       path: '#owner-membership',
       children: [
         { label: '회원권 관리', icon: <MdLoyalty />, path: '/owner/memberships' },
-        { label: '회원권 현황', icon: <MdFactCheck />, path: '/owner/memberships/overview' },
+        { label: '회원권 이력', icon: <MdFactCheck />, path: '/owner/memberships/overview' },
       ],
     },
     {
@@ -74,6 +74,7 @@ const menuByRole: Record<MenuRole, MenuItem[]> = {
       path: '#owner-subscription',
       children: [
         { label: '정기구독 관리', icon: <MdAutorenew />, path: '/owner/subscription-plans' },
+        { label: '정기구독 이력', icon: <MdFactCheck />, path: '/owner/subscriptions/overview' },
       ],
     },
     {
@@ -109,7 +110,7 @@ const menuByRole: Record<MenuRole, MenuItem[]> = {
       path: '#shop-membership',
       children: [
         { label: '회원권 관리', icon: <MdLoyalty />, path: '/shop/memberships' },
-        { label: '회원권 현황', icon: <MdFactCheck />, path: '/shop/memberships/overview' },
+        { label: '회원권 이력', icon: <MdFactCheck />, path: '/shop/memberships/overview' },
       ],
     },
     {
@@ -118,6 +119,7 @@ const menuByRole: Record<MenuRole, MenuItem[]> = {
       path: '#shop-subscription',
       children: [
         { label: '정기구독 관리', icon: <MdAutorenew />, path: '/shop/subscription-plans' },
+        { label: '정기구독 이력', icon: <MdFactCheck />, path: '/shop/subscriptions/overview' },
       ],
     },
     {

@@ -1,0 +1,142 @@
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.infoBox {
+  background: var(--color-bg-secondary);
+  border-radius: 10px;
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.infoRow {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.infoLabel {
+  font-size: 13px;
+  color: var(--color-text-secondary);
+}
+.infoValue {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--color-text-primary);
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.label {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--color-text-secondary);
+}
+.input {
+  padding: 10px 12px;
+  border: 0.5px solid var(--color-border);
+  border-radius: 8px;
+  font-size: 16px;
+  background: var(--color-bg);
+  color: var(--color-text-primary);
+  transition: border-color 0.15s;
+  width: 100%;
+}
+.input:focus {
+  outline: none;
+  border-color: var(--color-primary);
+}
+
+/* 항목 수가 달라도 모달 높이가 들쭉날쭉하지 않도록 높이를 고정(max-height 아님)해서 미리
+   공간을 확보 — 항목이 적으면 아래쪽이 비고, 많으면 내부 스크롤로 처리 */
+.itemList {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  height: 240px;
+  overflow-y: auto;
+  border: 0.5px solid var(--color-border);
+  border-radius: 10px;
+  padding: 8px;
+}
+.itemRow {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px;
+  border: 0.5px solid var(--color-border);
+  border-radius: 10px;
+}
+.itemTop {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.itemName {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--color-text-primary);
+  flex: 1;
+}
+.itemRemainingRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.itemInput {
+  flex: 1;
+  padding: 8px 10px;
+  border: 0.5px solid var(--color-border);
+  border-radius: 8px;
+  font-size: 14px;
+  background: var(--color-bg);
+  color: var(--color-text-primary);
+}
+.itemInput:focus {
+  outline: none;
+  border-color: var(--color-primary);
+}
+.itemTotal {
+  font-size: 13px;
+  color: var(--color-text-secondary);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.helper {
+  font-size: 12px;
+  color: var(--color-text-secondary);
+}
+
+.cancelBtn {
+  padding: 9px 20px;
+  border: 0.5px solid var(--color-border);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--color-text-secondary);
+  font-size: 14px;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+.cancelBtn:hover {
+  background: var(--color-bg-secondary);
+}
+.saveBtn {
+  padding: 9px 20px;
+  border: none;
+  border-radius: 8px;
+  background: var(--color-primary);
+  color: #fff;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+.saveBtn:hover {
+  background: var(--color-primary-hover);
+}

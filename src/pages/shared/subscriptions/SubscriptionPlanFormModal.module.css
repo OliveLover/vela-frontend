@@ -40,6 +40,23 @@
   flex-direction: column;
   gap: 6px;
 }
+
+/* 타입(횟수형/금액형)에 따라 안쪽 내용이 통째로 바뀌는 영역 — 테두리로 한 박스임을 보여줌.
+   금액형 + 이월 허용(한도 입력창까지 보이는) 상태가 가장 높이가 커서(실측 288px) 거기에 맞춰
+   고정 높이를 줌 — 안 그러면 타입/이월 토글 누를 때마다 박스 높이가 바뀌면서 모달 전체가
+   울렁거림 */
+.candidateConfigBox {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  /* 바로 위 "타입" 필드의 안내 문구가 한 줄이라 .form의 기본 16px 간격이 휑해 보여서 당김 */
+  margin-top: -10px;
+  min-height: 300px;
+  padding: 14px;
+  border: 0.5px solid var(--color-border);
+  border-radius: 10px;
+  background: var(--color-bg-secondary);
+}
 .label {
   font-size: 13px;
   font-weight: 500;
@@ -245,7 +262,6 @@
   display: flex;
   align-items: center;
   gap: 6px;
-  min-height: 20px;
 }
 .candidateDetailBtn {
   display: inline-flex;
@@ -357,6 +373,33 @@
 }
 .addItemBtn:hover {
   background: var(--color-primary-hover);
+}
+
+.typeToggle {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.typeBtn {
+  padding: 10px;
+  border: 0.5px solid var(--color-border);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--color-text-secondary);
+  font-size: 14px;
+  cursor: pointer;
+  transition: all 0.15s;
+  text-align: center;
+}
+.typeBtn:hover {
+  border-color: var(--color-primary);
+  color: var(--color-primary);
+}
+.typeBtnActive {
+  border-color: var(--color-primary);
+  background: var(--color-primary-light);
+  color: var(--color-primary);
+  font-weight: 600;
 }
 
 .toggleRow {

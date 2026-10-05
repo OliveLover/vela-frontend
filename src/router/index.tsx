@@ -22,6 +22,7 @@ import PaymentHistoryPage from '../pages/shared/payments/PaymentHistoryPage.tsx'
 import RevenuesPage from '../pages/shared/revenues/RevenuesPage.tsx'
 import ServicesPage from '../pages/shared/services/ServicesPage.tsx'
 import StaffPage from '../pages/shared/staff/StaffPage.tsx'
+import SubscriptionOverviewPage from '../pages/shared/subscriptions/SubscriptionOverviewPage.tsx'
 import SubscriptionPlansPage from '../pages/shared/subscriptions/SubscriptionPlansPage.tsx'
 import ShopDashboardPage from '../pages/shop/dashboard/DashboardPage.tsx'
 import PrivateRoute from './PrivateRoute.tsx'
@@ -165,6 +166,16 @@ export const router = createBrowserRouter([
     ),
   },
   {
+    path: '/owner/subscriptions/overview',
+    element: (
+      <PrivateRoute roles={['OWNER']}>
+        <AppLayout>
+          <SubscriptionOverviewPage />
+        </AppLayout>
+      </PrivateRoute>
+    ),
+  },
+  {
     path: '/owner/payments/checkout',
     element: (
       <PrivateRoute roles={['OWNER']}>
@@ -302,6 +313,16 @@ export const router = createBrowserRouter([
       <PrivateRoute roles={['MANAGER']}>
         <AppLayout>
           <SubscriptionPlansPage />
+        </AppLayout>
+      </PrivateRoute>
+    ),
+  },
+  {
+    path: '/shop/subscriptions/overview',
+    element: (
+      <PrivateRoute roles={['MANAGER']}>
+        <AppLayout>
+          <SubscriptionOverviewPage />
         </AppLayout>
       </PrivateRoute>
     ),

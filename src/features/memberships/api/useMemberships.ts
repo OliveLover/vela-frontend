@@ -5,6 +5,7 @@ import { toast } from '../../../store/toastStore.ts'
 import type { PaymentLineItem } from '../../bookings/types.ts'
 import type { MembershipPlan, MembershipPlanInput } from '../types.ts'
 import {
+  adjustCustomerMembership,
   createMembershipPlan,
   deleteMembershipPlan,
   getAllCustomerMemberships,
@@ -12,7 +13,6 @@ import {
   getMembershipPlans,
   getMembershipTransactions,
   purchaseMembership,
-  updateCustomerMembershipExpiry,
   updateMembershipPlan,
 } from './memberships.api.ts'
 
@@ -73,16 +73,22 @@ export function useAllCustomerMemberships(userId: string) {
   })
 }
 
-export function useUpdateCustomerMembershipExpiry(userId: string) {
+// "회원권 이력"(매장 전체)과 "회원권·구독 조정"(고객 단위) 양쪽에서 다 씀 — customerId를 같이
+// 받아서 두 쪽 캐시를 모두 무효화함
+export function useAdjustCustomerMembership(userId: string) {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: ({ membershipId, expiresAt }: { membershipId: string; expiresAt: string | null }) =>
-      updateCustomerMembershipExpiry(membershipId, expiresAt),
-    onSuccess: () => {
+    mutationFn: ({ membershipId, expiresAt, remainingValue }: {
+      membershipId: string; expiresAt: string | null; remainingValue: number; customerId?: string
+    }) => adjustCustomerMembership(membershipId, expiresAt, remainingValue),
+    onSuccess: (_data, variables) => {
       qc.invalidateQueries({ queryKey: qk.allCustomerMemberships.all(userId) })
-      toast.success('유효기간이 변경됐어요')
+      if (variables.customerId) {
+        qc.invalidateQueries({ queryKey: qk.customers.memberships(variables.customerId) })
+      }
+      toast.success('회원권이 조정됐어요')
     },
-    onError: () => toast.error('유효기간 변경에 실패했어요'),
+    onError: () => toast.error('조정에 실패했어요'),
   })
 }
 

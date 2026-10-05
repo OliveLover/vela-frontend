@@ -29,6 +29,7 @@ export const qk = {
   // 주의: qk.subscriptions/qk.plans는 SaaS 과금(매장이 구독하는 요금제, admin 영역)이라 이름이 겹침 —
   // 이건 매장이 "고객"에게 파는 정기구독 상품이라 subscriptionPlans로 구분
   subscriptionPlans: { all: (userId: string) => ['subscriptionPlans', userId] as const },
+  allCustomerSubscriptions: { all: (userId: string) => ['allCustomerSubscriptions', userId] as const },
   staff: {
     all: (userId: string) => ['staff', userId] as const,
     bookable: (userId: string) => ['staff', 'bookable', userId] as const,

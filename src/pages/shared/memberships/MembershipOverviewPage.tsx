@@ -7,12 +7,11 @@ import DataGrid from '../../../components/grid/DataGrid.tsx'
 import StatusBadge from '../../../components/ui/badge/StatusBadge.tsx'
 import Spinner from '../../../components/ui/loader/Spinner.tsx'
 import Pagination from '../../../components/ui/pagination/Pagination.tsx'
-import { useAllCustomerMemberships, useUpdateCustomerMembershipExpiry } from '../../../features/memberships/api/useMemberships.ts'
+import { useAllCustomerMemberships } from '../../../features/memberships/api/useMemberships.ts'
 import type { CustomerMembershipOverview, MembershipType } from '../../../features/memberships/types.ts'
 import { useIsMobile } from '../../../hooks/useIsMobile.ts'
 import { useAuthStore } from '../../../store/authStore.ts'
 import { useUIStore } from '../../../store/uiStore.ts'
-import MembershipDetailModal from './MembershipDetailModal.tsx'
 import styles from './MembershipOverviewPage.module.css'
 
 const PAGE_SIZE = 15
@@ -50,6 +49,32 @@ function formatUsage(m: CustomerMembershipOverview): string {
     return `${(m.remaining_amount ?? 0).toLocaleString()} / ${(m.total_amount ?? 0).toLocaleString()}원`
   }
   return `${m.remaining_count ?? 0} / ${m.total_count ?? 0}회`
+}
+
+function getUsagePercent(m: CustomerMembershipOverview): number {
+  const total = m.type === 'AMOUNT' ? (m.total_amount ?? 0) : (m.total_count ?? 0)
+  const remaining = m.type === 'AMOUNT' ? (m.remaining_amount ?? 0) : (m.remaining_count ?? 0)
+  if (total <= 0) return 0
+  return Math.min(100, Math.max(0, Math.round((remaining / total) * 100)))
+}
+
+// 상태 뱃지(사용중/소진/만료)랑 같은 색 언어를 쓰는 바 — 퍼센트는 높은데 바 색은 "만료"로
+// 따로 노는 것처럼 보이면 헷갈리니까 색은 getUsageStatus 기준으로 통일
+function UsageBar({ m }: { m: CustomerMembershipOverview }) {
+  const percent = getUsagePercent(m)
+  const s = getUsageStatus(m)
+  return (
+    <div className={styles.usageBarCell}>
+      <div className={styles.usageBarTrack}>
+        <div
+          className={`${styles.usageBarFill} ${styles[`usageBarFill_${statusVariant[s]}`]}`}
+          style={{ width: `${percent}%` }}
+        />
+      </div>
+      <span className={styles.usagePercentText}>{percent}%</span>
+      <span className={styles.usageFractionText}>({formatUsage(m)})</span>
+    </div>
+  )
 }
 
 function formatDate(iso: string): string {
@@ -91,9 +116,9 @@ export default function MembershipOverviewPage() {
 
   const [page, setPage] = useState(0)
   const [search, setSearch] = useState<string | undefined>()
-  // "현황"답게 기본값은 사용중인 것만 — 소진/만료 같은 지난 기록은 필터로 직접 꺼내봄
-  const [status, setStatus] = useState<UsageStatus | undefined>('active')
+  const [status, setStatus] = useState<UsageStatus | undefined>()
   const [type, setType] = useState<MembershipType | undefined>()
+  const [membershipName, setMembershipName] = useState<string | undefined>()
   const [filterModalOpen, setFilterModalOpen] = useState(false)
   const [mobileSearchInput, setMobileSearchInput] = useState('')
   const [mobileExpanded, setMobileExpanded] = useState(false)
@@ -101,18 +126,6 @@ export default function MembershipOverviewPage() {
   const mobileDebounceRef = useRef<ReturnType<typeof setTimeout> | null>(null)
 
   const { data: memberships = [], isLoading, isFetching } = useAllCustomerMemberships(userId)
-  const updateExpiryMut = useUpdateCustomerMembershipExpiry(userId)
-  const [detailModalOpen, setDetailModalOpen] = useState(false)
-  const [detailMembership, setDetailMembership] = useState<CustomerMembershipOverview | null>(null)
-
-  const openDetail = (m: CustomerMembershipOverview) => {
-    setDetailMembership(m)
-    setDetailModalOpen(true)
-  }
-
-  const handleSaveExpiry = (membershipId: string, expiresAt: string | null) => {
-    updateExpiryMut.mutate({ membershipId, expiresAt })
-  }
 
   useEffect(() => {
     if (!mobileExpanded) return
@@ -155,17 +168,16 @@ export default function MembershipOverviewPage() {
     }, 300)
   }
 
-  // 다른 페이지들과 똑같이 초기화는 "전체"(필터 없음)로 — 처음 들어왔을 때만 기본값이 '사용중'이고,
-  // 초기화 버튼을 누르면 hasFilter가 false가 되면서 필터 표시/버튼 자체가 사라져야 일관됨
   const resetFilter = () => {
     setSearch(undefined)
     setStatus(undefined)
     setType(undefined)
+    setMembershipName(undefined)
     setMobileSearchInput('')
     setPage(0)
   }
 
-  const hasFilter = search !== undefined || status !== undefined || type !== undefined
+  const hasFilter = search !== undefined || status !== undefined || type !== undefined || membershipName !== undefined
 
   const filtered = useMemo(() => {
     let result = memberships
@@ -181,8 +193,12 @@ export default function MembershipOverviewPage() {
     if (type !== undefined) {
       result = result.filter((m) => m.type === type)
     }
+    if (membershipName) {
+      const q = membershipName.toLowerCase()
+      result = result.filter((m) => m.name.toLowerCase().includes(q))
+    }
     return result
-  }, [memberships, search, status, type])
+  }, [memberships, search, status, type, membershipName])
 
   const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE))
   const pageItems = useMemo(
@@ -213,8 +229,10 @@ export default function MembershipOverviewPage() {
     {
       headerName: '사용량',
       flex: 1,
-      cellStyle: { display: 'flex', alignItems: 'center', justifyContent: 'flex-end' },
-      valueGetter: (p) => (p.data ? formatUsage(p.data) : ''),
+      // 바 길이를 행마다 비교하려면 바 시작 위치가 고정돼야 해서 왼쪽 정렬 —
+      // 오른쪽 정렬하면 뒤에 붙는 괄호 텍스트 길이에 따라 바 시작점이 행마다 달라짐
+      cellStyle: { display: 'flex', alignItems: 'center', justifyContent: 'flex-start' },
+      cellRenderer: (p: { data?: CustomerMembershipOverview }) => (p.data ? <UsageBar m={p.data} /> : null),
     },
     {
       headerName: '유효기간',
@@ -239,16 +257,6 @@ export default function MembershipOverviewPage() {
         return <StatusBadge label={statusLabel[s]} variant={statusVariant[s]} />
       },
     },
-    {
-      headerName: '',
-      width: 80,
-      resizable: false,
-      cellRenderer: (p: { data?: CustomerMembershipOverview }) => (
-        <button className={styles.detailBtn} onClick={() => p.data && openDetail(p.data)}>
-          <MdSearch size={16} />
-        </button>
-      ),
-    },
   ]
 
   if (isLoading && !memberships.length) {
@@ -258,7 +266,7 @@ export default function MembershipOverviewPage() {
   return (
     <div className={styles.page}>
       <AdminPageHeader
-        title="회원권 현황"
+        title="회원권 이력"
         subtitle={`총 ${filtered.length}건의 회원권이 있습니다`}
         hasFilter={hasFilter}
         onFilterOpen={() => setFilterModalOpen(true)}
@@ -285,7 +293,7 @@ export default function MembershipOverviewPage() {
             )}
             <span className={styles.mobileFilterDivider} />
             <button
-              className={`${styles.mobileExpandToggle} ${(status !== undefined || type !== undefined) ? styles.mobileExpandToggleActive : ''}`}
+              className={`${styles.mobileExpandToggle} ${(status !== undefined || type !== undefined || membershipName !== undefined) ? styles.mobileExpandToggleActive : ''}`}
               onClick={() => setMobileExpanded((v) => !v)}
             >
               <MdKeyboardArrowDown
@@ -324,6 +332,15 @@ export default function MembershipOverviewPage() {
                     </button>
                   ))}
                 </div>
+              </div>
+              <div className={styles.mobileExpandRow}>
+                <span className={styles.mobileExpandLabel}>회원권</span>
+                <input
+                  className={styles.mobileNameInput}
+                  placeholder="회원권 이름으로 검색..."
+                  value={membershipName ?? ''}
+                  onChange={(e) => { setMembershipName(e.target.value.trim() || undefined); setPage(0) }}
+                />
               </div>
             </div>
           </div>
@@ -365,11 +382,6 @@ export default function MembershipOverviewPage() {
                   <StatusBadge label={typeLabel[m.type]} variant={m.type === 'AMOUNT' ? 'info' : 'teal'} />
                   <StatusBadge label={statusLabel[s]} variant={statusVariant[s]} />
                 </div>
-                <div className={styles.cardBtns}>
-                  <button className={styles.detailBtn} onClick={() => openDetail(m)}>
-                    <MdSearch size={16} />
-                  </button>
-                </div>
               </div>
               <div className={styles.cardBody}>
                 <div className={styles.cardRow}>
@@ -382,7 +394,7 @@ export default function MembershipOverviewPage() {
                 </div>
                 <div className={styles.cardRow}>
                   <span className={styles.cardLabel}>사용량</span>
-                  <span className={styles.cardValue}>{formatUsage(m)}</span>
+                  <UsageBar m={m} />
                 </div>
                 <div className={styles.cardRow}>
                   <span className={styles.cardLabel}>유효기간</span>
@@ -418,16 +430,16 @@ export default function MembershipOverviewPage() {
               options: TYPE_OPTIONS,
               onChange: (v) => { setType(v as MembershipType | undefined); setPage(0) },
             },
+            {
+              label: '회원권',
+              value: membershipName,
+              type: 'text',
+              textPlaceholder: '회원권 이름으로 검색...',
+              onChange: (v) => { setMembershipName(v as string | undefined); setPage(0) },
+            },
           ]}
         />
       )}
-
-      <MembershipDetailModal
-        isOpen={detailModalOpen}
-        onClose={() => setDetailModalOpen(false)}
-        membership={detailMembership}
-        onSave={handleSaveExpiry}
-      />
     </div>
   )
 }
