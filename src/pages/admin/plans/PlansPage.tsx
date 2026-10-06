@@ -99,12 +99,13 @@ export default function PlansPage() {
         (e.target as HTMLElement).isContentEditable
 
       if ((e.ctrlKey || e.metaKey) && e.key === 'f') {
+        if (formModalOpen || deleteModalOpen) return
         e.preventDefault()
         if (!isMobile) setFilterModalOpen(true)
         return
       }
 
-      if (e.key === 'Backspace' && !filterModalOpen && !isTyping) {
+      if (e.key === 'Backspace' && !filterModalOpen && !formModalOpen && !deleteModalOpen && !isTyping) {
         setName(undefined)
         setIsActive(undefined)
         setPage(0)
@@ -112,7 +113,7 @@ export default function PlansPage() {
     }
     window.addEventListener('keydown', handler)
     return () => window.removeEventListener('keydown', handler)
-  }, [filterModalOpen, isMobile, name, isActive])
+  }, [filterModalOpen, formModalOpen, deleteModalOpen, isMobile, name, isActive])
 
   useEffect(() => {
     if (page < totalPages - 1) {

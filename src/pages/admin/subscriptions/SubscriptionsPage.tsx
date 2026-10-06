@@ -103,11 +103,12 @@ export default function SubscriptionsPage() {
       const isTyping =
         tag === 'INPUT' || tag === 'TEXTAREA' || (e.target as HTMLElement).isContentEditable
       if ((e.ctrlKey || e.metaKey) && e.key === 'f') {
+        if (detailModalOpen) return
         e.preventDefault()
         if (!isMobile) setFilterModalOpen(true)
         return
       }
-      if (e.key === 'Backspace' && !filterModalOpen && !isTyping) {
+      if (e.key === 'Backspace' && !filterModalOpen && !detailModalOpen && !isTyping) {
         setShopName(undefined)
         setStatus(undefined)
         setPage(0)
@@ -115,7 +116,7 @@ export default function SubscriptionsPage() {
     }
     window.addEventListener('keydown', handler)
     return () => window.removeEventListener('keydown', handler)
-  }, [filterModalOpen, isMobile])
+  }, [filterModalOpen, detailModalOpen, isMobile])
 
   useEffect(() => {
     if (page < totalPages - 1) {

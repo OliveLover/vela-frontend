@@ -106,12 +106,13 @@ export default function UsersPage() {
         (e.target as HTMLElement).isContentEditable
 
       if ((e.ctrlKey || e.metaKey) && e.key === 'f') {
+        if (modalOpen) return
         e.preventDefault()
         if (!isMobile) setFilterModalOpen(true)
         return
       }
 
-      if (e.key === 'Backspace' && !filterModalOpen && !isTyping) {
+      if (e.key === 'Backspace' && !filterModalOpen && !modalOpen && !isTyping) {
         setSearch(undefined)
         setRole(undefined)
         setIsActive(undefined)
@@ -120,7 +121,7 @@ export default function UsersPage() {
     }
     window.addEventListener('keydown', handler)
     return () => window.removeEventListener('keydown', handler)
-  }, [filterModalOpen, isMobile])
+  }, [filterModalOpen, modalOpen, isMobile])
 
   useEffect(() => {
     if (page < totalPages - 1) {

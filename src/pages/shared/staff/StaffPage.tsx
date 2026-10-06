@@ -82,6 +82,7 @@ export default function StaffPage() {
       const tag = (e.target as HTMLElement).tagName
       const isTyping = tag === 'INPUT' || tag === 'TEXTAREA' || (e.target as HTMLElement).isContentEditable
       if ((e.ctrlKey || e.metaKey) && e.key === 'f') {
+        if (detailModalOpen || addStaffModalOpen) return
         e.preventDefault()
         if (!isMobile) setFilterModalOpen(true)
         return

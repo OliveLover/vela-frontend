@@ -78,6 +78,7 @@ export default function ServicesPage() {
       const isTyping =
         tag === 'INPUT' || tag === 'TEXTAREA' || (e.target as HTMLElement).isContentEditable
       if ((e.ctrlKey || e.metaKey) && e.key === 'f') {
+        if (formModalOpen || deleteModalOpen) return
         e.preventDefault()
         if (!isMobile) setFilterModalOpen(true)
         return
