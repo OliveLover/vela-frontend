@@ -160,8 +160,7 @@ export default function CustomersPage() {
       sortable: false,
       valueGetter: (p) => (p.node?.rowIndex ?? 0) + 1 + page * PAGE_SIZE,
     },
-    { field: 'name', headerName: '이름', flex: 1 },
-    { field: 'phone', headerName: '전화번호', width: 130 },
+    { field: 'name', headerName: '고객명', flex: 1 },
     {
       field: 'birth_date',
       headerName: '생년월일',
@@ -182,6 +181,7 @@ export default function CustomersPage() {
           <span>-</span>
         ),
     },
+    { field: 'phone', headerName: '전화번호', width: 130 },
     {
       field: 'visit_count',
       headerName: '방문',
@@ -231,6 +231,18 @@ export default function CustomersPage() {
           variant={p.value ? 'danger' : 'success'}
         />
       ),
+    },
+    {
+      field: 'created_by_name',
+      headerName: '등록자',
+      width: 100,
+      valueFormatter: (p) => p.value || '-',
+    },
+    {
+      field: 'updated_by_name',
+      headerName: '수정자',
+      width: 100,
+      valueFormatter: (p) => p.value || '-',
     },
     {
       headerName: '',
@@ -469,10 +481,6 @@ export default function CustomersPage() {
               </div>
             </div>
             <div className={styles.cardBody}>
-              <div className={styles.cardRow}>
-                <span className={styles.cardLabel}>전화번호</span>
-                <span className={styles.cardValue}>{customer.phone}</span>
-              </div>
               {(customer.birth_date || customer.gender) && (
                 <div className={styles.cardRow}>
                   <span className={styles.cardLabel}>생년월일 / 성별</span>
@@ -482,6 +490,10 @@ export default function CustomersPage() {
                   </span>
                 </div>
               )}
+              <div className={styles.cardRow}>
+                <span className={styles.cardLabel}>전화번호</span>
+                <span className={styles.cardValue}>{customer.phone}</span>
+              </div>
               <div className={styles.cardRow}>
                 <span className={styles.cardLabel}>방문 / 노쇼 / 취소</span>
                 <span className={styles.cardValue}>
@@ -506,6 +518,12 @@ export default function CustomersPage() {
                 <span className={styles.cardLabel}>마지막 방문</span>
                 <span className={styles.cardValue}>
                   {formatDate(customer.last_visited_at)}
+                </span>
+              </div>
+              <div className={styles.cardRow}>
+                <span className={styles.cardLabel}>등록자 / 수정자</span>
+                <span className={styles.cardValue}>
+                  {customer.created_by_name || '-'} / {customer.updated_by_name || '-'}
                 </span>
               </div>
               {customer.memo && (

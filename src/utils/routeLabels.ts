@@ -8,7 +8,8 @@ export const routeLabels: Record<string, string> = {
   '/admin/stats': '통계',
   // Owner
   '/owner/dashboard': '대시보드',
-  '/owner/bookings': '예약',
+  '/owner/bookings': '예약 관리',
+  '/owner/bookings/history': '예약 이력',
   '/owner/customers': '고객 관리',
   '/owner/services': '서비스 관리',
   '/owner/memberships': '회원권 관리',

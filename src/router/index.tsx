@@ -13,6 +13,7 @@ import SettingsPage from '../pages/owner/settings/SettingsPage.tsx'
 import OwnerStatsPage from '../pages/owner/stats/StatsPage.tsx'
 import SubscriptionPage from '../pages/owner/subscription/SubscriptionPage.tsx'
 import PlansPage from '../pages/public/PlansPage.tsx'
+import BookingHistoryPage from '../pages/shared/bookings/BookingHistoryPage.tsx'
 import BookingsPage from '../pages/shared/bookings/BookingsPage.tsx'
 import CustomersPage from '../pages/shared/customers/CustomersPage.tsx'
 import MembershipOverviewPage from '../pages/shared/memberships/MembershipOverviewPage.tsx'
@@ -111,6 +112,16 @@ export const router = createBrowserRouter([
       <PrivateRoute roles={['OWNER']}>
         <AppLayout>
           <BookingsPage />
+        </AppLayout>
+      </PrivateRoute>
+    ),
+  },
+  {
+    path: '/owner/bookings/history',
+    element: (
+      <PrivateRoute roles={['OWNER']}>
+        <AppLayout>
+          <BookingHistoryPage />
         </AppLayout>
       </PrivateRoute>
     ),
@@ -263,6 +274,16 @@ export const router = createBrowserRouter([
       <PrivateRoute roles={['MANAGER', 'STAFF']}>
         <AppLayout>
           <BookingsPage />
+        </AppLayout>
+      </PrivateRoute>
+    ),
+  },
+  {
+    path: '/shop/bookings/history',
+    element: (
+      <PrivateRoute roles={['MANAGER']}>
+        <AppLayout>
+          <BookingHistoryPage />
         </AppLayout>
       </PrivateRoute>
     ),

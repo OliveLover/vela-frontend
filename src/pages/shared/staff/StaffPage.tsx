@@ -184,6 +184,18 @@ export default function StaffPage() {
       ),
     },
     {
+      field: 'created_by_name',
+      headerName: '등록자',
+      flex: 1,
+      valueFormatter: (p) => p.value || '-',
+    },
+    {
+      field: 'updated_by_name',
+      headerName: '수정자',
+      flex: 1,
+      valueFormatter: (p) => p.value || '-',
+    },
+    {
       headerName: '',
       width: 80,
       resizable: false,
@@ -219,6 +231,12 @@ export default function StaffPage() {
           <div className={styles.cardRow}>
             <span className={styles.cardLabel}>상태</span>
             <StatusBadge label={s.is_active ? '활성' : '비활성'} variant={s.is_active ? 'success' : 'neutral'} />
+          </div>
+          <div className={styles.cardRow}>
+            <span className={styles.cardLabel}>등록자 / 수정자</span>
+            <span className={styles.cardValue}>
+              {s.created_by_name || '-'} / {s.updated_by_name || '-'}
+            </span>
           </div>
         </div>
       </div>

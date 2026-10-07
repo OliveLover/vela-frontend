@@ -19,6 +19,8 @@ export interface Customer {
   is_blacklisted: boolean
   blacklist_reason?: string
   created_at: string
+  created_by_name?: string
+  updated_by_name?: string
 }
 
 // 폼에서 입력받는 부분 (집계/시스템 필드 제외)
@@ -32,6 +34,8 @@ export type CustomerInput = Omit<
   | 'unpaid_amount'
   | 'unpaid_count'
   | 'credit_amount'
+  | 'created_by_name'
+  | 'updated_by_name'
 >
 
 export interface TreatmentHistory {

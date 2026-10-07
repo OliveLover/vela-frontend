@@ -12,12 +12,11 @@ import {
   MdDashboard,
   MdFactCheck,
   MdLoyalty,
-  MdPayments,
   MdPeople,
   MdPerson,
+  MdPointOfSale,
   MdReceiptLong,
   MdSettings,
-  MdShoppingCart,
   MdStore,
 } from 'react-icons/md'
 import { useLocation, useNavigate } from 'react-router-dom'
@@ -56,7 +55,15 @@ const menuByRole: Record<MenuRole, MenuItem[]> = {
   ],
   OWNER: [
     { label: '대시보드', icon: <MdDashboard />, path: '/owner/dashboard' },
-    { label: '예약', icon: <MdCalendarMonth />, path: '/owner/bookings' },
+    {
+      label: '예약',
+      icon: <MdCalendarMonth />,
+      path: '#owner-booking',
+      children: [
+        { label: '예약 관리', icon: <MdCalendarMonth />, path: '/owner/bookings' },
+        { label: '예약 이력', icon: <MdFactCheck />, path: '/owner/bookings/history' },
+      ],
+    },
     { label: '고객 관리', icon: <MdPeople />, path: '/owner/customers' },
     { label: '서비스 관리', icon: <MdStore />, path: '/owner/services' },
     {
@@ -79,10 +86,10 @@ const menuByRole: Record<MenuRole, MenuItem[]> = {
     },
     {
       label: '수납',
-      icon: <MdPayments />,
+      icon: <MdPointOfSale />,
       path: '#owner-payment',
       children: [
-        { label: '수납 처리', icon: <MdShoppingCart />, path: '/owner/payments/checkout' },
+        { label: '수납 처리', icon: <MdPointOfSale />, path: '/owner/payments/checkout' },
         { label: '수납 이력', icon: <MdReceiptLong />, path: '/owner/payments/history' },
       ],
     },
@@ -101,7 +108,15 @@ const menuByRole: Record<MenuRole, MenuItem[]> = {
   ],
   MANAGER: [
     { label: '대시보드', icon: <MdDashboard />, path: '/shop/dashboard' },
-    { label: '예약', icon: <MdCalendarMonth />, path: '/shop/bookings' },
+    {
+      label: '예약',
+      icon: <MdCalendarMonth />,
+      path: '#shop-booking',
+      children: [
+        { label: '예약 관리', icon: <MdCalendarMonth />, path: '/shop/bookings' },
+        { label: '예약 이력', icon: <MdFactCheck />, path: '/shop/bookings/history' },
+      ],
+    },
     { label: '고객 관리', icon: <MdPeople />, path: '/shop/customers' },
     { label: '서비스 관리', icon: <MdStore />, path: '/shop/services' },
     {
@@ -124,10 +139,10 @@ const menuByRole: Record<MenuRole, MenuItem[]> = {
     },
     {
       label: '수납',
-      icon: <MdPayments />,
+      icon: <MdPointOfSale />,
       path: '#shop-payment',
       children: [
-        { label: '수납 처리', icon: <MdShoppingCart />, path: '/shop/payments/checkout' },
+        { label: '수납 처리', icon: <MdPointOfSale />, path: '/shop/payments/checkout' },
         { label: '수납 이력', icon: <MdReceiptLong />, path: '/shop/payments/history' },
       ],
     },

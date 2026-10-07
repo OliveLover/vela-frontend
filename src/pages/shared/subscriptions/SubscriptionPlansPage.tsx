@@ -224,6 +224,18 @@ export default function SubscriptionPlansPage() {
       ),
     },
     {
+      field: 'created_by_name',
+      headerName: '등록자',
+      width: 100,
+      valueFormatter: (p) => p.value || '-',
+    },
+    {
+      field: 'updated_by_name',
+      headerName: '수정자',
+      width: 100,
+      valueFormatter: (p) => p.value || '-',
+    },
+    {
       headerName: '',
       width: 80,
       resizable: false,
@@ -448,6 +460,12 @@ export default function SubscriptionPlansPage() {
               <div className={styles.cardRow}>
                 <span className={styles.cardLabel}>유효기간</span>
                 <span className={styles.cardValue}>{formatDuration(plan.duration_months)}</span>
+              </div>
+              <div className={styles.cardRow}>
+                <span className={styles.cardLabel}>등록자 / 수정자</span>
+                <span className={styles.cardValue}>
+                  {plan.created_by_name || '-'} / {plan.updated_by_name || '-'}
+                </span>
               </div>
             </div>
           </div>

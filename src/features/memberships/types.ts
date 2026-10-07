@@ -15,10 +15,15 @@ export interface MembershipPlan {
   valid_days?: number
   is_active: boolean
   created_at: string
+  created_by_name?: string
+  updated_by_name?: string
 }
 
 // 폼에서 입력받는 부분 (시스템 필드 제외)
-export type MembershipPlanInput = Omit<MembershipPlan, 'plan_id' | 'created_at' | 'service_name'>
+export type MembershipPlanInput = Omit<
+  MembershipPlan,
+  'plan_id' | 'created_at' | 'service_name' | 'created_by_name' | 'updated_by_name'
+>
 
 export type MembershipPaymentMethod = 'card' | 'cash' | 'transfer'
 

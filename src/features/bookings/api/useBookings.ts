@@ -7,6 +7,7 @@ import type { Booking, CreateBookingInput, ProcessPaymentInput, UpdateBookingInp
 import {
   createBooking,
   deleteBooking,
+  getBookingHistory,
   getBookings,
   getCustomerBookings,
   getPaymentHistory,
@@ -48,6 +49,7 @@ export function useCreateBooking(shopId: string) {
     mutationFn: (input: CreateBookingInput) => createBooking(input),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: qk.bookings.all(shopId) })
+      qc.invalidateQueries({ queryKey: qk.bookings.history(shopId) })
       toast.success('예약이 추가됐어요')
     },
     onError: (err) => {
@@ -65,6 +67,7 @@ export function useUpdateBooking(shopId: string) {
     onSuccess: (updated) => {
       mergeBookingIntoCache(qc, shopId, updated)
       qc.invalidateQueries({ queryKey: qk.bookings.all(shopId) })
+      qc.invalidateQueries({ queryKey: qk.bookings.history(shopId) })
       invalidateCustomers(qc)
       toast.success('예약이 수정됐어요')
     },
@@ -83,6 +86,7 @@ export function useProcessPayment(shopId: string) {
     onSuccess: (updated, { id }) => {
       mergeBookingIntoCache(qc, shopId, updated)
       qc.invalidateQueries({ queryKey: qk.bookings.all(shopId) })
+      qc.invalidateQueries({ queryKey: qk.bookings.history(shopId) })
       qc.invalidateQueries({ queryKey: qk.bookings.paymentHistory(id) })
       qc.invalidateQueries({ queryKey: qk.customers.bookings(updated.customer_id) })
       invalidateCustomers(qc)
@@ -112,12 +116,22 @@ export function useCustomerBookings(customerId: string | undefined) {
   })
 }
 
+// "예약 이력" 페이지(매장 전체)에서 씀
+export function useBookingHistory(shopId: string) {
+  return useQuery({
+    queryKey: qk.bookings.history(shopId),
+    queryFn: () => getBookingHistory(shopId),
+    enabled: !!shopId,
+  })
+}
+
 export function useDeleteBooking(shopId: string) {
   const qc = useQueryClient()
   return useMutation({
     mutationFn: (id: string) => deleteBooking(id),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: qk.bookings.all(shopId) })
+      qc.invalidateQueries({ queryKey: qk.bookings.history(shopId) })
       invalidateCustomers(qc)
       toast.success('예약이 삭제됐어요')
     },

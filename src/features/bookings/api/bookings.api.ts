@@ -20,8 +20,12 @@ interface BookingResponseDto {
   booking_id: string
   customer_id: string
   customer_name: string
+  customer_phone: string
+  customer_birth_date?: string | null
+  customer_gender?: 'MALE' | 'FEMALE' | null
   shop_user_id?: string | null
   staff_name?: string | null
+  staff_role?: 'OWNER' | 'MANAGER' | 'STAFF' | null
   service_id?: string | null
   service_name: string
   date: string
@@ -38,6 +42,8 @@ interface BookingResponseDto {
   subscription_item_id?: string | null
   subscription_amount?: number
   credit_delta?: number
+  created_by_name?: string | null
+  updated_by_name?: string | null
 }
 
 // LocalTime이 "HH:mm:ss"로 내려올 수 있어 "HH:mm"로 통일
@@ -54,10 +60,14 @@ function toBooking(dto: BookingResponseDto, shopId: string): Booking {
     end_time: toShortTime(dto.end_time),
     customer_id: dto.customer_id,
     customer_name: dto.customer_name,
+    customer_phone: dto.customer_phone,
+    customer_birth_date: dto.customer_birth_date ?? undefined,
+    customer_gender: dto.customer_gender ?? undefined,
     service_id: dto.service_id ?? undefined,
     service_name: dto.service_name,
     staff_id: dto.shop_user_id ?? undefined,
     staff_name: dto.staff_name ?? '',
+    staff_role: dto.staff_role ?? undefined,
     status: dto.status,
     note: dto.note ?? '',
     total_amount: dto.total_amount,
@@ -69,6 +79,8 @@ function toBooking(dto: BookingResponseDto, shopId: string): Booking {
     subscription_item_id: dto.subscription_item_id ?? undefined,
     subscription_amount: dto.subscription_amount ?? 0,
     credit_delta: dto.credit_delta ?? 0,
+    created_by_name: dto.created_by_name ?? undefined,
+    updated_by_name: dto.updated_by_name ?? undefined,
   }
 }
 
@@ -159,4 +171,10 @@ export async function getCustomerBookings(customerId: string): Promise<Booking[]
     `/customers/${customerId}/bookings`
   )
   return data.data.map((dto) => toBooking(dto, ''))
+}
+
+// "예약 이력" 페이지용 — 매장 전체 예약 전부(날짜 범위 없음, 최근순)
+export async function getBookingHistory(shopId: string): Promise<Booking[]> {
+  const { data } = await apiClient.get<ApiResponse<BookingResponseDto[]>>('/bookings/history')
+  return data.data.map((dto) => toBooking(dto, shopId))
 }

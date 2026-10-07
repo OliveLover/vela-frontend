@@ -44,10 +44,15 @@ export interface SubscriptionPlan {
   items: SubscriptionPlanItem[]
   is_active: boolean
   created_at: string
+  created_by_name?: string
+  updated_by_name?: string
 }
 
 // 폼에서 입력받는 부분 (시스템 필드 제외, items는 서비스 id 기준 입력용으로 교체)
-export type SubscriptionPlanInput = Omit<SubscriptionPlan, 'plan_id' | 'created_at' | 'items'> & {
+export type SubscriptionPlanInput = Omit<
+  SubscriptionPlan,
+  'plan_id' | 'created_at' | 'items' | 'created_by_name' | 'updated_by_name'
+> & {
   items: SubscriptionPlanItemInput[]
 }
 

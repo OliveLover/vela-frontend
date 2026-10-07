@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { MdCheck, MdSearch } from 'react-icons/md'
 import styles from './FilterPanel.module.css'
@@ -59,8 +59,26 @@ export default function FilterPanel({
       })
       setInputValue(searchValue ?? '')
       setTimeout(() => inputRef.current?.focus(), 0)
+    } else {
+      setPos(null)
     }
   }, [isOpen, searchValue])
+
+  // 위 effect는 검색창(PANEL_W) 너비만 기준으로 중앙에 놓는데, 버블이 많아지면 버블 묶음까지
+  // 합친 실제 전체 너비가 더 넓어져서 전체가 한쪽(오른쪽)으로 쏠려 보임 — 버블이 실제로 DOM에
+  // 그려진 뒤(이 effect가 처음 돈 시점) 전체 너비를 다시 재서 중앙으로 보정. `!!pos`만 의존성으로
+  // 둬서 패널이 막 뜬 시점에 한 번만 보정하고, 이후 드래그로 옮긴 위치는 안 건드림
+  useLayoutEffect(() => {
+    if (!isOpen || !pos) return
+    const panelW = panelRef.current?.offsetWidth ?? 0
+    const bubblesW = bubbles.length > 0 ? (bubblesRef.current?.offsetWidth ?? 0) : 0
+    const gap = bubblesW > 0 ? FILTER_GAP : 0
+    const totalW = panelW + gap + bubblesW
+    if (totalW === 0) return
+    const desiredX = Math.max(0, (window.innerWidth - totalW) / 2)
+    setPos((p) => (p && Math.abs(p.x - desiredX) > 1 ? { ...p, x: desiredX } : p))
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isOpen, !!pos])
 
   useEffect(() => {
     if (!isOpen) return

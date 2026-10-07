@@ -10,6 +10,8 @@ export interface StaffMember {
   is_active: boolean
   created_at: string
   left_at?: string | null
+  created_by_name?: string
+  updated_by_name?: string
 }
 
 export interface CreateStaffRequest {

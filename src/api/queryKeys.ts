@@ -7,6 +7,7 @@ export const qk = {
       ['bookings', shopId, { from, to }] as const,
     detail: (id: string) => ['bookings', 'detail', id] as const,
     paymentHistory: (bookingId: string) => ['bookings', 'payments', bookingId] as const,
+    history: (shopId: string) => ['bookings', 'history', shopId] as const,
   },
 
   customers: {

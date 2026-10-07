@@ -8,10 +8,17 @@ export interface Booking {
   end_time: string    // HH:mm
   customer_id: string
   customer_name: string
+  // "예약 이력" 화면에서 동명이인 구별용으로 내려옴(2026-10-06) — phone은 고객 필수값이라 항상
+  // 있고, birth_date는 고객 선택 입력이라 없을 수 있음
+  customer_phone: string
+  customer_birth_date?: string
+  customer_gender?: 'MALE' | 'FEMALE'
   service_id?: string
   service_name: string
   staff_id?: string
   staff_name: string
+  // 담당자 이름 앞에 직급 표시용으로 내려옴(2026-10-06) — 담당자 미지정이면 없음
+  staff_role?: 'OWNER' | 'MANAGER' | 'STAFF'
   status: BookingStatus
   note: string
   total_amount: number
@@ -27,6 +34,10 @@ export interface Booking {
   subscription_amount?: number
   // 이 예약이 고객 선결제 크레딧에 끼친 순영향(양수=소비, 음수=적립) — 같은 이유로 내려옴
   credit_delta?: number
+  // "예약 이력" 그리드 맨 끝 컬럼용(2026-10-06) — 담당자(staff_name, 시술 맡는 직원)와 달리 이
+  // 예약을 실제로 등록/수정한 사람. 기존 예약은 소급 기록이 없어 둘 다 없을 수 있음
+  created_by_name?: string
+  updated_by_name?: string
 }
 
 export interface BookingFormData {

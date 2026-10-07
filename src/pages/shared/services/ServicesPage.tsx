@@ -162,6 +162,18 @@ export default function ServicesPage() {
       ),
     },
     {
+      field: 'created_by_name',
+      headerName: '등록자',
+      width: 100,
+      valueFormatter: (p) => p.value || '-',
+    },
+    {
+      field: 'updated_by_name',
+      headerName: '수정자',
+      width: 100,
+      valueFormatter: (p) => p.value || '-',
+    },
+    {
       headerName: '',
       width: 80,
       resizable: false,
@@ -371,6 +383,12 @@ export default function ServicesPage() {
               <div className={styles.cardRow}>
                 <span className={styles.cardLabel}>소요 시간</span>
                 <span className={styles.cardValue}>{formatDuration(service.duration_minutes)}</span>
+              </div>
+              <div className={styles.cardRow}>
+                <span className={styles.cardLabel}>등록자 / 수정자</span>
+                <span className={styles.cardValue}>
+                  {service.created_by_name || '-'} / {service.updated_by_name || '-'}
+                </span>
               </div>
             </div>
           </div>
