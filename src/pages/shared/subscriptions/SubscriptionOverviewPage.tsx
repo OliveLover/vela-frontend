@@ -229,12 +229,12 @@ export default function SubscriptionOverviewPage() {
     },
     { field: 'customer_name', headerName: '고객명', width: 110 },
     { field: 'customer_phone', headerName: '전화번호', width: 130 },
-    { field: 'name', headerName: '구독명', flex: 1 },
-    { field: 'service_name', headerName: '서비스', flex: 1 },
+    { field: 'name', headerName: '구독명', flex: 2 },
+    { field: 'service_name', headerName: '서비스', flex: 2 },
     {
       field: 'type',
       headerName: '타입',
-      width: 90,
+      width: 70,
       cellRenderer: (p: { value: SubscriptionItemType }) => (
         <StatusBadge label={typeLabel[p.value]} variant={p.value === 'AMOUNT' ? 'info' : 'teal'} />
       ),
@@ -242,7 +242,7 @@ export default function SubscriptionOverviewPage() {
     {
       field: 'cycle_unit',
       headerName: '주기',
-      width: 70,
+      width: 65,
       cellRenderer: (p: { value: CycleUnit }) => (
         <StatusBadge label={cycleLabel[p.value]} variant="neutral" />
       ),
@@ -250,23 +250,24 @@ export default function SubscriptionOverviewPage() {
     {
       headerName: '사용량',
       flex: 1,
-      minWidth: 190,
+      minWidth: 260,
       cellStyle: { display: 'flex', alignItems: 'center', justifyContent: 'flex-start' },
       cellRenderer: (p: { data?: CustomerSubscriptionOverview }) => (p.data ? <UsageBar s={p.data} /> : null),
     },
     {
       headerName: '다음 충전일',
-      flex: 1,
+      width: 110,
       valueGetter: (p) => (p.data && !p.data.is_expired ? formatDate(p.data.next_refill_at) : '-'),
     },
     {
       headerName: '유효기간',
       flex: 1,
+      minWidth: 195,
       valueGetter: (p) => (p.data ? formatValidPeriod(p.data) : ''),
     },
     {
       headerName: '남은기간',
-      width: 110,
+      width: 95,
       cellRenderer: (p: { data?: CustomerSubscriptionOverview }) => {
         if (!p.data) return null
         const days = getDaysLeft(p.data)
@@ -275,12 +276,18 @@ export default function SubscriptionOverviewPage() {
     },
     {
       headerName: '상태',
-      width: 100,
+      width: 75,
       cellRenderer: (p: { data?: CustomerSubscriptionOverview }) => {
         if (!p.data) return null
         const s = getUsageStatus(p.data)
         return <StatusBadge label={statusLabel[s]} variant={statusVariant[s]} />
       },
+    },
+    {
+      field: 'updated_by_name',
+      headerName: '수정자',
+      width: 100,
+      valueFormatter: (p) => p.value || '-',
     },
   ]
 
@@ -451,6 +458,10 @@ export default function SubscriptionOverviewPage() {
                 <div className={styles.cardRow}>
                   <span className={styles.cardLabel}>남은기간</span>
                   <StatusBadge label={formatDaysLeftLabel(getDaysLeft(s))} variant={getDaysLeftVariant(getDaysLeft(s))} />
+                </div>
+                <div className={styles.cardRow}>
+                  <span className={styles.cardLabel}>수정자</span>
+                  <span className={styles.cardValue}>{s.updated_by_name || '-'}</span>
                 </div>
               </div>
             </div>

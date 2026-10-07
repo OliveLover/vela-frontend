@@ -257,6 +257,12 @@ export default function MembershipOverviewPage() {
         return <StatusBadge label={statusLabel[s]} variant={statusVariant[s]} />
       },
     },
+    {
+      field: 'updated_by_name',
+      headerName: '수정자',
+      width: 100,
+      valueFormatter: (p) => p.value || '-',
+    },
   ]
 
   if (isLoading && !memberships.length) {
@@ -403,6 +409,10 @@ export default function MembershipOverviewPage() {
                 <div className={styles.cardRow}>
                   <span className={styles.cardLabel}>남은기간</span>
                   <StatusBadge label={formatDaysLeftLabel(getDaysLeft(m))} variant={getDaysLeftVariant(getDaysLeft(m))} />
+                </div>
+                <div className={styles.cardRow}>
+                  <span className={styles.cardLabel}>수정자</span>
+                  <span className={styles.cardValue}>{m.updated_by_name || '-'}</span>
                 </div>
               </div>
             </div>

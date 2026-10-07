@@ -38,6 +38,11 @@ export interface Booking {
   // 예약을 실제로 등록/수정한 사람. 기존 예약은 소급 기록이 없어 둘 다 없을 수 있음
   created_by_name?: string
   updated_by_name?: string
+  // "수납 이력" 화면용(2026-10-07) — 결제가 처리된 시각/처리한 사람(메모 수정 등으론 안 바뀜) 및
+  // 결제수단별 내역. getBookings/getBookingHistory 등 다른 조회에선 보통 비어있음
+  paid_at?: string
+  paid_by_name?: string
+  payments?: PaymentHistoryItem[]
 }
 
 export interface BookingFormData {

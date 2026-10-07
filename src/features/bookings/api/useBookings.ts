@@ -11,6 +11,7 @@ import {
   getBookings,
   getCustomerBookings,
   getPaymentHistory,
+  getPaymentHistoryAll,
   processPayment,
   updateBooking,
 } from './bookings.api.ts'
@@ -68,6 +69,7 @@ export function useUpdateBooking(shopId: string) {
       mergeBookingIntoCache(qc, shopId, updated)
       qc.invalidateQueries({ queryKey: qk.bookings.all(shopId) })
       qc.invalidateQueries({ queryKey: qk.bookings.history(shopId) })
+      qc.invalidateQueries({ queryKey: qk.bookings.paymentHistoryAll(shopId) })
       invalidateCustomers(qc)
       toast.success('예약이 수정됐어요')
     },
@@ -87,6 +89,7 @@ export function useProcessPayment(shopId: string) {
       mergeBookingIntoCache(qc, shopId, updated)
       qc.invalidateQueries({ queryKey: qk.bookings.all(shopId) })
       qc.invalidateQueries({ queryKey: qk.bookings.history(shopId) })
+      qc.invalidateQueries({ queryKey: qk.bookings.paymentHistoryAll(shopId) })
       qc.invalidateQueries({ queryKey: qk.bookings.paymentHistory(id) })
       qc.invalidateQueries({ queryKey: qk.customers.bookings(updated.customer_id) })
       invalidateCustomers(qc)
@@ -125,6 +128,15 @@ export function useBookingHistory(shopId: string) {
   })
 }
 
+// "수납 이력" 페이지(매장 전체)에서 씀
+export function usePaymentHistoryAll(shopId: string) {
+  return useQuery({
+    queryKey: qk.bookings.paymentHistoryAll(shopId),
+    queryFn: () => getPaymentHistoryAll(shopId),
+    enabled: !!shopId,
+  })
+}
+
 export function useDeleteBooking(shopId: string) {
   const qc = useQueryClient()
   return useMutation({
@@ -132,6 +144,7 @@ export function useDeleteBooking(shopId: string) {
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: qk.bookings.all(shopId) })
       qc.invalidateQueries({ queryKey: qk.bookings.history(shopId) })
+      qc.invalidateQueries({ queryKey: qk.bookings.paymentHistoryAll(shopId) })
       invalidateCustomers(qc)
       toast.success('예약이 삭제됐어요')
     },

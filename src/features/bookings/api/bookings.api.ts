@@ -44,6 +44,9 @@ interface BookingResponseDto {
   credit_delta?: number
   created_by_name?: string | null
   updated_by_name?: string | null
+  paid_at?: string | null
+  paid_by_name?: string | null
+  payments?: PaymentLineItemResponseDto[]
 }
 
 // LocalTime이 "HH:mm:ss"로 내려올 수 있어 "HH:mm"로 통일
@@ -81,6 +84,9 @@ function toBooking(dto: BookingResponseDto, shopId: string): Booking {
     credit_delta: dto.credit_delta ?? 0,
     created_by_name: dto.created_by_name ?? undefined,
     updated_by_name: dto.updated_by_name ?? undefined,
+    paid_at: dto.paid_at ?? undefined,
+    paid_by_name: dto.paid_by_name ?? undefined,
+    payments: dto.payments?.map(toPaymentHistoryItem),
   }
 }
 
@@ -176,5 +182,11 @@ export async function getCustomerBookings(customerId: string): Promise<Booking[]
 // "예약 이력" 페이지용 — 매장 전체 예약 전부(날짜 범위 없음, 최근순)
 export async function getBookingHistory(shopId: string): Promise<Booking[]> {
   const { data } = await apiClient.get<ApiResponse<BookingResponseDto[]>>('/bookings/history')
+  return data.data.map((dto) => toBooking(dto, shopId))
+}
+
+// "수납 이력" 페이지용 — 결제 확인을 한 번이라도 누른 예약 전부(결제 처리 시점 최근순)
+export async function getPaymentHistoryAll(shopId: string): Promise<Booking[]> {
+  const { data } = await apiClient.get<ApiResponse<BookingResponseDto[]>>('/bookings/payment-history')
   return data.data.map((dto) => toBooking(dto, shopId))
 }

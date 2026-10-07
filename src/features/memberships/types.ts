@@ -64,6 +64,7 @@ export interface CustomerMembershipOverview {
   purchased_at: string
   expires_at?: string
   is_expired: boolean
+  updated_by_name?: string
 }
 
 export interface MembershipTransaction {

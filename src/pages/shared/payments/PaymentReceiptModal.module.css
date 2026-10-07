@@ -1,0 +1,97 @@
+.receipt {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.infoBox {
+  background: var(--color-bg-secondary);
+  border-radius: 10px;
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.infoRow {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.infoLabel {
+  font-size: 13px;
+  color: var(--color-text-secondary);
+}
+.infoValue {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--color-text-primary);
+}
+
+.divider {
+  border: none;
+  border-top: 1px dashed var(--color-border);
+  margin: 0;
+}
+
+.lineList {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.lineRow {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 13px;
+}
+.lineLabel {
+  color: var(--color-text-secondary);
+}
+.lineValue {
+  font-weight: 500;
+  color: var(--color-text-primary);
+}
+.lineValueMinus {
+  font-weight: 500;
+  color: var(--color-danger, #e53e3e);
+}
+
+.totalRow {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--color-text-primary);
+}
+
+.memoBox {
+  background: var(--color-bg-secondary);
+  border-radius: 10px;
+  padding: 12px 14px;
+}
+.memoLabel {
+  font-size: 13px;
+  color: var(--color-text-secondary);
+  margin-bottom: 6px;
+}
+.memoText {
+  font-size: 13px;
+  color: var(--color-text-primary);
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.closeBtn {
+  padding: 9px 20px;
+  border: 0.5px solid var(--color-border);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--color-text-secondary);
+  font-size: 14px;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+.closeBtn:hover {
+  background: var(--color-bg-secondary);
+}
