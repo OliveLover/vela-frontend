@@ -1,0 +1,89 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { qk } from '../../../api/queryKeys.ts'
+import type { ApiError } from '../../../api/client.ts'
+import { useAuthStore } from '../../../store/authStore.ts'
+import { toast } from '../../../store/toastStore.ts'
+import type { CreateBookingGroupInput, ProcessGroupPaymentInput } from '../types.ts'
+import {
+  createBookingGroup,
+  getBookingGroupPayments,
+  processGroupPayment,
+  updateBookingGroupNote,
+} from './bookingGroups.api.ts'
+
+function apiMsg(err: unknown, fallback: string): string {
+  const e = err as ApiError | undefined
+  return e?.message ? `${fallback}: ${e.message}` : fallback
+}
+
+function invalidateCustomers(qc: ReturnType<typeof useQueryClient>) {
+  const userId = useAuthStore.getState().user?.userId
+  if (userId) qc.invalidateQueries({ queryKey: qk.customers.all(userId) })
+}
+
+export function useCreateBookingGroup(shopId: string) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (input: CreateBookingGroupInput) => createBookingGroup(input, shopId),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: qk.bookings.all(shopId) })
+      qc.invalidateQueries({ queryKey: qk.bookings.history(shopId) })
+      toast.success('예약이 추가됐어요')
+    },
+    onError: (err) => {
+      console.error('[createBookingGroup]', err)
+      toast.error(apiMsg(err, '예약 추가에 실패했어요'))
+    },
+  })
+}
+
+export function useProcessGroupPayment(shopId: string) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: ({ groupId, req }: { groupId: string; req: ProcessGroupPaymentInput }) =>
+      processGroupPayment(groupId, req, shopId),
+    onSuccess: (group, { groupId }) => {
+      qc.invalidateQueries({ queryKey: qk.bookings.all(shopId) })
+      qc.invalidateQueries({ queryKey: qk.bookings.history(shopId) })
+      qc.invalidateQueries({ queryKey: qk.bookings.paymentHistoryAll(shopId) })
+      qc.invalidateQueries({ queryKey: qk.bookings.groupPaymentHistory(groupId) })
+      for (const b of group.bookings) {
+        qc.invalidateQueries({ queryKey: qk.customers.bookings(b.customer_id) })
+      }
+      invalidateCustomers(qc)
+      toast.success('결제가 처리됐어요')
+    },
+    onError: (err) => {
+      console.error('[processGroupPayment]', err)
+      toast.error(apiMsg(err, '결제 처리에 실패했어요'))
+    },
+  })
+}
+
+// 그룹 자신의 카드/현금/계좌이체 결제 내역 — 단건의 usePaymentHistory(singular)와 같은 역할
+export function useBookingGroupPayments(groupId: string | undefined) {
+  return useQuery({
+    queryKey: qk.bookings.groupPaymentHistory(groupId ?? ''),
+    queryFn: () => getBookingGroupPayments(groupId!),
+    enabled: !!groupId,
+  })
+}
+
+// 서비스별 메모 대신 방문(그룹) 전체 메모 하나를 저장 — 결제 흐름과 분리된 독립 저장(단건
+// 예약의 '메모 저장'과 같은 역할)
+export function useUpdateBookingGroupNote(shopId: string) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: ({ groupId, note }: { groupId: string; note: string }) => updateBookingGroupNote(groupId, note),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: qk.bookings.all(shopId) })
+      qc.invalidateQueries({ queryKey: qk.bookings.history(shopId) })
+      qc.invalidateQueries({ queryKey: qk.bookings.paymentHistoryAll(shopId) })
+      toast.success('메모가 저장됐어요')
+    },
+    onError: (err) => {
+      console.error('[updateBookingGroupNote]', err)
+      toast.error(apiMsg(err, '메모 저장에 실패했어요'))
+    },
+  })
+}

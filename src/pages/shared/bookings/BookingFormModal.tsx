@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { MdSearch } from 'react-icons/md'
+import { MdAdd, MdClose, MdSearch } from 'react-icons/md'
 import Modal from '../../../components/ui/modal/Modal.tsx'
 import StatusBadge from '../../../components/ui/badge/StatusBadge.tsx'
 import SearchSelectField from '../../../components/ui/searchSelect/SearchSelectField.tsx'
@@ -15,8 +15,9 @@ import type { CustomerInput } from '../../../features/customers/types.ts'
 import CustomerFormModal from '../customers/CustomerFormModal.tsx'
 import { useServices } from '../../../features/services/api/useServices.ts'
 import { useBookableStaff } from '../../../features/staff/api/useStaff.ts'
-import type { Booking, BookingFormData } from '../../../features/bookings/types.ts'
-import { OPERATING_END_HOUR, OPERATING_START_HOUR } from '../../../features/bookings/constants.ts'
+import { useUpdateBookingGroupNote } from '../../../features/bookings/api/useBookingGroups.ts'
+import type { Booking, BookingFormData, BookingStatus, CreateBookingGroupInput } from '../../../features/bookings/types.ts'
+import { OPERATING_END_HOUR, OPERATING_START_HOUR, statusLabel } from '../../../features/bookings/constants.ts'
 import { addMinutesToTime, parseTimeMinutes, toHHMM } from '../../../features/bookings/timeUtils.ts'
 import { getActiveShop, useAuthStore } from '../../../store/authStore.ts'
 import { formatPhoneNumber } from '../../../utils/format.ts'
@@ -27,17 +28,90 @@ const GENDER_SHORT: Record<string, { label: string; variant: 'info' | 'danger' }
   FEMALE: { label: '여', variant: 'danger' },
 }
 
+const STATUS_VARIANT: Record<BookingStatus, 'success' | 'danger' | 'warning' | 'info' | 'neutral' | 'teal'> = {
+  confirmed: 'info',
+  in_progress: 'teal',
+  paid: 'success',
+  unpaid: 'warning',
+  cancelled: 'neutral',
+  noshow: 'danger',
+}
+
 function toShortDate(date?: string) {
   if (!date) return ''
   return new Date(date).toLocaleDateString('ko-KR')
+}
+
+// 날짜/시간/상태 등 필드 유효성 검사 — 전환(서비스 바꾸기) 직전과 최종 저장 양쪽에서 재사용
+function validateEditForm(form: BookingFormData): Partial<Record<keyof BookingFormData, string>> {
+  const newErrors: Partial<Record<keyof BookingFormData, string>> = {}
+  if (!form.customer_name.trim()) newErrors.customer_name = '고객명을 입력해 주세요'
+  if (!form.start_time) newErrors.start_time = '시작 시간을 입력해 주세요'
+  if (!form.end_time) newErrors.end_time = '종료 시간을 입력해 주세요'
+  // 하루 타임라인이 이 범위만 그려서, 범위 밖 시간으로 예약하면 화면에서 안 보이게 됨
+  if (
+    form.start_time &&
+    form.end_time &&
+    (parseTimeMinutes(form.start_time) < OPERATING_START_HOUR * 60 ||
+      parseTimeMinutes(form.end_time) > OPERATING_END_HOUR * 60)
+  ) {
+    const rangeMsg = '예약 가능 시간(오전 8:00 ~ 오후 11:00) 안에서 선택해 주세요'
+    newErrors.start_time = rangeMsg
+    newErrors.end_time = rangeMsg
+  }
+  return newErrors
+}
+
+// 지금 폼이 이 예약의 원래 저장된 값과 똑같은지 — "수정됨" 표시와 자동 저장 대상 판단에 씀
+function formEqualsBooking(data: BookingFormData, b: Booking): boolean {
+  return (
+    data.date === b.date &&
+    data.start_time === toHHMM(b.start_time) &&
+    data.end_time === toHHMM(b.end_time) &&
+    data.customer_name === b.customer_name &&
+    data.customer_id === b.customer_id &&
+    data.service_id === b.service_id &&
+    data.staff_id === b.staff_id &&
+    data.status === b.status &&
+    data.note === b.note &&
+    data.total_amount === b.total_amount
+  )
+}
+
+// 새 예약 생성 중(아직 저장 안 한) 서비스 한 줄 — 담당자/메모는 서비스마다 따로 가짐
+interface VisitRow {
+  serviceId: string
+  serviceName: string
+  price: number
+  durationMinutes: number
+  staffId?: string
+  staffName?: string
+  startTime: string
+  note: string
 }
 
 interface BookingFormModalProps {
   isOpen: boolean
   onClose: () => void
   booking: Booking | null
+  defaultDate?: string
+  // 생성(create) 모드 전용 — 서비스 1개로 저장하면 기존 단건 생성을, 2개 이상이면 그룹 생성을 호출함
   onSave: (data: BookingFormData) => void
+  onSaveGroup: (data: CreateBookingGroupInput) => void
+  // 수정(edit) 모드 전용 — 어떤 예약(bookingId)을 바꾸는지 명시적으로 넘김. 같은 방문의 여러
+  // 서비스를 전환해 가며 고친 뒤 '저장'을 한 번만 눌러도 전부 반영되도록, 바뀐 예약마다 이
+  // 콜백을 호출하고(아래 editsByBookingId 참고) 전부 끝나면 onUpdateDone을 한 번 호출함
+  onUpdate: (bookingId: string, data: BookingFormData) => void
+  onUpdateDone: () => void
   onDelete: (id: string) => void
+  // booking이 그룹(한 방문·여러 서비스)에 속해 있을 때만 전달됨 — booking 자신은 제외한 나머지
+  // 같은 방문 서비스들. 목록에서 한 줄을 누르면 onSelectBooking으로 그 예약을 보여달라고 요청함
+  // (실제 전환은 부모가 editingBookingId를 바꿔서 booking prop 자체가 바뀌는 방식 — 이 컴포넌트는
+  // 새 로딩 로직이 필요 없음, 기존 useEffect가 알아서 처리)
+  groupSiblings?: Booking[]
+  onSelectBooking?: (bookingId: string) => void
+  // 그룹 전체(이 booking + groupSiblings 전부)를 한 번에 삭제
+  onDeleteGroup?: (bookingIds: string[]) => void
 }
 
 const defaultForm: BookingFormData = {
@@ -59,11 +133,19 @@ export default function BookingFormModal({
   isOpen,
   onClose,
   booking,
+  defaultDate,
   onSave,
+  onSaveGroup,
+  onUpdate,
+  onUpdateDone,
   onDelete,
+  groupSiblings,
+  onSelectBooking,
+  onDeleteGroup,
 }: BookingFormModalProps) {
   const { user } = useAuthStore()
   const userId = user?.userId ?? ''
+  const shopId = (user ? getActiveShop(user)?.shop_id : undefined) ?? ''
   const canManage = user ? getActiveShop(user)?.role !== 'STAFF' : false
 
   const { data: staffList = [] } = useBookableStaff(userId)
@@ -72,6 +154,7 @@ export default function BookingFormModal({
   const createCustomerMut = useCreateCustomer(userId)
   const updateCustomerMut = useUpdateCustomer(userId)
   const blacklistCustomerMut = useBlacklistCustomer(userId)
+  const updateGroupNoteMut = useUpdateBookingGroupNote(shopId)
 
   const activeStaff = useMemo(
     () => staffList.filter((s) => s.is_active),
@@ -83,8 +166,15 @@ export default function BookingFormModal({
   )
 
   const [form, setForm] = useState<BookingFormData>(defaultForm)
-  const [confirmDelete, setConfirmDelete] = useState(false)
+  // 같은 방문의 다른 서비스로 전환하면서 아직 '저장'을 안 누른 변경사항을 예약 id별로 보관 —
+  // 전환해도 잃어버리지 않고, '저장'을 누르면 여기 쌓인 것 전부 + 지금 보이는 것까지 한 번에 반영
+  const [editsByBookingId, setEditsByBookingId] = useState<Record<string, BookingFormData>>({})
+  // X로 삭제할 때 어떤 예약(그룹의 어느 서비스)을 지울지 — null이면 삭제 확인 중이 아님
+  const [deleteTargetId, setDeleteTargetId] = useState<string | null>(null)
   const [confirmDeleteText, setConfirmDeleteText] = useState('')
+  const [confirmDeleteGroup, setConfirmDeleteGroup] = useState(false)
+  const [confirmDeleteGroupText, setConfirmDeleteGroupText] = useState('')
+  const [groupNote, setGroupNote] = useState('')
   const [customerSearch, setCustomerSearch] = useState('')
   const [showCustomerDropdown, setShowCustomerDropdown] = useState(false)
   const [customerModalOpen, setCustomerModalOpen] = useState(false)
@@ -95,6 +185,14 @@ export default function BookingFormModal({
   const customerWrapRef = useRef<HTMLDivElement>(null)
   const dropdownRef = useRef<HTMLDivElement>(null)
   const customerOptionRefs = useRef<(HTMLButtonElement | null)[]>([])
+
+  // 생성(create) 모드 전용 — 한 방문에 서비스를 여러 개 쌓는 "candidate + 누적 리스트" 패턴
+  const [visits, setVisits] = useState<VisitRow[]>([])
+  const [candidateServiceId, setCandidateServiceId] = useState<string | undefined>(undefined)
+  const [candidateStaffId, setCandidateStaffId] = useState<string | undefined>(undefined)
+  const [candidateStartTime, setCandidateStartTime] = useState('10:00')
+  const [candidateNote, setCandidateNote] = useState('')
+  const [candidateError, setCandidateError] = useState<string | undefined>(undefined)
 
   const handleCreateCustomer = async (data: CustomerInput) => {
     try {
@@ -159,31 +257,64 @@ export default function BookingFormModal({
     }
   }
 
-  useEffect(() => {
+  // 모달을 새로 '막' 열었는지(취소/닫기 후 다시 열기) 판단 — 이 경우엔 지난 세션에 쌓여있던
+  // 보관함을 지우고 시작해야 함. 같은 방문의 다른 서비스로 전환할 때도 booking이 바뀌지만 그건
+  // isOpen이 계속 true라서 justOpened가 아님(그때는 방금 쌓아둔 보관함을 지우면 안 됨).
+  // 이 판단과 "폼 채우기"를 같은 effect 안에서 순서대로 처리해야, 비우기 전의 오래된 보관함
+  // 값을 폼 채우기가 먼저 읽어버리는 타이밍 버그(취소 후 재진입 시 지난 수정값이 되살아나는 문제)가
+  // 안 생김 — 두 effect로 나뉘어 있으면 state 업데이트가 다음 렌더에야 반영돼서 이 문제가 생겼었음
+  const wasOpenRef = useRef(false)
+
+  // useEffect(화면 그려진 뒤 실행)가 아니라 useLayoutEffect(그려지기 전에 실행)를 써서, 서비스를
+  // 전환한 직후 "새 booking인데 아직 옛 form"인 찰나의 상태가 화면에 한 프레임 깜빡이지 않게 함
+  // (수정됨 점이 전환할 때마다 번쩍였다 사라지던 문제)
+  useLayoutEffect(() => {
+    const justOpened = isOpen && !wasOpenRef.current
+    wasOpenRef.current = isOpen
+    const currentEdits = justOpened ? {} : editsByBookingId
+    if (justOpened) setEditsByBookingId({})
+
     if (booking) {
-      setForm({
-        date: booking.date,
-        start_time: toHHMM(booking.start_time),
-        end_time: toHHMM(booking.end_time),
-        customer_name: booking.customer_name,
-        customer_id: booking.customer_id,
-        service_name: booking.service_name,
-        service_id: booking.service_id,
-        staff_name: booking.staff_name,
-        staff_id: booking.staff_id,
-        status: booking.status,
-        note: booking.note,
-        total_amount: booking.total_amount,
-      })
-      setCustomerSearch(booking.customer_name)
+      // 전환하면서 아직 저장 안 한 변경사항이 있으면 그걸 복원, 없으면 서버 값 그대로
+      const stashed = currentEdits[booking.booking_id]
+      if (stashed) {
+        setForm(stashed)
+        setCustomerSearch(stashed.customer_name)
+      } else {
+        setForm({
+          date: booking.date,
+          start_time: toHHMM(booking.start_time),
+          end_time: toHHMM(booking.end_time),
+          customer_name: booking.customer_name,
+          customer_id: booking.customer_id,
+          service_name: booking.service_name,
+          service_id: booking.service_id,
+          staff_name: booking.staff_name,
+          staff_id: booking.staff_id,
+          status: booking.status,
+          note: booking.note,
+          total_amount: booking.total_amount,
+        })
+        setCustomerSearch(booking.customer_name)
+      }
     } else {
-      setForm(defaultForm)
+      setForm({ ...defaultForm, date: defaultDate ?? defaultForm.date })
       setCustomerSearch('')
     }
-    setConfirmDelete(false)
+    setDeleteTargetId(null)
     setConfirmDeleteText('')
+    setConfirmDeleteGroup(false)
+    setConfirmDeleteGroupText('')
+    setGroupNote(booking?.group_note ?? '')
     setShowCustomerDropdown(false)
-  }, [booking, isOpen])
+    setVisits([])
+    setCandidateServiceId(undefined)
+    setCandidateStaffId(undefined)
+    setCandidateStartTime('10:00')
+    setCandidateNote('')
+    setCandidateError(undefined)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [booking, isOpen, defaultDate])
 
   useEffect(() => {
     if (!showCustomerDropdown) return
@@ -260,26 +391,111 @@ export default function BookingFormModal({
   // 취소/노쇼는 이전 모달(예약 액션 모달)에서 처리되고, 예약 상세에선 조회만 가능
   const readOnly = !!booking && (booking.status === 'cancelled' || booking.status === 'noshow')
   const fieldsLocked = isPaidComplete || readOnly
+  const isGroup = !!booking && (groupSiblings?.length ?? 0) > 0
+  const anyGroupMemberPaid = isPaidComplete || !!groupSiblings?.some((b) => b.status === 'paid')
+
+  // candidate(아직 목록에 안 쌓인, 입력 중인 한 줄)를 검증해서 VisitRow로 만듦 — "서비스 추가"
+  // 버튼과, 한 번도 추가 안 누르고 바로 저장했을 때의 자동 추가 양쪽에서 재사용
+  const buildCandidateVisit = (): VisitRow | null => {
+    const service = activeServices.find((s) => s.service_id === candidateServiceId)
+    if (!service) {
+      setCandidateError('서비스를 선택해주세요')
+      return null
+    }
+    const minutes = parseTimeMinutes(candidateStartTime)
+    const endMinutes = minutes + service.duration_minutes
+    if (minutes < OPERATING_START_HOUR * 60 || endMinutes > OPERATING_END_HOUR * 60) {
+      setCandidateError('예약 가능 시간(오전 8:00 ~ 오후 11:00) 안에서 선택해주세요')
+      return null
+    }
+    const staff = activeStaff.find((s) => s.shop_user_id === candidateStaffId)
+    return {
+      serviceId: service.service_id,
+      serviceName: service.name,
+      price: service.price,
+      durationMinutes: service.duration_minutes,
+      staffId: staff?.shop_user_id,
+      staffName: staff?.name,
+      startTime: candidateStartTime,
+      note: candidateNote,
+    }
+  }
+
+  const addVisit = () => {
+    const row = buildCandidateVisit()
+    if (!row) return
+    setVisits((prev) => [...prev, row])
+    setCandidateServiceId(undefined)
+    setCandidateStaffId(undefined)
+    setCandidateStartTime('10:00')
+    setCandidateNote('')
+    setCandidateError(undefined)
+  }
+
+  const removeVisit = (index: number) => {
+    setVisits((prev) => prev.filter((_, i) => i !== index))
+  }
+
+  const visitsTotal = visits.reduce((sum, v) => sum + v.price, 0)
 
   const handleSubmit = () => {
-    const newErrors: Partial<Record<keyof BookingFormData, string>> = {}
-    if (!form.customer_name.trim()) newErrors.customer_name = '고객명을 입력해 주세요'
-    if (!form.start_time) newErrors.start_time = '시작 시간을 입력해 주세요'
-    if (!form.end_time) newErrors.end_time = '종료 시간을 입력해 주세요'
-    // 하루 타임라인이 이 범위만 그려서, 범위 밖 시간으로 예약하면 화면에서 안 보이게 됨
-    if (
-      form.start_time &&
-      form.end_time &&
-      (parseTimeMinutes(form.start_time) < OPERATING_START_HOUR * 60 ||
-        parseTimeMinutes(form.end_time) > OPERATING_END_HOUR * 60)
-    ) {
-      const rangeMsg = '예약 가능 시간(오전 8:00 ~ 오후 11:00) 안에서 선택해 주세요'
-      newErrors.start_time = rangeMsg
-      newErrors.end_time = rangeMsg
+    if (booking) {
+      const newErrors = validateEditForm(form)
+      if (Object.keys(newErrors).length > 0) { setErrors(newErrors); return }
+      setErrors({})
+      // 지금 보이는 것 + 다른 서비스로 전환하며 쌓아둔 것 전부 한 번에 반영
+      const allEdits = { ...editsByBookingId, [booking.booking_id]: form }
+      for (const [id, data] of Object.entries(allEdits)) {
+        onUpdate(id, data)
+      }
+      setEditsByBookingId({})
+      onUpdateDone()
+      return
     }
-    if (Object.keys(newErrors).length > 0) { setErrors(newErrors); return }
+
+    // 생성 모드: 쌓인 서비스가 1개면 기존 단건 생성(onSave), 2개 이상이면 그룹 생성(onSaveGroup)
+    if (!form.customer_name.trim()) { setErrors({ customer_name: '고객명을 입력해 주세요' }); return }
+    if (!form.customer_id) {
+      setErrors({ customer_name: '등록된 고객만 선택할 수 있어요. 검색 결과에서 "새 고객으로 추가"를 눌러주세요.' })
+      return
+    }
+
+    let finalVisits = visits
+    if (finalVisits.length === 0) {
+      const row = buildCandidateVisit()
+      if (!row) return
+      finalVisits = [row]
+    }
     setErrors({})
-    onSave(form)
+
+    if (finalVisits.length === 1) {
+      const v = finalVisits[0]
+      onSave({
+        date: form.date,
+        start_time: v.startTime,
+        end_time: addMinutesToTime(v.startTime, v.durationMinutes),
+        customer_name: form.customer_name,
+        customer_id: form.customer_id,
+        service_name: v.serviceName,
+        service_id: v.serviceId,
+        staff_name: v.staffName ?? '',
+        staff_id: v.staffId,
+        status: 'confirmed',
+        note: v.note,
+        total_amount: v.price,
+      })
+    } else {
+      onSaveGroup({
+        customer_id: form.customer_id,
+        visits: finalVisits.map((v) => ({
+          service_id: v.serviceId,
+          staff_id: v.staffId,
+          date: form.date,
+          start_time: v.startTime,
+          note: v.note,
+        })),
+      })
+    }
   }
 
   const handleUpdateCustomerDetail = (data: CustomerInput) => {
@@ -299,33 +515,191 @@ export default function BookingFormModal({
     setCustomerDetailOpen(false)
   }
 
+  const handleDeleteGroup = () => {
+    if (!booking) return
+    onDeleteGroup?.([booking.booking_id, ...(groupSiblings ?? []).map((b) => b.booking_id)])
+  }
+
+  // 같은 방문의 다른 서비스로 전환 — 지금 폼이 유효하지 않으면 전환을 막고, 유효하면 보관함에
+  // 쌓아둔 뒤 전환(저장은 아직 안 함, '저장'을 눌러야 서버에 반영됨)
+  const handleSelectBooking = (targetId: string) => {
+    if (!booking || targetId === booking.booking_id) return
+    const newErrors = validateEditForm(form)
+    if (Object.keys(newErrors).length > 0) {
+      setErrors(newErrors)
+      return
+    }
+    setErrors({})
+    // 실제로 바뀐 값이 있을 때만 보관하고, 원래 값으로 되돌렸으면 예전에 쌓아뒀던 보관 값도
+    // 같이 지움 — 안 지우면 "되돌렸다가 전환"했을 때 지워야 할 옛날 수정값이 되살아나 보임
+    setEditsByBookingId((prev) => {
+      if (formEqualsBooking(form, booking)) {
+        if (!(booking.booking_id in prev)) return prev
+        const next = { ...prev }
+        delete next[booking.booking_id]
+        return next
+      }
+      return { ...prev, [booking.booking_id]: form }
+    })
+    onSelectBooking?.(targetId)
+  }
+
+  const handleSaveGroupMemo = () => {
+    if (!booking?.booking_group_id) return
+    updateGroupNoteMut.mutate({ groupId: booking.booking_group_id, note: groupNote })
+  }
+
+  // 고객 검색 블록 — 수정 모드와 생성 모드 양쪽에서 똑같이 씀
+  const customerField = (
+    <div className={styles.field}>
+      <label className={`${styles.label} ${styles.customerNameLabel}`}>
+        고객명
+        {form.customer_id && (
+          <>
+            <span className={styles.registeredBadge}>등록 고객</span>
+            <button
+              type="button"
+              className={styles.customerDetailBtn}
+              onClick={() => setCustomerDetailOpen(true)}
+              aria-label="고객 상세 보기"
+            >
+              <MdSearch size={14} />
+            </button>
+          </>
+        )}
+      </label>
+      <div className={styles.customerWrap} ref={customerWrapRef}>
+        <input
+          className={`${styles.input} ${errors.customer_name ? styles.inputError : ''}`}
+          type="text"
+          placeholder="이름 또는 전화번호로 검색"
+          value={customerSearch}
+          onChange={(e) => {
+            const raw = e.target.value
+            // 숫자(와 하이픈)만 입력 중이면 전화번호 포맷으로 자동 변환 — 저장된 고객
+            // 전화번호도 하이픈 포맷이라 그래야 검색이 매칭됨. 이름 검색은 그대로 둠
+            const val = /^[0-9-]+$/.test(raw) ? formatPhoneNumber(raw) : raw
+            setCustomerSearch(val)
+            setForm({ ...form, customer_name: val, customer_id: undefined })
+            setErrors((p) => ({ ...p, customer_name: undefined }))
+            setShowCustomerDropdown(true)
+            setHighlightedIndex(0)
+          }}
+          onFocus={() => {
+            if (filteredCustomers.length > 0 || customerSearch.trim()) setShowCustomerDropdown(true)
+            setHighlightedIndex(0)
+          }}
+          onKeyDown={handleCustomerKeyDown}
+          autoComplete="off"
+        />
+        {showCustomerDropdown && customerOptionCount > 0 && dropdownPos && createPortal(
+          <div
+            ref={dropdownRef}
+            className={styles.customerDropdown}
+            style={{ top: dropdownPos.top, left: dropdownPos.left, width: dropdownPos.width }}
+          >
+            {showAddCustomerOption && (
+              <button
+                ref={(el) => { customerOptionRefs.current[0] = el }}
+                type="button"
+                className={`${styles.customerAddOption} ${0 === highlightedIndex ? styles.customerOptionActive : ''}`}
+                onMouseEnter={() => setHighlightedIndex(0)}
+                onMouseDown={(e) => {
+                  e.preventDefault()
+                  setCustomerModalOpen(true)
+                  setShowCustomerDropdown(false)
+                }}
+              >
+                '{customerSearch.trim()}' 새 고객으로 추가
+              </button>
+            )}
+            {filteredCustomers.map((c, idx) => {
+              const optionIndex = idx + customerIndexOffset
+              return (
+                <button
+                  key={c.customer_id}
+                  ref={(el) => { customerOptionRefs.current[optionIndex] = el }}
+                  type="button"
+                  className={`${styles.customerOption} ${optionIndex === highlightedIndex ? styles.customerOptionActive : ''}`}
+                  onMouseEnter={() => setHighlightedIndex(optionIndex)}
+                  onMouseDown={(e) => {
+                    e.preventDefault()
+                    setForm({ ...form, customer_name: c.name, customer_id: c.customer_id })
+                    setCustomerSearch(c.name)
+                    setShowCustomerDropdown(false)
+                  }}
+                >
+                  <span className={styles.customerOptionName}>{c.name}</span>
+                  <span className={styles.genderBadgeSlot}>
+                    {c.gender && GENDER_SHORT[c.gender] && (
+                      <StatusBadge
+                        label={GENDER_SHORT[c.gender].label}
+                        variant={GENDER_SHORT[c.gender].variant}
+                      />
+                    )}
+                  </span>
+                  <span className={styles.customerOptionBirth}>
+                    {c.birth_date ? toShortDate(c.birth_date) : ''}
+                  </span>
+                  <span className={styles.customerOptionPhone}>{c.phone}</span>
+                </button>
+              )
+            })}
+          </div>,
+          document.body
+        )}
+      </div>
+      {errors.customer_name && <span className={styles.fieldError}>{errors.customer_name}</span>}
+    </div>
+  )
+
   return (
     <>
     <Modal
       isOpen={isOpen}
       onClose={onClose}
       title={booking ? '예약 상세' : '예약 추가'}
-      size="md"
+      size="lg"
       footer={
-        confirmDelete ? (
+        confirmDeleteGroup ? (
           <>
             <button
               className={styles.cancelBtn}
-              onClick={() => { setConfirmDelete(false); setConfirmDeleteText('') }}
+              onClick={() => { setConfirmDeleteGroup(false); setConfirmDeleteGroupText('') }}
             >
               취소
             </button>
             <button
               className={styles.confirmDeleteBtn}
-              disabled={confirmDeleteText.trim() !== booking?.customer_name}
-              onClick={() => onDelete(booking!.booking_id)}
+              disabled={confirmDeleteGroupText.trim() !== '삭제'}
+              onClick={handleDeleteGroup}
+            >
+              삭제 확인
+            </button>
+          </>
+        ) : deleteTargetId ? (
+          <>
+            <button
+              className={styles.cancelBtn}
+              onClick={() => { setDeleteTargetId(null); setConfirmDeleteText('') }}
+            >
+              취소
+            </button>
+            <button
+              className={styles.confirmDeleteBtn}
+              disabled={confirmDeleteText.trim() !== '삭제'}
+              onClick={() => onDelete(deleteTargetId)}
             >
               삭제 확인
             </button>
           </>
         ) : booking ? (
           <>
-            <button className={styles.deleteBtn} disabled={isPaidComplete} onClick={() => setConfirmDelete(true)}>삭제</button>
+            {isGroup && (
+              <button className={styles.deleteBtn} disabled={anyGroupMemberPaid} onClick={() => setConfirmDeleteGroup(true)}>
+                예약 전체 삭제
+              </button>
+            )}
             <div style={{ flex: 1 }} />
             <button className={styles.cancelBtn} onClick={onClose}>취소</button>
             <button className={styles.saveBtn} onClick={handleSubmit}>저장</button>
@@ -338,19 +712,28 @@ export default function BookingFormModal({
         )
       }
     >
-      {confirmDelete ? (
+      {confirmDeleteGroup ? (
         <div className={styles.confirmBox}>
           <p className={styles.confirmText}>
-            <strong>{booking?.customer_name}</strong>님의 예약을 삭제하시겠습니까?
+            <strong>{booking?.customer_name}</strong>님의 이 방문 서비스 {(groupSiblings?.length ?? 0) + 1}건이 모두 삭제됩니다.
+            <br />삭제된 예약은 복구할 수 없습니다.
+          </p>
+          <DeleteConfirmInput expected="삭제" value={confirmDeleteGroupText} onChange={setConfirmDeleteGroupText} />
+        </div>
+      ) : deleteTargetId ? (
+        <div className={styles.confirmBox}>
+          <p className={styles.confirmText}>
+            <strong>{booking?.customer_name}</strong>님의{' '}
+            {[booking, ...(groupSiblings ?? [])].find((b) => b?.booking_id === deleteTargetId)?.service_name} 예약을 삭제하시겠습니까?
             <br />삭제된 예약은 복구할 수 없습니다.
           </p>
           <DeleteConfirmInput
-            expected={booking?.customer_name ?? '삭제'}
+            expected="삭제"
             value={confirmDeleteText}
             onChange={setConfirmDeleteText}
           />
         </div>
-      ) : (
+      ) : booking ? (
         <div className={styles.form}>
           {readOnly && (
             <div className={styles.lockBanner}>
@@ -363,182 +746,233 @@ export default function BookingFormModal({
             </div>
           )}
 
-          <fieldset className={styles.lockGroup} disabled={fieldsLocked}>
-          <div className={styles.row2}>
-            <SearchSelectField
-              label="서비스"
-              placeholder="시술명으로 검색"
-              value={form.service_id}
-              options={activeServices.map((s) => ({ id: s.service_id, name: s.name }))}
-              onSelect={handleServiceChange}
-            />
-            <SearchSelectField
-              label="담당자"
-              placeholder="이름으로 검색"
-              value={form.staff_id}
-              options={activeStaff.map((s) => ({ id: s.shop_user_id, name: s.name }))}
-              onSelect={handleStaffChange}
-            />
-          </div>
-
-          <div className={styles.field}>
-            <label className={styles.label}>금액</label>
-            <input
-              className={styles.input}
-              type="number"
-              min={0}
-              placeholder="0"
-              value={form.total_amount || ''}
-              onChange={(e) =>
-                setForm({ ...form, total_amount: Math.max(0, Number(e.target.value)) })
-              }
-            />
-          </div>
-
-          <div className={styles.field}>
-            <label className={styles.label}>날짜</label>
-            <input
-              className={styles.input}
-              type="date"
-              value={form.date}
-              onChange={(e) => setForm({ ...form, date: e.target.value })}
-            />
-          </div>
-
-          <div className={styles.row2}>
-            <div className={styles.field}>
-              <label className={styles.label}>시작 시간</label>
-              <input
-                className={`${styles.input} ${errors.start_time ? styles.inputError : ''}`}
-                type="time"
-                value={form.start_time}
-                onChange={(e) => handleStartTimeChange(e.target.value)}
-              />
-              {errors.start_time && <span className={styles.fieldError}>{errors.start_time}</span>}
-            </div>
-            <div className={styles.field}>
-              <label className={styles.label}>종료 시간</label>
-              <input
-                className={`${styles.input} ${errors.end_time ? styles.inputError : ''}`}
-                type="time"
-                value={form.end_time}
-                onChange={(e) => { setForm({ ...form, end_time: e.target.value }); setErrors((p) => ({ ...p, end_time: undefined })) }}
-              />
-              {errors.end_time && <span className={styles.fieldError}>{errors.end_time}</span>}
-            </div>
-          </div>
-
-          <div className={styles.field}>
-            <label className={`${styles.label} ${styles.customerNameLabel}`}>
-              고객명
-              {form.customer_id && (
-                <>
-                  <span className={styles.registeredBadge}>등록 고객</span>
-                  <button
-                    type="button"
-                    className={styles.customerDetailBtn}
-                    onClick={() => setCustomerDetailOpen(true)}
-                    aria-label="고객 상세 보기"
-                  >
-                    <MdSearch size={14} />
-                  </button>
-                </>
-              )}
-            </label>
-            <div className={styles.customerWrap} ref={customerWrapRef}>
-              <input
-                className={`${styles.input} ${errors.customer_name ? styles.inputError : ''}`}
-                type="text"
-                placeholder="이름 또는 전화번호로 검색"
-                value={customerSearch}
-                onChange={(e) => {
-                  const raw = e.target.value
-                  // 숫자(와 하이픈)만 입력 중이면 전화번호 포맷으로 자동 변환 — 저장된 고객
-                  // 전화번호도 하이픈 포맷이라 그래야 검색이 매칭됨. 이름 검색은 그대로 둠
-                  const val = /^[0-9-]+$/.test(raw) ? formatPhoneNumber(raw) : raw
-                  setCustomerSearch(val)
-                  setForm({ ...form, customer_name: val, customer_id: undefined })
-                  setErrors((p) => ({ ...p, customer_name: undefined }))
-                  setShowCustomerDropdown(true)
-                  setHighlightedIndex(0)
-                }}
-                onFocus={() => {
-                  if (filteredCustomers.length > 0 || customerSearch.trim()) setShowCustomerDropdown(true)
-                  setHighlightedIndex(0)
-                }}
-                onKeyDown={handleCustomerKeyDown}
-                autoComplete="off"
-              />
-              {showCustomerDropdown && customerOptionCount > 0 && dropdownPos && createPortal(
-                <div
-                  ref={dropdownRef}
-                  className={styles.customerDropdown}
-                  style={{ top: dropdownPos.top, left: dropdownPos.left, width: dropdownPos.width }}
-                >
-                  {showAddCustomerOption && (
-                    <button
-                      ref={(el) => { customerOptionRefs.current[0] = el }}
-                      type="button"
-                      className={`${styles.customerAddOption} ${0 === highlightedIndex ? styles.customerOptionActive : ''}`}
-                      onMouseEnter={() => setHighlightedIndex(0)}
-                      onMouseDown={(e) => {
-                        e.preventDefault()
-                        setCustomerModalOpen(true)
-                        setShowCustomerDropdown(false)
-                      }}
-                    >
-                      '{customerSearch.trim()}' 새 고객으로 추가
-                    </button>
-                  )}
-                  {filteredCustomers.map((c, idx) => {
-                    const optionIndex = idx + customerIndexOffset
-                    return (
-                      <button
-                        key={c.customer_id}
-                        ref={(el) => { customerOptionRefs.current[optionIndex] = el }}
-                        type="button"
-                        className={`${styles.customerOption} ${optionIndex === highlightedIndex ? styles.customerOptionActive : ''}`}
-                        onMouseEnter={() => setHighlightedIndex(optionIndex)}
-                        onMouseDown={(e) => {
-                          e.preventDefault()
-                          setForm({ ...form, customer_name: c.name, customer_id: c.customer_id })
-                          setCustomerSearch(c.name)
-                          setShowCustomerDropdown(false)
-                        }}
+          <div className={styles.layout}>
+            <div className={styles.form}>
+              <div className={styles.field}>
+                <label className={styles.label}>같은 방문 서비스</label>
+                <div className={styles.itemList}>
+                  {[booking, ...(groupSiblings ?? [])]
+                    .slice()
+                    .sort((a, b) => a.start_time.localeCompare(b.start_time))
+                    .map((b) => {
+                      const isDirty = b.booking_id in editsByBookingId
+                        || (b.booking_id === booking.booking_id && !formEqualsBooking(form, b))
+                      return (
+                      <div
+                        key={b.booking_id}
+                        className={`${styles.itemRow} ${styles.itemRowButton} ${b.booking_id === booking.booking_id ? styles.itemRowActive : ''}`}
+                        onClick={() => handleSelectBooking(b.booking_id)}
                       >
-                        <span className={styles.customerOptionName}>{c.name}</span>
-                        <span className={styles.genderBadgeSlot}>
-                          {c.gender && GENDER_SHORT[c.gender] && (
-                            <StatusBadge
-                              label={GENDER_SHORT[c.gender].label}
-                              variant={GENDER_SHORT[c.gender].variant}
-                            />
-                          )}
-                        </span>
-                        <span className={styles.customerOptionBirth}>
-                          {c.birth_date ? toShortDate(c.birth_date) : ''}
-                        </span>
-                        <span className={styles.customerOptionPhone}>{c.phone}</span>
-                      </button>
-                    )
-                  })}
-                </div>,
-                document.body
-              )}
-            </div>
-            {errors.customer_name && <span className={styles.fieldError}>{errors.customer_name}</span>}
-          </div>
-          </fieldset>
+                        <button
+                          type="button"
+                          className={styles.itemRemoveBtn}
+                          disabled={b.status === 'paid'}
+                          onClick={(e) => {
+                            e.stopPropagation()
+                            setDeleteTargetId(b.booking_id)
+                            setConfirmDeleteText('')
+                          }}
+                        >
+                          <MdClose size={14} />
+                        </button>
+                        <div className={styles.itemInfo}>
+                          <span className={styles.itemServiceName}>
+                            {b.service_name}
+                            {isDirty && <span className={styles.itemDirtyDot} title="저장하지 않은 변경사항이 있어요" />}
+                          </span>
+                          <span className={styles.itemMeta}>
+                            {toHHMM(b.start_time)}~{toHHMM(b.end_time)}
+                            {b.staff_name ? ` · ${b.staff_name}` : ''}
+                          </span>
+                        </div>
+                        <StatusBadge label={statusLabel[b.status]} variant={STATUS_VARIANT[b.status]} />
+                      </div>
+                      )
+                    })}
+                </div>
+              </div>
 
-          <div className={styles.field}>
-            <label className={styles.label}>메모</label>
-            <textarea
-              className={styles.textarea}
-              placeholder="요청사항, 특이사항 등"
-              value={form.note}
-              onChange={(e) => setForm({ ...form, note: e.target.value })}
-              rows={3}
-            />
+              <div className={styles.field}>
+                <label className={styles.label}>메모</label>
+                <textarea
+                  className={styles.textarea}
+                  placeholder="요청사항, 특이사항 등"
+                  value={isGroup ? groupNote : form.note}
+                  onChange={(e) =>
+                    isGroup ? setGroupNote(e.target.value) : setForm({ ...form, note: e.target.value })
+                  }
+                  rows={3}
+                />
+                <button
+                  type="button"
+                  className={styles.memoSaveBtn}
+                  onClick={isGroup ? handleSaveGroupMemo : handleSubmit}
+                >
+                  메모 저장
+                </button>
+              </div>
+            </div>
+
+            <fieldset className={`${styles.lockGroup} ${styles.lineList}`} disabled={fieldsLocked}>
+            <div className={styles.row2}>
+              <SearchSelectField
+                label="서비스"
+                placeholder="시술명으로 검색"
+                value={form.service_id}
+                options={activeServices.map((s) => ({ id: s.service_id, name: s.name }))}
+                onSelect={handleServiceChange}
+              />
+              <SearchSelectField
+                label="담당자"
+                placeholder="이름으로 검색"
+                value={form.staff_id}
+                options={activeStaff.map((s) => ({ id: s.shop_user_id, name: s.name }))}
+                onSelect={handleStaffChange}
+              />
+            </div>
+
+            <div className={styles.field}>
+              <label className={styles.label}>금액</label>
+              <input
+                className={styles.input}
+                type="number"
+                min={0}
+                placeholder="0"
+                value={form.total_amount || ''}
+                onChange={(e) =>
+                  setForm({ ...form, total_amount: Math.max(0, Number(e.target.value)) })
+                }
+              />
+            </div>
+
+            <div className={styles.field}>
+              <label className={styles.label}>날짜</label>
+              <input
+                className={styles.input}
+                type="date"
+                value={form.date}
+                onChange={(e) => setForm({ ...form, date: e.target.value })}
+              />
+            </div>
+
+            <div className={styles.row2}>
+              <div className={styles.field}>
+                <label className={styles.label}>시작 시간</label>
+                <input
+                  className={`${styles.input} ${errors.start_time ? styles.inputError : ''}`}
+                  type="time"
+                  value={form.start_time}
+                  onChange={(e) => handleStartTimeChange(e.target.value)}
+                />
+                {errors.start_time && <span className={styles.fieldError}>{errors.start_time}</span>}
+              </div>
+              <div className={styles.field}>
+                <label className={styles.label}>종료 시간</label>
+                <input
+                  className={`${styles.input} ${errors.end_time ? styles.inputError : ''}`}
+                  type="time"
+                  value={form.end_time}
+                  onChange={(e) => { setForm({ ...form, end_time: e.target.value }); setErrors((p) => ({ ...p, end_time: undefined })) }}
+                />
+                {errors.end_time && <span className={styles.fieldError}>{errors.end_time}</span>}
+              </div>
+            </div>
+
+            {customerField}
+            </fieldset>
+          </div>
+        </div>
+      ) : (
+        <div className={styles.layout}>
+          <div className={styles.form}>
+            {customerField}
+
+            <div className={styles.field}>
+              <label className={styles.label}>방문 날짜</label>
+              <input
+                className={styles.input}
+                type="date"
+                value={form.date}
+                onChange={(e) => setForm({ ...form, date: e.target.value })}
+              />
+            </div>
+
+            <div className={styles.candidateBox}>
+              <div className={styles.row2}>
+                <SearchSelectField
+                  label="서비스"
+                  placeholder="시술명으로 검색"
+                  value={candidateServiceId}
+                  options={activeServices.map((s) => ({ id: s.service_id, name: s.name }))}
+                  onSelect={(id) => { setCandidateServiceId(id); setCandidateError(undefined) }}
+                />
+                <SearchSelectField
+                  label="담당자"
+                  placeholder="이름으로 검색"
+                  value={candidateStaffId}
+                  options={activeStaff.map((s) => ({ id: s.shop_user_id, name: s.name }))}
+                  onSelect={setCandidateStaffId}
+                />
+              </div>
+              <div className={styles.field}>
+                <label className={styles.label}>시작 시간</label>
+                <input
+                  className={styles.input}
+                  type="time"
+                  value={candidateStartTime}
+                  onChange={(e) => { setCandidateStartTime(e.target.value); setCandidateError(undefined) }}
+                />
+                {candidateError && <span className={styles.fieldError}>{candidateError}</span>}
+              </div>
+              <div className={styles.field}>
+                <label className={styles.label}>메모</label>
+                <textarea
+                  className={styles.textarea}
+                  placeholder="이 서비스에 대한 요청사항(선택)"
+                  value={candidateNote}
+                  onChange={(e) => setCandidateNote(e.target.value)}
+                  rows={2}
+                />
+              </div>
+            </div>
+
+            <button type="button" className={styles.addItemBtn} onClick={addVisit}>
+              <MdAdd size={16} />
+              서비스 추가
+            </button>
+          </div>
+
+          <div className={styles.lineList}>
+            <div className={styles.field}>
+              <label className={styles.label}>추가된 서비스</label>
+              <div className={styles.itemList}>
+                {visits.length === 0 && (
+                  <span className={styles.itemListEmpty}>
+                    왼쪽에서 서비스를 검색해 추가하세요. 서비스 1개만 넣고 바로 저장해도 돼요
+                  </span>
+                )}
+                {visits.map((v, index) => (
+                  <div key={index} className={styles.itemRow}>
+                    <button type="button" className={styles.itemRemoveBtn} onClick={() => removeVisit(index)}>
+                      <MdClose size={14} />
+                    </button>
+                    <div className={styles.itemInfo}>
+                      <span className={styles.itemServiceName}>{v.serviceName}</span>
+                      <span className={styles.itemMeta}>
+                        {v.startTime}~{addMinutesToTime(v.startTime, v.durationMinutes)}
+                        {v.staffName ? ` · ${v.staffName}` : ''}
+                      </span>
+                    </div>
+                    <span className={styles.itemAmount}>{v.price.toLocaleString()}원</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            <div className={styles.totalBox}>
+              <span className={styles.totalLabel}>합계</span>
+              <span className={styles.totalAmount}>{visitsTotal.toLocaleString()}원</span>
+            </div>
           </div>
         </div>
       )}

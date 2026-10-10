@@ -1,13 +1,13 @@
 .layout {
   display: flex;
-  gap: 20px;
+  gap: 14px;
   min-width: 0;
 }
 
 .lockFieldset {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 12px;
   margin: 0;
   padding: 0;
   border: 0;
@@ -38,7 +38,7 @@
 .form {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 12px;
   min-width: 0;
   flex: 1;
 }
@@ -49,7 +49,7 @@
 
 .memoTextarea {
   flex: 1;
-  min-height: 80px;
+  min-height: 48px;
 }
 
 .memoSaveBtn {
@@ -92,11 +92,28 @@
   color: var(--color-text-primary);
 }
 
+.customerMemoIconBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-left: 6px;
+  padding: 2px;
+  border: none;
+  background: transparent;
+  color: var(--color-text-secondary);
+  cursor: pointer;
+  vertical-align: middle;
+  transition: color 0.15s;
+}
+.customerMemoIconBtn:hover {
+  color: var(--color-primary);
+}
+
 
 .field {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 6px;
 }
 .label {
   font-size: 13px;
@@ -154,8 +171,8 @@
   flex-direction: column;
   /* 원가(취소선)/할인적용 또는 서비스비용/회원권 차감/선결제 잔액 사용/미수금차감/결제금액까지
      최대 6줄이 동시에 다 차도 모달 높이가 변하지 않게 미리 확보 */
-  min-height: 199px;
-  gap: 8px;
+  min-height: 160px;
+  gap: 6px;
   padding: 10px 14px;
   border-radius: 10px;
   background: var(--color-bg-secondary);
@@ -179,6 +196,11 @@
   font-size: 13px;
   color: var(--color-text-secondary);
 }
+.summaryBadgeWrap {
+  display: inline-block;
+  margin-left: 6px;
+  vertical-align: middle;
+}
 .summaryValue {
   font-size: 15px;
   font-weight: 600;
@@ -196,10 +218,203 @@
   text-decoration: line-through;
 }
 
+/* 수납 묶음 안 서비스(예약) 한 건의 카드 — 묶음 크기가 1이면 카드 1장, 여러 개면 여러 장 */
+.visitList {
+  display: flex;
+  flex-direction: column;
+  padding: 0 14px;
+  border: 0.5px solid var(--color-border);
+  border-radius: 10px;
+  max-height: 260px;
+  overflow-y: auto;
+}
+.visitCard {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px 0;
+}
+.visitCard + .visitCard {
+  border-top: 0.5px solid var(--color-border);
+}
+.visitLockFieldset {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+.visitLockFieldset:disabled {
+  opacity: 0.55;
+}
+.visitHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.visitHeaderInfo {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.visitService {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--color-text-primary);
+}
+.visitStaff {
+  font-size: 12px;
+  color: var(--color-text-secondary);
+}
+.visitPriceBtn {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+  padding: 6px 10px;
+  border: 0.5px solid var(--color-border);
+  border-radius: 8px;
+  background: var(--color-bg);
+  color: inherit;
+}
+.visitPriceOriginal {
+  font-size: 12px;
+  color: var(--color-text-secondary);
+  text-decoration: line-through;
+}
+.visitPriceAmount {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--color-text-primary);
+}
+.visitHistoryBox {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.deductRow {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.deductBtn {
+  padding: 8px 10px;
+  border: 0.5px solid var(--color-border);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--color-text-secondary);
+  font-size: 12px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.15s;
+}
+.deductBtn:hover {
+  border-color: var(--color-primary);
+  color: var(--color-primary);
+}
+.deductChip {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 8px;
+  border-radius: 8px;
+  background: var(--color-primary-light);
+  color: var(--color-primary);
+  font-size: 12px;
+  font-weight: 500;
+}
+.deductChipRemove {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  background: transparent;
+  color: var(--color-primary);
+  cursor: pointer;
+  padding: 0;
+}
+.deductChipLabel {
+  display: flex;
+  align-items: center;
+  border: none;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-weight: 500;
+  cursor: pointer;
+  padding: 0;
+}
+.visitMemoRow {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+}
+.visitMemoInput {
+  width: 100%;
+  padding: 8px 10px;
+  border: 0.5px solid var(--color-border);
+  border-radius: 8px;
+  font-size: 13px;
+  background: var(--color-bg);
+  color: var(--color-text-primary);
+  resize: none;
+  font-family: inherit;
+  line-height: 1.4;
+}
+.visitMemoInput:focus {
+  outline: none;
+  border-color: var(--color-primary);
+}
+.visitMemoSaveBtn {
+  align-self: flex-end;
+  flex-shrink: 0;
+  padding: 9px 20px;
+  border: none;
+  border-radius: 8px;
+  background: var(--color-primary);
+  color: #fff;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+.visitMemoSaveBtn:hover {
+  background: var(--color-primary-hover);
+}
+
 .methodGrid {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(2, 1fr);
   gap: 8px;
+}
+
+.summaryServiceBlock {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.deductLineAmountWrap {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.deductLineLabel {
+  flex: 1;
+  min-width: 0;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--color-text-primary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .methodBtn {
@@ -251,8 +466,8 @@
   padding: 10px 12px;
   border: 0.5px solid var(--color-border);
   border-radius: 10px;
-  min-height: 158px;
-  max-height: 158px;
+  min-height: 100px;
+  max-height: 100px;
   overflow-y: auto;
 }
 

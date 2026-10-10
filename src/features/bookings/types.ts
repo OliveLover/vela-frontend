@@ -43,6 +43,59 @@ export interface Booking {
   paid_at?: string
   paid_by_name?: string
   payments?: PaymentHistoryItem[]
+  // 한 방문·여러 서비스 그룹 예약용(2026-10-07) — 이 값이 있으면 그룹 결제 대상. 단건 예약은 없음
+  booking_group_id?: string
+  // 그룹 전체 메모(2026-10-08) — 서비스별 note와 별개, 그룹에 속한 모든 예약이 같은 값을 가짐
+  group_note?: string
+  // "수납 이력" 화면에서 같은 그룹 예약들을 서비스별로 안 쪼개고 한 줄로 합친 행인지(2026-10-09)
+  // — true면 금액/서비스명 등은 그룹 전체 합산값이고, 상세보기는 group_booking_ids 전체가 대상
+  is_group_row?: boolean
+  group_booking_ids?: string[]
+}
+
+// 한 고객이 한 번 방문해서 시간/서비스/담당자가 각각 다른 여러 건을 한 번에 예약할 때 씀
+export interface CreateBookingGroupVisitInput {
+  service_id: string
+  staff_id?: string
+  date: string
+  start_time: string
+  note?: string
+}
+
+export interface CreateBookingGroupInput {
+  customer_id: string
+  visits: CreateBookingGroupVisitInput[]
+}
+
+export interface BookingGroup {
+  group_id: string
+  bookings: Booking[]
+  // 그룹 자체의 카드/현금/계좌이체 결제 내역(예약별로 안 쪼개짐, 2026-10-09)
+  payments: PaymentHistoryItem[]
+}
+
+// 그룹 결제 화면에서 예약(서비스) 한 줄에 해당하는 할인/회원권/구독 선택. note는 이 예약 전용
+// 메모. 저장된 결제 내역 수정/삭제는 더 이상 예약별이 아니라 ProcessGroupPaymentInput
+// 최상위(그룹 단위)에 있음(2026-10-09)
+export interface GroupPaymentVisitInput {
+  booking_id: string
+  discount_amount: number
+  use_membership_id?: string
+  use_subscription_item_id?: string
+  note?: string
+}
+
+export interface ProcessGroupPaymentInput {
+  per_booking: GroupPaymentVisitInput[]
+  // 그룹 전체 합계에 대한 카드/현금/계좌이체 — 예약별로 쪼개지 않고 그룹 자신의 결제 내역으로
+  // 그대로 저장됨
+  payments: PaymentLineItem[]
+  // 이미 저장된 그룹 결제 내역 중 이번에 고친 줄 / 지운 줄(단건 ProcessPaymentInput과 같은 역할)
+  updated_payments?: PaymentLineUpdate[]
+  deleted_payment_ids?: string[]
+  apply_credit_amount?: number
+  note?: string
+  reset_confirmation?: boolean
 }
 
 export interface BookingFormData {

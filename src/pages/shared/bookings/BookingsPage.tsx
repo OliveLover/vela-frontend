@@ -17,6 +17,7 @@ import {
   useProcessPayment,
   useUpdateBooking,
 } from '../../../features/bookings/api/useBookings.ts'
+import { useCreateBookingGroup } from '../../../features/bookings/api/useBookingGroups.ts'
 import { useBookableStaff } from '../../../features/staff/api/useStaff.ts'
 import {
   OPERATING_END_HOUR,
@@ -29,6 +30,7 @@ import type {
   Booking,
   BookingFormData,
   BookingStatus,
+  CreateBookingGroupInput,
   ProcessPaymentInput,
 } from '../../../features/bookings/types.ts'
 import { getActiveShop, useAuthStore } from '../../../store/authStore.ts'
@@ -184,6 +186,18 @@ export default function BookingsPage() {
   // 스냅샷으로 들고 있으면 모달이 열려있는 동안 상태가 바뀌어도 갱신이 안 되니, id만 들고 목록에서 매번 최신값을 찾음
   // (필터링과 무관하게 항상 전체 목록에서 찾아야 필터를 바꿔도 열려있던 모달이 안 깨짐)
   const editingBooking = bookings.find((b) => b.booking_id === editingBookingId) ?? null
+  // 통합 수납 모달에 넘길 묶음 — 그룹에 속한 예약이면 같은 달에 로드된 bookings에서 group_id가
+  // 같은 예약들을 그대로 모으고(별도 조회 없이 캘린더가 이미 들고 있는 데이터로 충분), 단건이면
+  // 그 예약 하나만 담긴 배열(=묶음 크기 1)로 — PaymentModal 입장에선 둘이 완전히 같은 모양
+  const editingBookings = !editingBooking
+    ? []
+    : editingBooking.booking_group_id
+      ? bookings.filter((b) => b.booking_group_id === editingBooking.booking_group_id)
+      : [editingBooking]
+  // 예약 상세(BookingFormModal)의 "같은 방문 서비스" 목록용 — editingBooking 자신은 제외
+  const editingGroupSiblings = editingBooking?.booking_group_id
+    ? bookings.filter((b) => b.booking_group_id === editingBooking.booking_group_id && b.booking_id !== editingBooking.booking_id)
+    : []
 
   const filteredBookings = useMemo(() => {
     if (staffFilter === 'all') return bookings
@@ -192,6 +206,7 @@ export default function BookingsPage() {
   }, [bookings, staffFilter])
 
   const createMut = useCreateBooking(shopId)
+  const createGroupMut = useCreateBookingGroup(shopId)
   const updateMut = useUpdateBooking(shopId)
   const deleteMut = useDeleteBooking(shopId)
   const paymentMut = useProcessPayment(shopId)
@@ -298,30 +313,47 @@ export default function BookingsPage() {
     setMobileSelectedDate(date)
   }
 
+  // 생성 모드 전용 — BookingFormModal이 서비스 1개일 때만 호출(2개 이상이면 handleGroupSave)
   const handleFormSave = (data: BookingFormData) => {
-    if (editingBooking) {
-      // 담당자가 없던 예약에 담당자를 새로 지정해서 저장하면 시술이 시작된 걸로 보고 자동으로 시술중 전환
-      const autoInProgress =
-        !editingBooking.staff_id && !!data.staff_id && editingBooking.status === 'confirmed'
-      updateMut.mutate({
-        id: editingBooking.booking_id,
-        req: {
-          date: data.date,
-          start_time: data.start_time,
-          end_time: data.end_time,
-          service_name: data.service_name,
-          service_id: data.service_id,
-          staff_name: data.staff_name,
-          staff_id: data.staff_id,
-          status: autoInProgress ? 'in_progress' : data.status,
-          note: data.note,
-          total_amount: data.total_amount,
-          paid_amount: editingBooking.paid_amount,
-        },
-      })
-    } else {
-      createMut.mutate({ ...data, shop_id: shopId })
-    }
+    createMut.mutate({ ...data, shop_id: shopId })
+    setFormModalOpen(false)
+    setEditingBookingId(null)
+  }
+
+  // 수정 모드 — 같은 방문의 여러 서비스를 전환해 가며 고친 뒤 '저장'을 누르면 바뀐 예약마다
+  // 호출됨(한 번 호출일 수도, 여러 번일 수도 있음) — bookingId를 명시적으로 받아서 어느 걸
+  // 고치는지 editingBooking 같은 외부 상태에 기대지 않음
+  const handleUpdateBooking = (bookingId: string, data: BookingFormData) => {
+    const target = bookings.find((b) => b.booking_id === bookingId)
+    if (!target) return
+    // 담당자가 없던 예약에 담당자를 새로 지정해서 저장하면 시술이 시작된 걸로 보고 자동으로 시술중 전환
+    const autoInProgress = !target.staff_id && !!data.staff_id && target.status === 'confirmed'
+    updateMut.mutate({
+      id: bookingId,
+      req: {
+        date: data.date,
+        start_time: data.start_time,
+        end_time: data.end_time,
+        service_name: data.service_name,
+        service_id: data.service_id,
+        staff_name: data.staff_name,
+        staff_id: data.staff_id,
+        status: autoInProgress ? 'in_progress' : data.status,
+        note: data.note,
+        total_amount: data.total_amount,
+        paid_amount: target.paid_amount,
+      },
+    })
+  }
+
+  const handleUpdateDone = () => {
+    setFormModalOpen(false)
+    setEditingBookingId(null)
+  }
+
+  // 서비스를 2개 이상 묶어서 저장할 때만 호출됨(1개면 handleFormSave가 기존 단건 경로로 처리)
+  const handleGroupSave = (data: CreateBookingGroupInput) => {
+    createGroupMut.mutate(data)
     setFormModalOpen(false)
     setEditingBookingId(null)
   }
@@ -391,6 +423,14 @@ export default function BookingsPage() {
   const handleDelete = (bookingId: string) => {
     deleteMut.mutate(bookingId)
     // 삭제 후엔 첫 모달(예약 액션)로 돌아가지 않고 완전히 닫음
+    setFormModalOpen(false)
+    setActionModalOpen(false)
+    setEditingBookingId(null)
+  }
+
+  // 그룹 전체 삭제 — 새 벌크 API 없이 기존 단건 삭제를 예약 id마다 순차 호출
+  const handleDeleteGroup = (bookingIds: string[]) => {
+    for (const id of bookingIds) deleteMut.mutate(id)
     setFormModalOpen(false)
     setActionModalOpen(false)
     setEditingBookingId(null)
@@ -827,11 +867,18 @@ export default function BookingsPage() {
           }
         }}
         booking={editingBooking}
+        defaultDate={selectedDate}
         onSave={handleFormSave}
+        onSaveGroup={handleGroupSave}
+        onUpdate={handleUpdateBooking}
+        onUpdateDone={handleUpdateDone}
         onDelete={handleDelete}
+        groupSiblings={editingGroupSiblings}
+        onSelectBooking={setEditingBookingId}
+        onDeleteGroup={handleDeleteGroup}
       />
 
-      {paymentModalOpen && editingBooking && (
+      {paymentModalOpen && editingBookings.length > 0 && (
         <PaymentModal
           isOpen={paymentModalOpen}
           onClose={() => {
@@ -839,7 +886,7 @@ export default function BookingsPage() {
             // 취소/X/Esc로 닫을 땐 완전히 닫지 않고 첫 모달(예약 액션)로 돌아감
             setActionModalOpen(true)
           }}
-          booking={editingBooking}
+          bookings={editingBookings}
           onConfirm={handlePaymentConfirm}
           onSaveMemo={handleSaveMemo}
         />

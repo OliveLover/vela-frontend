@@ -16,7 +16,7 @@ interface ApiResponse<T> {
 }
 
 // 백엔드 GET/POST /bookings 응답 형태 (snake_case로 내려옴)
-interface BookingResponseDto {
+export interface BookingResponseDto {
   booking_id: string
   customer_id: string
   customer_name: string
@@ -47,6 +47,8 @@ interface BookingResponseDto {
   paid_at?: string | null
   paid_by_name?: string | null
   payments?: PaymentLineItemResponseDto[]
+  booking_group_id?: string | null
+  group_note?: string | null
 }
 
 // LocalTime이 "HH:mm:ss"로 내려올 수 있어 "HH:mm"로 통일
@@ -54,7 +56,8 @@ function toShortTime(time: string): string {
   return time.slice(0, 5)
 }
 
-function toBooking(dto: BookingResponseDto, shopId: string): Booking {
+// bookingGroups.api.ts에서도 그룹 안의 각 예약을 매핑할 때 재사용
+export function toBooking(dto: BookingResponseDto, shopId: string): Booking {
   return {
     booking_id: dto.booking_id,
     shop_id: shopId,
@@ -87,6 +90,8 @@ function toBooking(dto: BookingResponseDto, shopId: string): Booking {
     paid_at: dto.paid_at ?? undefined,
     paid_by_name: dto.paid_by_name ?? undefined,
     payments: dto.payments?.map(toPaymentHistoryItem),
+    booking_group_id: dto.booking_group_id ?? undefined,
+    group_note: dto.group_note ?? undefined,
   }
 }
 
@@ -144,14 +149,14 @@ export async function processPayment(id: string, req: ProcessPaymentInput): Prom
 }
 
 // 백엔드 GET/PATCH/DELETE .../payments 응답의 수납 내역 한 줄
-interface PaymentLineItemResponseDto {
+export interface PaymentLineItemResponseDto {
   payment_id: string
   method: string
   amount: number
   paid_at: string
 }
 
-function toPaymentHistoryItem(dto: PaymentLineItemResponseDto): PaymentHistoryItem {
+export function toPaymentHistoryItem(dto: PaymentLineItemResponseDto): PaymentHistoryItem {
   return {
     payment_id: dto.payment_id,
     method: dto.method.toLowerCase() as PaymentLineItem['method'],

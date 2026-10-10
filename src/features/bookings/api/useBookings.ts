@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query'
+import { useMutation, useQueries, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query'
 import { qk } from '../../../api/queryKeys.ts'
 import type { ApiError } from '../../../api/client.ts'
 import { useAuthStore } from '../../../store/authStore.ts'
@@ -107,6 +107,19 @@ export function usePaymentHistory(bookingId: string | undefined) {
     queryKey: qk.bookings.paymentHistory(bookingId ?? ''),
     queryFn: () => getPaymentHistory(bookingId!),
     enabled: !!bookingId,
+  })
+}
+
+// 통합 수납 모달에서 여러 예약(그룹)의 결제 내역을 한 번에 불러올 때 씀 — 목록 길이가 매번
+// 달라져서(1개~N개) usePaymentHistory를 반복 호출할 수 없어(Hooks 규칙 위반) useQueries로 처리.
+// 반환값은 bookingIds와 같은 순서의 배열
+export function usePaymentHistories(bookingIds: string[]) {
+  return useQueries({
+    queries: bookingIds.map((id) => ({
+      queryKey: qk.bookings.paymentHistory(id),
+      queryFn: () => getPaymentHistory(id),
+      enabled: !!id,
+    })),
   })
 }
 
