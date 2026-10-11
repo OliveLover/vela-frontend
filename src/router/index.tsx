@@ -20,7 +20,6 @@ import MembershipOverviewPage from '../pages/shared/memberships/MembershipOvervi
 import MembershipPlansPage from '../pages/shared/memberships/MembershipPlansPage.tsx'
 import CheckoutPage from '../pages/shared/payments/CheckoutPage.tsx'
 import PaymentHistoryPage from '../pages/shared/payments/PaymentHistoryPage.tsx'
-import RevenuesPage from '../pages/shared/revenues/RevenuesPage.tsx'
 import ServicesPage from '../pages/shared/services/ServicesPage.tsx'
 import StaffPage from '../pages/shared/staff/StaffPage.tsx'
 import SubscriptionOverviewPage from '../pages/shared/subscriptions/SubscriptionOverviewPage.tsx'
@@ -217,16 +216,6 @@ export const router = createBrowserRouter([
     ),
   },
   {
-    path: '/owner/revenues',
-    element: (
-      <PrivateRoute roles={['OWNER']}>
-        <AppLayout>
-          <RevenuesPage />
-        </AppLayout>
-      </PrivateRoute>
-    ),
-  },
-  {
     path: '/owner/stats',
     element: (
       <PrivateRoute roles={['OWNER']}>
@@ -374,16 +363,6 @@ export const router = createBrowserRouter([
       <PrivateRoute roles={['MANAGER']}>
         <AppLayout>
           <StaffPage />
-        </AppLayout>
-      </PrivateRoute>
-    ),
-  },
-  {
-    path: '/shop/revenues',
-    element: (
-      <PrivateRoute roles={['MANAGER']}>
-        <AppLayout>
-          <RevenuesPage />
         </AppLayout>
       </PrivateRoute>
     ),

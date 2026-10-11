@@ -15,6 +15,7 @@ const statusVariant: Record<BookingStatus, 'success' | 'danger' | 'warning' | 'i
   unpaid: 'warning',
   cancelled: 'neutral',
   noshow: 'danger',
+  refunded: 'danger',
 }
 
 interface BookingActionModalProps {
@@ -72,10 +73,13 @@ export default function BookingActionModal({
   // 선결제 크레딧이나 회원권만으로 전액 커버된 예약은 paid_amount가 0인데도 status는 'paid'라
   // (paid_amount > 0) 조건으로 판단하면 완납인데도 미완납처럼 취급되는 버그가 있었음
   const isPaidComplete = booking.status === 'paid'
+  // 환불 처리된 예약은 되돌릴 수 없는 터미널 상태라 수납 액션 자체를 안 보여줌(예약상세에서
+  // 조회만 가능 — BookingFormModal이 메모까지 포함해서 전부 잠금 처리함)
+  const isRefunded = booking.status === 'refunded'
   // 결제가 끝났거나(완납) 수납 확인을 한 번이라도 거친(미수금, 0원 확인 포함) 예약은 실수로
   // 상태를 되돌리지 못하게 취소/노쇼를 막음 — 되돌리려면 수납 정보에서 수납 삭제부터 해야 함.
   // 시술이 이미 시작된 예약도 취소/노쇼가 말이 안 되니 같이 막음
-  const statusActionsDisabled = isPaidComplete || booking.status === 'in_progress' || booking.status === 'unpaid'
+  const statusActionsDisabled = isPaidComplete || booking.status === 'in_progress' || booking.status === 'unpaid' || isRefunded
   const canStartService = booking.status === 'confirmed'
 
   const handleStartServiceClick = () => {
@@ -138,12 +142,17 @@ export default function BookingActionModal({
         </>
       ) : (
         <>
-          {readOnly && (
+          {isRefunded && (
+            <p className={styles.lockNote}>
+              환불 처리된 예약이에요. 더 이상 되돌릴 수 없어요.
+            </p>
+          )}
+          {readOnly && !isRefunded && (
             <p className={styles.lockNote}>
               {booking.status === 'cancelled' ? '취소된' : '노쇼 처리된'} 예약이라 예약상세는 메모만 수정할 수 있어요.
             </p>
           )}
-          {(isPaidComplete || booking.status === 'unpaid') && !readOnly && (
+          {(isPaidComplete || booking.status === 'unpaid') && !readOnly && !isRefunded && (
             <p className={styles.lockNote}>
               예약 상태로 되돌리려면
               <br />
@@ -160,7 +169,7 @@ export default function BookingActionModal({
                 예약으로 되돌리기
               </button>
             )}
-            {!readOnly && (
+            {!readOnly && !isRefunded && (
               <>
                 <button
                   type="button"

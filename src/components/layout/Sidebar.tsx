@@ -3,7 +3,6 @@ import { createPortal } from 'react-dom'
 import { BsLayoutSidebar, BsMoonStars, BsSun } from 'react-icons/bs'
 import { IoLogOutOutline } from 'react-icons/io5'
 import {
-  MdAttachMoney,
   MdAutorenew,
   MdBarChart,
   MdCalendarMonth,
@@ -94,7 +93,6 @@ const menuByRole: Record<MenuRole, MenuItem[]> = {
       ],
     },
     { label: '직원 관리', icon: <MdPerson />, path: '/owner/staff' },
-    { label: '매출', icon: <MdAttachMoney />, path: '/owner/revenues' },
     { label: '통계', icon: <MdBarChart />, path: '/owner/stats' },
     {
       label: '관리',
@@ -147,7 +145,6 @@ const menuByRole: Record<MenuRole, MenuItem[]> = {
       ],
     },
     { label: '직원 관리', icon: <MdPerson />, path: '/shop/staff' },
-    { label: '매출', icon: <MdAttachMoney />, path: '/shop/revenues' },
   ],
   STAFF: [
     { label: '대시보드', icon: <MdDashboard />, path: '/shop/dashboard' },

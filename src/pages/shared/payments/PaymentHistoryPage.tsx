@@ -22,7 +22,7 @@ import styles from './PaymentHistoryPage.module.css'
 
 const PAGE_SIZE = 15
 
-type StatusKey = '결제' | '미수금' | '취소' | '노쇼'
+type StatusKey = '결제' | '미수금' | '취소' | '노쇼' | '환불'
 
 const STATUS_OPTIONS: { label: string; value: StatusKey | undefined }[] = [
   { label: '전체', value: undefined },
@@ -30,6 +30,7 @@ const STATUS_OPTIONS: { label: string; value: StatusKey | undefined }[] = [
   { label: '미수금', value: '미수금' },
   { label: '취소', value: '취소' },
   { label: '노쇼', value: '노쇼' },
+  { label: '환불', value: '환불' },
 ]
 
 type BadgeVariant = 'info' | 'teal' | 'success' | 'warning' | 'neutral' | 'danger'
@@ -41,15 +42,24 @@ const bookingStatusVariant: Record<string, BadgeVariant> = {
   unpaid: 'warning',
   cancelled: 'neutral',
   noshow: 'danger',
+  refunded: 'danger',
 }
 
 // 예약 결제, 회원권 구매, 정기구독 구매를 한 화면에서 날짜순으로 보여주기 위한 공통 모델
 export interface PaymentHistoryRow {
   id: string
   kind: 'booking' | 'membership' | 'subscription'
+  // 환불 처리용(2026-10-10) — 'booking' 종류일 때만 있음. isGroupRow면 bookingId는 그룹 안 첫
+  // 예약의 id일 뿐이라 환불 대상 식별에 쓸 수 없고, groupId(2026-10-11)로 그룹 전체를 환불함
+  bookingId?: string
+  isGroupRow?: boolean
+  groupId?: string
   customerName: string
   customerPhone: string
   itemName: string
+  // 결제 확인을 처음 누른 시점에 발급되는 "YYYYMMDD-순번" 수납번호(2026-10-10) — 예약 건만 있고,
+  // 회원권/구독 구매 행은 없음(그 둘은 구매 즉시 확정이라 재수정/영수증 조회 개념이 없음)
+  receiptNumber?: string
   // 정렬 기준(ISO) — 예약은 결제 확인 시각, 회원권/구독은 구매일시
   sortTime: string
   timeLabel: string
@@ -91,9 +101,13 @@ function bookingToRow(b: Booking): PaymentHistoryRow {
   return {
     id: `booking-${b.booking_id}`,
     kind: 'booking',
+    bookingId: b.booking_id,
+    isGroupRow: b.is_group_row,
+    groupId: b.booking_group_id,
     customerName: b.customer_name,
     customerPhone: b.customer_phone,
     itemName: b.service_name,
+    receiptNumber: b.receipt_number,
     sortTime: b.paid_at ?? b.date,
     timeLabel: formatServiceTime(b),
     card: methodAmount(b, 'card'),
@@ -289,10 +303,15 @@ export default function PaymentHistoryPage() {
       sortable: false,
       valueGetter: (p) => (p.node?.rowIndex ?? 0) + 1 + page * PAGE_SIZE,
     },
+    {
+      field: 'receiptNumber',
+      headerName: '수납번호',
+      width: 130,
+      valueFormatter: (p) => p.value || '-',
+    },
     { field: 'customerName', headerName: '고객명', width: 110 },
     { field: 'customerPhone', headerName: '전화번호', width: 130 },
-    { field: 'itemName', headerName: '항목', flex: 1 },
-    { field: 'timeLabel', headerName: '일시', width: 190 },
+    { field: 'timeLabel', headerName: '일시', width: 190, flex: 1 },
     {
       headerName: '카드',
       width: 90,
@@ -349,12 +368,6 @@ export default function PaymentHistoryPage() {
         if (!p.data) return null
         return <StatusBadge label={p.data.statusLabel} variant={p.data.statusVariant} />
       },
-    },
-    {
-      field: 'staffName',
-      headerName: '담당직원',
-      width: 100,
-      valueFormatter: (p) => p.value || '-',
     },
     {
       headerName: '',
@@ -486,8 +499,8 @@ export default function PaymentHistoryPage() {
                 <span className={styles.cardValue}>{r.customerPhone}</span>
               </div>
               <div className={styles.cardRow}>
-                <span className={styles.cardLabel}>항목</span>
-                <span className={styles.cardValue}>{r.itemName}</span>
+                <span className={styles.cardLabel}>수납번호</span>
+                <span className={styles.cardValue}>{r.receiptNumber || '-'}</span>
               </div>
               <div className={styles.cardRow}>
                 <span className={styles.cardLabel}>일시</span>
@@ -520,10 +533,6 @@ export default function PaymentHistoryPage() {
               <div className={styles.cardRow}>
                 <span className={styles.cardLabel}>할인액</span>
                 <span className={styles.cardValue}>{formatAmount(r.discount)}</span>
-              </div>
-              <div className={styles.cardRow}>
-                <span className={styles.cardLabel}>담당직원</span>
-                <span className={styles.cardValue}>{r.staffName || '-'}</span>
               </div>
             </div>
           </div>
@@ -559,6 +568,7 @@ export default function PaymentHistoryPage() {
         isOpen={receiptModalOpen}
         onClose={() => setReceiptModalOpen(false)}
         row={selectedRow}
+        shopId={shopId}
       />
     </div>
   )

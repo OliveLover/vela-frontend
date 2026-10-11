@@ -95,3 +95,209 @@
 .closeBtn:hover {
   background: var(--color-bg-secondary);
 }
+
+.refundBtn {
+  padding: 9px 16px;
+  border: 0.5px solid var(--color-danger);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--color-danger);
+  font-size: 14px;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+.refundBtn:hover {
+  background: var(--color-danger-bg);
+}
+.refundBtn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.confirmDeleteBtn {
+  padding: 9px 20px;
+  border: none;
+  border-radius: 8px;
+  background: var(--color-danger);
+  color: #fff;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+.confirmDeleteBtn:hover {
+  background: #dc2626;
+}
+.confirmDeleteBtn:disabled {
+  background: var(--color-border);
+  color: var(--color-text-secondary);
+  cursor: not-allowed;
+}
+
+.confirmBox {
+  padding: 8px 0;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.confirmText {
+  font-size: 14px;
+  color: var(--color-text-primary);
+  line-height: 1.7;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.label {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--color-text-secondary);
+}
+.inputUnitWrap {
+  position: relative;
+}
+.input {
+  padding: 10px 12px;
+  border: 0.5px solid var(--color-border);
+  border-radius: 8px;
+  font-size: 16px;
+  background: var(--color-bg);
+  color: var(--color-text-primary);
+  width: 100%;
+  padding-right: 36px;
+}
+.input:focus {
+  outline: none;
+  border-color: var(--color-primary);
+}
+.inputUnit {
+  position: absolute;
+  right: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 14px;
+  color: var(--color-text-secondary);
+  pointer-events: none;
+}
+.helper {
+  font-size: 12px;
+  color: var(--color-text-secondary);
+}
+
+.methodGrid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+.methodBtn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 10px;
+  border: 0.5px solid var(--color-border);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--color-text-secondary);
+  font-size: 13px;
+  cursor: pointer;
+  transition: all 0.15s;
+  text-align: center;
+}
+.methodBtn:hover {
+  border-color: var(--color-primary);
+  color: var(--color-primary);
+}
+.methodBtnDisabled {
+  opacity: 0.4;
+}
+.methodBtnDisabled:hover {
+  border-color: var(--color-border);
+  color: var(--color-text-secondary);
+}
+
+.lineBox {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 12px;
+  border: 0.5px solid var(--color-border);
+  border-radius: 10px;
+  min-height: 90px;
+  max-height: 140px;
+  overflow-y: auto;
+}
+.lineEmpty {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 12px;
+  font-size: 13px;
+  color: var(--color-text-secondary);
+}
+.lineRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.lineMethodIcon {
+  flex-shrink: 0;
+  color: var(--color-text-secondary);
+}
+.lineMethod {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--color-text-primary);
+  min-width: 56px;
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+.lineAmountWrap {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+}
+.lineInput {
+  padding: 2px 0;
+  border: none;
+  border-bottom: 0.5px solid var(--color-border);
+  border-radius: 0;
+  font-size: 14px;
+  text-align: right;
+  background: transparent;
+  color: var(--color-text-primary);
+  width: 90px;
+}
+.lineInput:focus {
+  outline: none;
+  border-color: var(--color-primary);
+}
+.lineUnit {
+  font-size: 14px;
+  color: var(--color-text-secondary);
+}
+.lineRemoveBtn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  flex-shrink: 0;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--color-text-secondary);
+  cursor: pointer;
+  transition: background 0.15s;
+}
+.lineRemoveBtn:hover {
+  background: var(--color-danger-bg);
+  color: var(--color-danger);
+}

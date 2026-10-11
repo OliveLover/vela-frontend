@@ -776,6 +776,18 @@ export default function PaymentModal({ isOpen, onClose, bookings, onConfirm, onS
       <div className={styles.layout}>
         <div className={styles.form}>
           <div className={styles.bookingInfo}>
+            {bookings[0].booking_number && (
+              <div className={styles.infoRow}>
+                <span className={styles.infoLabel}>예약번호</span>
+                <span className={styles.infoValue}>{bookings[0].booking_number}</span>
+              </div>
+            )}
+            {bookings[0].receipt_number && (
+              <div className={styles.infoRow}>
+                <span className={styles.infoLabel}>수납번호</span>
+                <span className={styles.infoValue}>{bookings[0].receipt_number}</span>
+              </div>
+            )}
             <div className={styles.infoRow}>
               <span className={styles.infoLabel}>고객명</span>
               <span className={styles.infoValue}>

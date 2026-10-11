@@ -33,10 +33,20 @@ import type {
   CreateBookingGroupInput,
   ProcessPaymentInput,
 } from '../../../features/bookings/types.ts'
+import {
+  useConsultations,
+  useCreateConsultation,
+  useDeleteConsultation,
+  useUpdateConsultation,
+} from '../../../features/consultations/api/useConsultations.ts'
+import { consultationStatusColor } from '../../../features/consultations/constants.ts'
+import type { Consultation, ConsultationFormData, ConsultationStatus } from '../../../features/consultations/types.ts'
 import { getActiveShop, useAuthStore } from '../../../store/authStore.ts'
 import { getPageState, savePageState } from '../../../store/pageStateStore.ts'
 import BookingActionModal from './BookingActionModal.tsx'
 import BookingFormModal from './BookingFormModal.tsx'
+import ConsultationActionModal from './ConsultationActionModal.tsx'
+import ConsultationFormModal from './ConsultationFormModal.tsx'
 import Spinner from '../../../components/ui/loader/Spinner.tsx'
 import styles from './BookingsPage.module.css'
 import PaymentModal from './PaymentModal.tsx'
@@ -162,6 +172,14 @@ export default function BookingsPage() {
   const [formModalOpen, setFormModalOpen] = useState(false)
   const [paymentModalOpen, setPaymentModalOpen] = useState(false)
   const [editingBookingId, setEditingBookingId] = useState<string | null>(null)
+  const [consultationActionModalOpen, setConsultationActionModalOpen] = useState(false)
+  const [consultationFormModalOpen, setConsultationFormModalOpen] = useState(false)
+  const [editingConsultationId, setEditingConsultationId] = useState<string | null>(null)
+  // 상담상세에서 "예약 잡기"를 눌렀을 때만 세팅됨 — BookingFormModal을 생성 모드로 열면서
+  // 고객을 미리 채우고, 예약 생성 시 이 상담의 id를 함께 보냄(2026-10-11)
+  const [prefillFromConsultation, setPrefillFromConsultation] = useState<
+    { consultationId: string; customerId: string; customerName: string } | null
+  >(null)
   const [calModalOpen, setCalModalOpen] = useState(false)
   const [selectedDate, setSelectedDate] = useState(saved?.selectedDate ?? todayStr())
   const [mobileTab, setMobileTab] = useState<MobileTab>('today')
@@ -183,6 +201,8 @@ export default function BookingsPage() {
 
   const [monthFrom, monthTo] = getMonthRange(selectedDate)
   const { data: bookings = [], isLoading } = useBookings(shopId, monthFrom, monthTo)
+  const { data: consultations = [] } = useConsultations(shopId, monthFrom, monthTo)
+  const editingConsultation = consultations.find((c) => c.consultation_id === editingConsultationId) ?? null
   // 스냅샷으로 들고 있으면 모달이 열려있는 동안 상태가 바뀌어도 갱신이 안 되니, id만 들고 목록에서 매번 최신값을 찾음
   // (필터링과 무관하게 항상 전체 목록에서 찾아야 필터를 바꿔도 열려있던 모달이 안 깨짐)
   const editingBooking = bookings.find((b) => b.booking_id === editingBookingId) ?? null
@@ -205,11 +225,21 @@ export default function BookingsPage() {
     return bookings.filter((b) => b.staff_id === staffFilter)
   }, [bookings, staffFilter])
 
+  const filteredConsultations = useMemo(() => {
+    if (staffFilter === 'all') return consultations
+    if (staffFilter === 'unassigned') return consultations.filter((c) => !c.staff_id)
+    return consultations.filter((c) => c.staff_id === staffFilter)
+  }, [consultations, staffFilter])
+
   const createMut = useCreateBooking(shopId)
   const createGroupMut = useCreateBookingGroup(shopId)
   const updateMut = useUpdateBooking(shopId)
   const deleteMut = useDeleteBooking(shopId)
   const paymentMut = useProcessPayment(shopId)
+
+  const createConsultationMut = useCreateConsultation(shopId)
+  const updateConsultationMut = useUpdateConsultation(shopId)
+  const deleteConsultationMut = useDeleteConsultation(shopId)
 
   const startHour = OPERATING_START_HOUR
   const endHour = OPERATING_END_HOUR
@@ -252,27 +282,42 @@ export default function BookingsPage() {
 
   // 통계 (선택 날짜 기준)
   const dayBookingsAll = filteredBookings.filter((b) => b.date === selectedDate)
+  const dayConsultationsAll = filteredConsultations.filter((c) => c.date === selectedDate)
 
-  // 하루 타임라인에서 겹치는 예약은 옆으로 나란히 배치 (직원 구분 없이 시간대만 기준)
+  // 예약 블록과 상담 블록을 같은 타임라인 레인에 나란히 배치하기 위한 공통 모양(2026-10-11) —
+  // 레인 배정 알고리즘 자체는 start_time/end_time/id 3개만 읽으므로 안 바꿔도 됨
+  type TimelineItem =
+    | { kind: 'booking'; id: string; start_time: string; end_time: string; data: Booking }
+    | { kind: 'consultation'; id: string; start_time: string; end_time: string; data: Consultation }
+
+  const dayTimelineItems = useMemo<TimelineItem[]>(
+    () => [
+      ...dayBookingsAll.map((b) => ({ kind: 'booking' as const, id: b.booking_id, start_time: b.start_time, end_time: b.end_time, data: b })),
+      ...dayConsultationsAll.map((c) => ({ kind: 'consultation' as const, id: c.consultation_id, start_time: c.start_time, end_time: c.end_time, data: c })),
+    ],
+    [dayBookingsAll, dayConsultationsAll]
+  )
+
+  // 하루 타임라인에서 겹치는 예약/상담은 옆으로 나란히 배치 (직원 구분 없이 시간대만 기준)
   const laidOutBookings = useMemo(() => {
-    type Placed = { booking: Booking; lane: number; startMin: number; endMin: number }
-    // booking_id를 최종 타이브레이커로 둬서, 시작/종료 시간이 완전히 같은 예약끼리도 매 렌더마다
+    type Placed = { item: TimelineItem; lane: number; startMin: number; endMin: number }
+    // id를 최종 타이브레이커로 둬서, 시작/종료 시간이 완전히 같은 블록끼리도 매 렌더마다
     // 같은 순서로 정렬됨 — 안 그러면 서버가 준 배열 순서가 흔들릴 때 레인이 바뀌면서 블록이
     // 화면에서 위치를 바꿔가며 깜빡이는 것처럼 보임
-    const sorted = [...dayBookingsAll].sort(
+    const sorted = [...dayTimelineItems].sort(
       (a, b) =>
         parseTimeMinutes(a.start_time) - parseTimeMinutes(b.start_time) ||
         parseTimeMinutes(a.end_time) - parseTimeMinutes(b.end_time) ||
-        a.booking_id.localeCompare(b.booking_id)
+        a.id.localeCompare(b.id)
     )
 
     const clusters: Placed[][] = []
     let currentCluster: Placed[] = []
     let clusterEnd = -Infinity
 
-    for (const booking of sorted) {
-      const startMin = parseTimeMinutes(booking.start_time)
-      const endMin = parseTimeMinutes(booking.end_time)
+    for (const item of sorted) {
+      const startMin = parseTimeMinutes(item.start_time)
+      const endMin = parseTimeMinutes(item.end_time)
       if (startMin >= clusterEnd && currentCluster.length > 0) {
         clusters.push(currentCluster)
         currentCluster = []
@@ -284,16 +329,16 @@ export default function BookingsPage() {
       }
       let lane = laneEnds.findIndex((end) => end <= startMin)
       if (lane === -1) lane = laneEnds.length
-      currentCluster.push({ booking, lane, startMin, endMin })
+      currentCluster.push({ item, lane, startMin, endMin })
       clusterEnd = Math.max(clusterEnd, endMin)
     }
     if (currentCluster.length > 0) clusters.push(currentCluster)
 
     return clusters.flatMap((cluster) => {
       const laneCount = Math.max(...cluster.map((p) => p.lane)) + 1
-      return cluster.map((p) => ({ booking: p.booking, lane: p.lane, laneCount }))
+      return cluster.map((p) => ({ item: p.item, lane: p.lane, laneCount }))
     })
-  }, [dayBookingsAll])
+  }, [dayTimelineItems])
 
   const stats = {
     confirmed: dayBookingsAll.filter((b) => b.status === 'confirmed').length,
@@ -315,9 +360,10 @@ export default function BookingsPage() {
 
   // 생성 모드 전용 — BookingFormModal이 서비스 1개일 때만 호출(2개 이상이면 handleGroupSave)
   const handleFormSave = (data: BookingFormData) => {
-    createMut.mutate({ ...data, shop_id: shopId })
+    createMut.mutate({ ...data, shop_id: shopId, consultation_id: prefillFromConsultation?.consultationId })
     setFormModalOpen(false)
     setEditingBookingId(null)
+    setPrefillFromConsultation(null)
   }
 
   // 수정 모드 — 같은 방문의 여러 서비스를 전환해 가며 고친 뒤 '저장'을 누르면 바뀐 예약마다
@@ -436,6 +482,66 @@ export default function BookingsPage() {
     setEditingBookingId(null)
   }
 
+  // 상담 생성 — 상담은 서비스/그룹 개념이 없어 항상 단건 생성
+  const handleConsultationFormSave = (data: ConsultationFormData) => {
+    createConsultationMut.mutate({ ...data, shop_id: shopId })
+    setConsultationFormModalOpen(false)
+    setEditingConsultationId(null)
+  }
+
+  const handleConsultationUpdate = (consultationId: string, data: ConsultationFormData) => {
+    updateConsultationMut.mutate({
+      id: consultationId,
+      req: {
+        date: data.date,
+        start_time: data.start_time,
+        end_time: data.end_time,
+        staff_id: data.staff_id,
+        status: data.status,
+        note: data.note,
+      },
+    })
+    setConsultationFormModalOpen(false)
+    setEditingConsultationId(null)
+  }
+
+  const handleConsultationStatusChange = (consultationId: string, status: ConsultationStatus) => {
+    const consultation = consultations.find((c) => c.consultation_id === consultationId)
+    if (!consultation) return
+    updateConsultationMut.mutate({
+      id: consultationId,
+      req: {
+        date: consultation.date,
+        start_time: consultation.start_time,
+        end_time: consultation.end_time,
+        staff_id: consultation.staff_id,
+        status,
+        note: consultation.note,
+      },
+    })
+  }
+
+  const handleConsultationDelete = (consultationId: string) => {
+    deleteConsultationMut.mutate(consultationId)
+    setConsultationFormModalOpen(false)
+    setConsultationActionModalOpen(false)
+    setEditingConsultationId(null)
+  }
+
+  // 상담상세에서 "예약 잡기" — 상담 모달을 닫고 예약 생성 모달을 고객 미리 채운 채로 염
+  const handleConvertToBooking = (consultation: Consultation) => {
+    setConsultationFormModalOpen(false)
+    setConsultationActionModalOpen(false)
+    setEditingConsultationId(null)
+    setPrefillFromConsultation({
+      consultationId: consultation.consultation_id,
+      customerId: consultation.customer_id,
+      customerName: consultation.customer_name,
+    })
+    setEditingBookingId(null)
+    setFormModalOpen(true)
+  }
+
   const mobileFiltered = (() => {
     const base = mobileSelectedDate
       ? filteredBookings.filter((b) => b.date === mobileSelectedDate)
@@ -524,6 +630,16 @@ export default function BookingsPage() {
               <MdAdd size={18} />
               예약하기
             </button>
+            <button
+              className={`${styles.sidebarAddBtn} ${styles.sidebarAddBtnSecondary}`}
+              onClick={() => {
+                setEditingConsultationId(null)
+                setConsultationFormModalOpen(true)
+              }}
+            >
+              <MdAdd size={18} />
+              상담 등록
+            </button>
           </aside>
 
           <div className={styles.timelinePanel}>
@@ -595,32 +711,42 @@ export default function BookingsPage() {
                   {isNowVisible && selectedDate === today && (
                     <div className={styles.nowLineOnly} style={{ top: `${nowTopPx}px` }} />
                   )}
-                  {laidOutBookings.map(({ booking: b, lane, laneCount }) => {
+                  {laidOutBookings.map(({ item, lane, laneCount }) => {
                     const laneWidth = Math.min(
                       MAX_LANE_WIDTH,
                       Math.max(MIN_LANE_WIDTH, trackWidth / laneCount)
                     )
+                    const isConsultation = item.kind === 'consultation'
                     return (
                     <div
-                      key={b.booking_id}
-                      className={styles.bookingBlock}
+                      key={item.id}
+                      className={`${styles.bookingBlock} ${isConsultation ? styles.bookingBlockConsultation : ''}`}
                       style={{
-                        top: `${timeToTopPx(b.start_time, startHour)}px`,
-                        height: `${Math.max(durationToPx(b.start_time, b.end_time), 24)}px`,
+                        top: `${timeToTopPx(item.start_time, startHour)}px`,
+                        height: `${Math.max(durationToPx(item.start_time, item.end_time), 24)}px`,
                         left: `${lane * laneWidth}px`,
                         width: `${laneWidth - LANE_GAP}px`,
-                        background: statusColor[b.status],
+                        background: isConsultation
+                          ? consultationStatusColor[item.data.status]
+                          : statusColor[item.data.status],
                       }}
                       onClick={() => {
-                        setEditingBookingId(b.booking_id)
-                        setActionModalOpen(true)
+                        if (isConsultation) {
+                          setEditingConsultationId(item.id)
+                          setConsultationActionModalOpen(true)
+                        } else {
+                          setEditingBookingId(item.id)
+                          setActionModalOpen(true)
+                        }
                       }}
                     >
-                      <span className={styles.blockCustomer}>{b.customer_name}</span>
+                      <span className={styles.blockCustomer}>
+                        {isConsultation ? '[상담] ' : ''}{item.data.customer_name}
+                      </span>
                     </div>
                     )
                   })}
-                  {dayBookingsAll.length === 0 && (
+                  {dayTimelineItems.length === 0 && (
                     <p className={styles.timelineEmpty}>예약이 없습니다</p>
                   )}
                 </div>
@@ -779,6 +905,15 @@ export default function BookingsPage() {
         )}
 
         <button
+          className={`${styles.fab} ${styles.fabSecondary}`}
+          onClick={() => {
+            setEditingConsultationId(null)
+            setConsultationFormModalOpen(true)
+          }}
+        >
+          <MdAdd size={24} />
+        </button>
+        <button
           className={styles.fab}
           onClick={() => {
             setEditingBookingId(null)
@@ -876,6 +1011,83 @@ export default function BookingsPage() {
         groupSiblings={editingGroupSiblings}
         onSelectBooking={setEditingBookingId}
         onDeleteGroup={handleDeleteGroup}
+        prefillCustomer={
+          prefillFromConsultation
+            ? { customer_id: prefillFromConsultation.customerId, customer_name: prefillFromConsultation.customerName }
+            : undefined
+        }
+      />
+
+      <ConsultationActionModal
+        isOpen={consultationActionModalOpen}
+        onClose={() => {
+          setConsultationActionModalOpen(false)
+          setEditingConsultationId(null)
+        }}
+        consultation={editingConsultation}
+        onOpenDetail={() => {
+          setConsultationActionModalOpen(false)
+          setConsultationFormModalOpen(true)
+        }}
+        onInProgress={() => {
+          setConsultationActionModalOpen(false)
+          if (editingConsultation) handleConsultationStatusChange(editingConsultation.consultation_id, 'in_progress')
+          setEditingConsultationId(null)
+        }}
+        onAssignStaffAndStart={(staffId) => {
+          if (editingConsultation) {
+            updateConsultationMut.mutate({
+              id: editingConsultation.consultation_id,
+              req: {
+                date: editingConsultation.date,
+                start_time: editingConsultation.start_time,
+                end_time: editingConsultation.end_time,
+                staff_id: staffId,
+                status: 'in_progress',
+                note: editingConsultation.note,
+              },
+            })
+          }
+          setConsultationActionModalOpen(false)
+          setEditingConsultationId(null)
+        }}
+        onCancel={() => {
+          setConsultationActionModalOpen(false)
+          if (editingConsultation) handleConsultationStatusChange(editingConsultation.consultation_id, 'cancelled')
+          setEditingConsultationId(null)
+        }}
+        onNoShow={() => {
+          setConsultationActionModalOpen(false)
+          if (editingConsultation) handleConsultationStatusChange(editingConsultation.consultation_id, 'noshow')
+          setEditingConsultationId(null)
+        }}
+        onRestore={() => {
+          setConsultationActionModalOpen(false)
+          if (editingConsultation) handleConsultationStatusChange(editingConsultation.consultation_id, 'confirmed')
+          setEditingConsultationId(null)
+        }}
+        onCreateBooking={() => {
+          setConsultationActionModalOpen(false)
+          if (editingConsultation) handleConvertToBooking(editingConsultation)
+        }}
+      />
+
+      <ConsultationFormModal
+        isOpen={consultationFormModalOpen}
+        onClose={() => {
+          setConsultationFormModalOpen(false)
+          if (editingConsultation) {
+            setConsultationActionModalOpen(true)
+          } else {
+            setEditingConsultationId(null)
+          }
+        }}
+        consultation={editingConsultation}
+        defaultDate={selectedDate}
+        onSave={handleConsultationFormSave}
+        onUpdate={handleConsultationUpdate}
+        onDelete={handleConsultationDelete}
+        onConvertToBooking={handleConvertToBooking}
       />
 
       {paymentModalOpen && editingBookings.length > 0 && (

@@ -112,6 +112,8 @@ interface BookingFormModalProps {
   onSelectBooking?: (bookingId: string) => void
   // 그룹 전체(이 booking + groupSiblings 전부)를 한 번에 삭제
   onDeleteGroup?: (bookingIds: string[]) => void
+  // 상담상세에서 "예약 잡기"로 열었을 때만 전달됨(2026-10-11) — 생성 모드에서 고객을 미리 채움
+  prefillCustomer?: { customer_id: string; customer_name: string }
 }
 
 const defaultForm: BookingFormData = {
@@ -142,6 +144,7 @@ export default function BookingFormModal({
   groupSiblings,
   onSelectBooking,
   onDeleteGroup,
+  prefillCustomer,
 }: BookingFormModalProps) {
   const { user } = useAuthStore()
   const userId = user?.userId ?? ''
@@ -298,8 +301,13 @@ export default function BookingFormModal({
         setCustomerSearch(booking.customer_name)
       }
     } else {
-      setForm({ ...defaultForm, date: defaultDate ?? defaultForm.date })
-      setCustomerSearch('')
+      setForm({
+        ...defaultForm,
+        date: defaultDate ?? defaultForm.date,
+        customer_id: prefillCustomer?.customer_id,
+        customer_name: prefillCustomer?.customer_name ?? '',
+      })
+      setCustomerSearch(prefillCustomer?.customer_name ?? '')
     }
     setDeleteTargetId(null)
     setConfirmDeleteText('')
@@ -390,9 +398,18 @@ export default function BookingFormModal({
   const isPaidComplete = !!booking && booking.status === 'paid'
   // 취소/노쇼는 이전 모달(예약 액션 모달)에서 처리되고, 예약 상세에선 조회만 가능
   const readOnly = !!booking && (booking.status === 'cancelled' || booking.status === 'noshow')
-  const fieldsLocked = isPaidComplete || readOnly
+  // 환불된 예약은 취소/노쇼와 달리 메모까지 포함해서 전부 잠금(되돌릴 수 없는 처리라 흔적을
+  // 그대로 보존) — "수정 잠금 해제" 같은 탈출구도 없음
+  const isRefunded = !!booking && booking.status === 'refunded'
+  const fieldsLocked = isPaidComplete || readOnly || isRefunded
   const isGroup = !!booking && (groupSiblings?.length ?? 0) > 0
-  const anyGroupMemberPaid = isPaidComplete || !!groupSiblings?.some((b) => b.status === 'paid')
+  // 삭제 가드용 — 'unpaid'(결제 확인은 했는데 미수금 남은 상태)/'refunded'(환불 처리됨)도 paid와
+  // 마찬가지로 이미 결제 처리가 된(paymentConfirmedAt != null) 예약이라 삭제하면 그 결제 기록이
+  // 통째로 사라짐. 백엔드도 이 셋을 같은 기준으로 막음
+  const isPaymentConfirmed = (b: { status: string }) =>
+    b.status === 'paid' || b.status === 'unpaid' || b.status === 'refunded'
+  const anyGroupMemberPaymentConfirmed =
+    (!!booking && isPaymentConfirmed(booking)) || !!groupSiblings?.some(isPaymentConfirmed)
 
   // candidate(아직 목록에 안 쌓인, 입력 중인 한 줄)를 검증해서 VisitRow로 만듦 — "서비스 추가"
   // 버튼과, 한 번도 추가 안 누르고 바로 저장했을 때의 자동 추가 양쪽에서 재사용
@@ -695,14 +712,12 @@ export default function BookingFormModal({
           </>
         ) : booking ? (
           <>
-            {isGroup && (
-              <button className={styles.deleteBtn} disabled={anyGroupMemberPaid} onClick={() => setConfirmDeleteGroup(true)}>
-                예약 전체 삭제
-              </button>
-            )}
+            <button className={styles.deleteBtn} disabled={anyGroupMemberPaymentConfirmed} onClick={() => setConfirmDeleteGroup(true)}>
+              예약 전체 삭제
+            </button>
             <div style={{ flex: 1 }} />
             <button className={styles.cancelBtn} onClick={onClose}>취소</button>
-            <button className={styles.saveBtn} onClick={handleSubmit}>저장</button>
+            <button className={styles.saveBtn} disabled={isRefunded} onClick={handleSubmit}>저장</button>
           </>
         ) : (
           <>
@@ -735,12 +750,20 @@ export default function BookingFormModal({
         </div>
       ) : booking ? (
         <div className={styles.form}>
-          {readOnly && (
+          {booking.booking_number && (
+            <p className={styles.bookingNumber}>예약번호 {booking.booking_number}</p>
+          )}
+          {isRefunded && (
+            <div className={styles.lockBanner}>
+              <span>환불 처리된 예약이라 더 이상 수정할 수 없어요</span>
+            </div>
+          )}
+          {readOnly && !isRefunded && (
             <div className={styles.lockBanner}>
               <span>{booking?.status === 'cancelled' ? '취소된' : '노쇼 처리된'} 예약이라 메모만 수정할 수 있어요</span>
             </div>
           )}
-          {isPaidComplete && !readOnly && (
+          {isPaidComplete && !readOnly && !isRefunded && (
             <div className={styles.lockBanner}>
               <span>결제가 완료된 예약이라 메모만 수정할 수 있어요</span>
             </div>
@@ -766,7 +789,7 @@ export default function BookingFormModal({
                         <button
                           type="button"
                           className={styles.itemRemoveBtn}
-                          disabled={b.status === 'paid'}
+                          disabled={isPaymentConfirmed(b)}
                           onClick={(e) => {
                             e.stopPropagation()
                             setDeleteTargetId(b.booking_id)
@@ -802,14 +825,17 @@ export default function BookingFormModal({
                     isGroup ? setGroupNote(e.target.value) : setForm({ ...form, note: e.target.value })
                   }
                   rows={3}
+                  disabled={isRefunded}
                 />
-                <button
-                  type="button"
-                  className={styles.memoSaveBtn}
-                  onClick={isGroup ? handleSaveGroupMemo : handleSubmit}
-                >
-                  메모 저장
-                </button>
+                {!isRefunded && (
+                  <button
+                    type="button"
+                    className={styles.memoSaveBtn}
+                    onClick={isGroup ? handleSaveGroupMemo : handleSubmit}
+                  >
+                    메모 저장
+                  </button>
+                )}
               </div>
             </div>
 

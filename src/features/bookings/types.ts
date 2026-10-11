@@ -1,7 +1,10 @@
-export type BookingStatus = 'confirmed' | 'in_progress' | 'paid' | 'unpaid' | 'cancelled' | 'noshow'
+export type BookingStatus = 'confirmed' | 'in_progress' | 'paid' | 'unpaid' | 'cancelled' | 'noshow' | 'refunded'
 
 export interface Booking {
   booking_id: string
+  // 예약을 처음 등록한 시점에 발급되는 "YYYYMMDD-순번" 예약번호(2026-10-10) — 수납번호와는 별개
+  // 순번이고, 결제 여부/재수정과 무관하게 계속 유지됨. 그룹 예약은 그룹 전체가 같은 값을 가짐
+  booking_number?: string
   shop_id: string
   date: string        // YYYY-MM-DD
   start_time: string  // HH:mm
@@ -42,7 +45,14 @@ export interface Booking {
   // 결제수단별 내역. getBookings/getBookingHistory 등 다른 조회에선 보통 비어있음
   paid_at?: string
   paid_by_name?: string
+  // 결제 확인을 처음 누른 시점에 발급되는 "YYYYMMDD-순번" 수납번호(2026-10-10) — 그룹 예약은
+  // 그룹 전체가 하나를 공유함. 아직 결제 전이면 없음
+  receipt_number?: string
   payments?: PaymentHistoryItem[]
+  // 환불 내역(2026-10-10) — 결제 내역과 마찬가지로 목록 조회에선 보통 비어있고, 환불 처리 응답/
+  // GET /bookings/{id}/refunds 조회에서만 채워짐. 그룹 예약은 서비스 하나만 부분 환불은 안 되고
+  // 그룹 전체를 한 번에 환불함(GET /booking-groups/{groupId}/refunds, 2026-10-11)
+  refunds?: RefundHistoryItem[]
   // 한 방문·여러 서비스 그룹 예약용(2026-10-07) — 이 값이 있으면 그룹 결제 대상. 단건 예약은 없음
   booking_group_id?: string
   // 그룹 전체 메모(2026-10-08) — 서비스별 note와 별개, 그룹에 속한 모든 예약이 같은 값을 가짐
@@ -51,6 +61,8 @@ export interface Booking {
   // — true면 금액/서비스명 등은 그룹 전체 합산값이고, 상세보기는 group_booking_ids 전체가 대상
   is_group_row?: boolean
   group_booking_ids?: string[]
+  // 이 예약이 어느 상담에서 나왔는지(2026-10-11) — 상담에서 "예약 잡기"로 만든 예약만 값이 있음
+  consultation_id?: string
 }
 
 // 한 고객이 한 번 방문해서 시간/서비스/담당자가 각각 다른 여러 건을 한 번에 예약할 때 씀
@@ -115,6 +127,8 @@ export interface BookingFormData {
 
 export interface CreateBookingInput extends BookingFormData {
   shop_id?: string
+  // 상담 상세에서 "예약 잡기"로 생성할 때만 보냄(2026-10-11) — 그 외엔 없음
+  consultation_id?: string
 }
 
 export interface UpdateBookingInput {
@@ -167,4 +181,22 @@ export interface PaymentHistoryItem {
   method: PaymentMethod
   amount: number
   paid_at: string
+}
+
+// 환불 처리(2026-10-10) — 예약 결제 환불. 카드/현금/계좌이체는 직원이 결제수단·금액을 직접
+// 고름(원래 낸 수단과 달라도 되고, 일부만 돌려줘도 됨 — 단 합계는 실제로 받은 금액을 못 넘음).
+// 선결제(크레딧)로 낸 분만 따로 돌려줄 금액을 조정할 수 있음(기본 전액)
+export interface ProcessRefundInput {
+  refunds: PaymentLineItem[]
+  credit_refund_amount?: number
+  note?: string
+}
+
+export interface RefundHistoryItem {
+  refund_id: string
+  method: PaymentMethod
+  amount: number
+  refunded_by_name?: string
+  note?: string
+  refunded_at: string
 }

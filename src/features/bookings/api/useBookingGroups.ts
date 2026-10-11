@@ -3,11 +3,13 @@ import { qk } from '../../../api/queryKeys.ts'
 import type { ApiError } from '../../../api/client.ts'
 import { useAuthStore } from '../../../store/authStore.ts'
 import { toast } from '../../../store/toastStore.ts'
-import type { CreateBookingGroupInput, ProcessGroupPaymentInput } from '../types.ts'
+import type { CreateBookingGroupInput, ProcessGroupPaymentInput, ProcessRefundInput } from '../types.ts'
 import {
   createBookingGroup,
   getBookingGroupPayments,
+  getBookingGroupRefunds,
   processGroupPayment,
+  refundBookingGroup,
   updateBookingGroupNote,
 } from './bookingGroups.api.ts'
 
@@ -51,7 +53,8 @@ export function useProcessGroupPayment(shopId: string) {
         qc.invalidateQueries({ queryKey: qk.customers.bookings(b.customer_id) })
       }
       invalidateCustomers(qc)
-      toast.success('결제가 처리됐어요')
+      const receiptNumber = group.bookings[0]?.receipt_number
+      toast.success(receiptNumber ? `결제가 처리됐어요 (수납번호 ${receiptNumber})` : '결제가 처리됐어요')
     },
     onError: (err) => {
       console.error('[processGroupPayment]', err)
@@ -66,6 +69,37 @@ export function useBookingGroupPayments(groupId: string | undefined) {
     queryKey: qk.bookings.groupPaymentHistory(groupId ?? ''),
     queryFn: () => getBookingGroupPayments(groupId!),
     enabled: !!groupId,
+  })
+}
+
+export function useBookingGroupRefunds(groupId: string | undefined) {
+  return useQuery({
+    queryKey: qk.bookings.groupRefunds(groupId ?? ''),
+    queryFn: () => getBookingGroupRefunds(groupId!),
+    enabled: !!groupId,
+  })
+}
+
+export function useRefundBookingGroup(shopId: string) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: ({ groupId, req }: { groupId: string; req: ProcessRefundInput }) =>
+      refundBookingGroup(groupId, req, shopId),
+    onSuccess: (group, { groupId }) => {
+      qc.invalidateQueries({ queryKey: qk.bookings.all(shopId) })
+      qc.invalidateQueries({ queryKey: qk.bookings.history(shopId) })
+      qc.invalidateQueries({ queryKey: qk.bookings.paymentHistoryAll(shopId) })
+      qc.invalidateQueries({ queryKey: qk.bookings.groupRefunds(groupId) })
+      for (const b of group.bookings) {
+        qc.invalidateQueries({ queryKey: qk.customers.bookings(b.customer_id) })
+      }
+      invalidateCustomers(qc)
+      toast.success('환불 처리됐어요')
+    },
+    onError: (err) => {
+      console.error('[refundBookingGroup]', err)
+      toast.error(apiMsg(err, '환불 처리에 실패했어요'))
+    },
   })
 }
 

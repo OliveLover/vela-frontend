@@ -33,6 +33,7 @@ const statusVariant: Record<BookingStatus, 'info' | 'teal' | 'success' | 'warnin
   unpaid: 'warning',
   cancelled: 'neutral',
   noshow: 'danger',
+  refunded: 'danger',
 }
 
 const genderLabel: Record<string, string> = { MALE: '남성', FEMALE: '여성' }
@@ -173,6 +174,12 @@ export default function BookingHistoryPage() {
       resizable: false,
       sortable: false,
       valueGetter: (p) => (p.node?.rowIndex ?? 0) + 1 + page * PAGE_SIZE,
+    },
+    {
+      field: 'booking_number',
+      headerName: '예약번호',
+      width: 130,
+      valueFormatter: (p) => p.value || '-',
     },
     { field: 'customer_name', headerName: '고객명', width: 150 },
     {
@@ -364,6 +371,10 @@ export default function BookingHistoryPage() {
               </div>
             </div>
             <div className={styles.cardBody}>
+              <div className={styles.cardRow}>
+                <span className={styles.cardLabel}>예약번호</span>
+                <span className={styles.cardValue}>{b.booking_number || '-'}</span>
+              </div>
               <div className={styles.cardRow}>
                 <span className={styles.cardLabel}>생년월일</span>
                 <span className={styles.cardValue}>{formatBirthDate(b.customer_birth_date)}</span>

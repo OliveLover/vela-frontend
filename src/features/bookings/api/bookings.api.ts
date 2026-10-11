@@ -6,6 +6,8 @@ import type {
   PaymentHistoryItem,
   PaymentLineItem,
   ProcessPaymentInput,
+  ProcessRefundInput,
+  RefundHistoryItem,
   UpdateBookingInput,
 } from '../types.ts'
 
@@ -18,6 +20,7 @@ interface ApiResponse<T> {
 // 백엔드 GET/POST /bookings 응답 형태 (snake_case로 내려옴)
 export interface BookingResponseDto {
   booking_id: string
+  booking_number?: string | null
   customer_id: string
   customer_name: string
   customer_phone: string
@@ -46,9 +49,14 @@ export interface BookingResponseDto {
   updated_by_name?: string | null
   paid_at?: string | null
   paid_by_name?: string | null
+  receipt_number?: string | null
   payments?: PaymentLineItemResponseDto[]
+  refunds?: RefundLineItemResponseDto[]
   booking_group_id?: string | null
   group_note?: string | null
+  is_group_row?: boolean
+  group_booking_ids?: string[]
+  consultation_id?: string | null
 }
 
 // LocalTime이 "HH:mm:ss"로 내려올 수 있어 "HH:mm"로 통일
@@ -60,6 +68,7 @@ function toShortTime(time: string): string {
 export function toBooking(dto: BookingResponseDto, shopId: string): Booking {
   return {
     booking_id: dto.booking_id,
+    booking_number: dto.booking_number ?? undefined,
     shop_id: shopId,
     date: dto.date,
     start_time: toShortTime(dto.start_time),
@@ -89,9 +98,14 @@ export function toBooking(dto: BookingResponseDto, shopId: string): Booking {
     updated_by_name: dto.updated_by_name ?? undefined,
     paid_at: dto.paid_at ?? undefined,
     paid_by_name: dto.paid_by_name ?? undefined,
+    receipt_number: dto.receipt_number ?? undefined,
     payments: dto.payments?.map(toPaymentHistoryItem),
+    refunds: dto.refunds?.map(toRefundHistoryItem),
     booking_group_id: dto.booking_group_id ?? undefined,
     group_note: dto.group_note ?? undefined,
+    is_group_row: dto.is_group_row ?? undefined,
+    group_booking_ids: dto.group_booking_ids ?? undefined,
+    consultation_id: dto.consultation_id ?? undefined,
   }
 }
 
@@ -110,6 +124,7 @@ export async function createBooking(input: CreateBookingInput): Promise<Booking>
     date: input.date,
     start_time: input.start_time,
     note: input.note,
+    consultation_id: input.consultation_id,
   })
   return toBooking(data.data, input.shop_id ?? '')
 }
@@ -174,6 +189,43 @@ export async function getPaymentHistory(bookingId: string): Promise<PaymentHisto
 
 export async function deleteBooking(id: string): Promise<void> {
   await apiClient.delete(`/bookings/${id}`)
+}
+
+// 백엔드 POST .../refund, GET .../refunds 응답의 환불 내역 한 줄
+export interface RefundLineItemResponseDto {
+  refund_id: string
+  method: string
+  amount: number
+  refunded_by_name?: string | null
+  note?: string | null
+  refunded_at: string
+}
+
+export function toRefundHistoryItem(dto: RefundLineItemResponseDto): RefundHistoryItem {
+  return {
+    refund_id: dto.refund_id,
+    method: dto.method.toLowerCase() as PaymentLineItem['method'],
+    amount: dto.amount,
+    refunded_by_name: dto.refunded_by_name ?? undefined,
+    note: dto.note ?? undefined,
+    refunded_at: dto.refunded_at,
+  }
+}
+
+export async function refundBooking(id: string, req: ProcessRefundInput): Promise<Booking> {
+  const { data } = await apiClient.post<ApiResponse<BookingResponseDto>>(`/bookings/${id}/refund`, {
+    refunds: req.refunds.map((r) => ({ method: r.method.toUpperCase(), amount: r.amount })),
+    credit_refund_amount: req.credit_refund_amount,
+    note: req.note,
+  })
+  return toBooking(data.data, '')
+}
+
+export async function getBookingRefunds(bookingId: string): Promise<RefundHistoryItem[]> {
+  const { data } = await apiClient.get<ApiResponse<RefundLineItemResponseDto[]>>(
+    `/bookings/${bookingId}/refunds`
+  )
+  return data.data.map(toRefundHistoryItem)
 }
 
 // 수납 화면에서 "이 고객 미수금 예약이 뭐가 있지?" 찾을 때 씀 (전체 이력, 취소/노쇼 포함)

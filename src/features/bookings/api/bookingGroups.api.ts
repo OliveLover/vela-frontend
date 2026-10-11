@@ -1,6 +1,20 @@
 import apiClient from '../../../api/client.ts'
-import type { BookingGroup, CreateBookingGroupInput, PaymentHistoryItem, ProcessGroupPaymentInput } from '../types.ts'
-import { toBooking, toPaymentHistoryItem, type BookingResponseDto, type PaymentLineItemResponseDto } from './bookings.api.ts'
+import type {
+  BookingGroup,
+  CreateBookingGroupInput,
+  PaymentHistoryItem,
+  ProcessGroupPaymentInput,
+  ProcessRefundInput,
+  RefundHistoryItem,
+} from '../types.ts'
+import {
+  toBooking,
+  toPaymentHistoryItem,
+  toRefundHistoryItem,
+  type BookingResponseDto,
+  type PaymentLineItemResponseDto,
+  type RefundLineItemResponseDto,
+} from './bookings.api.ts'
 
 interface ApiResponse<T> {
   success: boolean
@@ -72,4 +86,20 @@ export async function updateBookingGroupNote(groupId: string, note: string): Pro
 export async function getBookingGroupPayments(groupId: string): Promise<PaymentHistoryItem[]> {
   const { data } = await apiClient.get<ApiResponse<PaymentLineItemResponseDto[]>>(`/booking-groups/${groupId}/payments`)
   return data.data.map(toPaymentHistoryItem)
+}
+
+// 그룹 전체 환불(2026-10-11) — 서비스 하나만 부분 환불은 지원 안 하고, 그룹에 속한 예약 전부를
+// 한 번에 환불함. 단건의 refundBooking과 같은 요청 모양을 그대로 재사용
+export async function refundBookingGroup(groupId: string, req: ProcessRefundInput, shopId: string): Promise<BookingGroup> {
+  const { data } = await apiClient.post<ApiResponse<BookingGroupResponseDto>>(`/booking-groups/${groupId}/refund`, {
+    refunds: req.refunds.map((r) => ({ method: r.method.toUpperCase(), amount: r.amount })),
+    credit_refund_amount: req.credit_refund_amount,
+    note: req.note,
+  })
+  return toBookingGroup(data.data, shopId)
+}
+
+export async function getBookingGroupRefunds(groupId: string): Promise<RefundHistoryItem[]> {
+  const { data } = await apiClient.get<ApiResponse<RefundLineItemResponseDto[]>>(`/booking-groups/${groupId}/refunds`)
+  return data.data.map(toRefundHistoryItem)
 }

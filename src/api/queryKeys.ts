@@ -7,9 +7,17 @@ export const qk = {
       ['bookings', shopId, { from, to }] as const,
     detail: (id: string) => ['bookings', 'detail', id] as const,
     paymentHistory: (bookingId: string) => ['bookings', 'payments', bookingId] as const,
+    refunds: (bookingId: string) => ['bookings', 'refunds', bookingId] as const,
     groupPaymentHistory: (groupId: string) => ['booking-groups', 'payments', groupId] as const,
+    groupRefunds: (groupId: string) => ['booking-groups', 'refunds', groupId] as const,
     history: (shopId: string) => ['bookings', 'history', shopId] as const,
     paymentHistoryAll: (shopId: string) => ['bookings', 'payment-history', shopId] as const,
+  },
+
+  consultations: {
+    all: (shopId: string) => ['consultations', shopId] as const,
+    list: (shopId: string, from: string, to: string) =>
+      ['consultations', shopId, { from, to }] as const,
   },
 
   customers: {
@@ -38,10 +46,6 @@ export const qk = {
     bookable: (userId: string) => ['staff', 'bookable', userId] as const,
   },
   settings: { all: (userId: string) => ['settings', userId] as const },
-  revenues: {
-    summary: (shopId: string, period?: string) =>
-      ['revenues', shopId, { period }] as const,
-  },
 
   plans: {
     all: () => ['plans'] as const,
