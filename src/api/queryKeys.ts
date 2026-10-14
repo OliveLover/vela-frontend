@@ -23,7 +23,6 @@ export const qk = {
   customers: {
     all: (userId: string) => ['customers', userId] as const,
     detail: (id: string) => ['customers', 'detail', id] as const,
-    histories: (customerId: string) => ['customers', 'histories', customerId] as const,
     payments: (customerId: string) => ['customers', 'payments', customerId] as const,
     bookings: (customerId: string) => ['customers', 'bookings', customerId] as const,
     memberships: (customerId: string) => ['customers', 'memberships', customerId] as const,

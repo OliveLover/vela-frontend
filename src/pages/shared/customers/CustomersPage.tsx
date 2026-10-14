@@ -204,6 +204,13 @@ export default function CustomersPage() {
       valueFormatter: (p) => `${p.value}회`,
     },
     {
+      field: 'refund_count',
+      headerName: '환불',
+      width: 100,
+      cellStyle: { display: 'flex', alignItems: 'center', justifyContent: 'flex-end' },
+      valueFormatter: (p) => `${p.value}회`,
+    },
+    {
       headerName: '미수금/선결제',
       flex: 1,
       cellStyle: { display: 'flex', alignItems: 'center', justifyContent: 'flex-end' },
@@ -495,10 +502,10 @@ export default function CustomersPage() {
                 <span className={styles.cardValue}>{customer.phone}</span>
               </div>
               <div className={styles.cardRow}>
-                <span className={styles.cardLabel}>방문 / 노쇼 / 취소</span>
+                <span className={styles.cardLabel}>방문 / 노쇼 / 취소 / 환불</span>
                 <span className={styles.cardValue}>
                   {customer.visit_count}회 / {customer.no_show_count}회 /{' '}
-                  {customer.cancel_count}회
+                  {customer.cancel_count}회 / {customer.refund_count}회
                 </span>
               </div>
               {customer.credit_amount - customer.unpaid_amount !== 0 && (

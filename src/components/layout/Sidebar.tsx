@@ -9,6 +9,7 @@ import {
   MdCardMembership,
   MdClose,
   MdDashboard,
+  MdDescription,
   MdFactCheck,
   MdLoyalty,
   MdPeople,
@@ -100,6 +101,7 @@ const menuByRole: Record<MenuRole, MenuItem[]> = {
       path: '#owner-settings',
       children: [
         { label: '매장 설정', icon: <MdStore />, path: '/owner/settings' },
+        { label: '동의서 폼 관리', icon: <MdDescription />, path: '/owner/consent-forms' },
         { label: '구독', icon: <MdCardMembership />, path: '/owner/subscription' },
       ],
     },
@@ -223,7 +225,7 @@ function Sidebar({ drawerOpen, onDrawerChange }: SidebarProps) {
     : undefined
   // 마이그레이션 중이라 핵심 로직(예약/고객/서비스/직원)에만 집중하려고 나머지 메뉴는 잠깐 숨김.
   // 다시 다 보이게 하려면 .filter(...) 줄만 지우면 됨.
-  const VISIBLE_MENU_LABELS = new Set(['예약', '고객 관리', '서비스 관리', '회원권', '정기구독', '수납', '직원 관리'])
+  const VISIBLE_MENU_LABELS = new Set(['예약', '고객 관리', '서비스 관리', '회원권', '정기구독', '수납', '직원 관리', '관리'])
   const menus: MenuItem[] = (menuByRole[effectiveRole] ?? []).filter((m) =>
     VISIBLE_MENU_LABELS.has(m.label)
   )

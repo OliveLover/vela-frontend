@@ -11,6 +11,7 @@ import {
   getBookingRefunds,
   getBookings,
   getCustomerBookings,
+  getCustomerPaymentHistory,
   getPaymentHistory,
   getPaymentHistoryAll,
   processPayment,
@@ -149,6 +150,15 @@ export function usePaymentHistoryAll(shopId: string) {
     queryKey: qk.bookings.paymentHistoryAll(shopId),
     queryFn: () => getPaymentHistoryAll(shopId),
     enabled: !!shopId,
+  })
+}
+
+// 고객 상세 "수납 이력" 탭에서 씀
+export function useCustomerPaymentHistory(customerId: string | undefined) {
+  return useQuery({
+    queryKey: qk.customers.payments(customerId ?? ''),
+    queryFn: () => getCustomerPaymentHistory(customerId!),
+    enabled: !!customerId,
   })
 }
 

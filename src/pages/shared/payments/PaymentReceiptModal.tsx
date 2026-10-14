@@ -8,7 +8,7 @@ import { useBookingRefunds, useRefundBooking } from '../../../features/bookings/
 import { useBookingGroupRefunds, useRefundBookingGroup } from '../../../features/bookings/api/useBookingGroups.ts'
 import type { PaymentMethod } from '../../../features/bookings/types.ts'
 import { getActiveShop, useAuthStore } from '../../../store/authStore.ts'
-import type { PaymentHistoryRow } from './PaymentHistoryPage.tsx'
+import type { PaymentHistoryRow } from './paymentHistory.ts'
 import styles from './PaymentReceiptModal.module.css'
 
 interface PaymentReceiptModalProps {

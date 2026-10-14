@@ -6,8 +6,7 @@ import Pagination from '../../../components/ui/pagination/Pagination.tsx'
 import Spinner from '../../../components/ui/loader/Spinner.tsx'
 import SearchSelectField from '../../../components/ui/searchSelect/SearchSelectField.tsx'
 import StatusBadge from '../../../components/ui/badge/StatusBadge.tsx'
-import { useCustomerHistories } from '../../../features/customers/api/useCustomerHistory.ts'
-import { useCustomerPayments, useSettlePayment } from '../../../features/customers/api/useCustomerPayments.ts'
+import { useCustomerBookings, useCustomerPaymentHistory } from '../../../features/bookings/api/useBookings.ts'
 import {
   useAdjustCustomerMembership,
   useCustomerMemberships,
@@ -19,14 +18,15 @@ import {
   useCustomerSubscriptions,
 } from '../../../features/subscriptions/api/useSubscriptions.ts'
 import type { CustomerSubscription } from '../../../features/subscriptions/types.ts'
-import { useAuthStore } from '../../../store/authStore.ts'
+import { getActiveShop, useAuthStore } from '../../../store/authStore.ts'
 import type {
   Customer,
   CustomerInput,
   Gender,
-  PaymentHistory,
 } from '../../../features/customers/types.ts'
 import MembershipDetailModal from '../memberships/MembershipDetailModal.tsx'
+import { bookingToRow, formatAmount, type PaymentHistoryRow } from '../payments/paymentHistory.ts'
+import PaymentReceiptModal from '../payments/PaymentReceiptModal.tsx'
 import SubscriptionAdjustModal, { type SubscriptionAdjustDetail } from '../subscriptions/SubscriptionAdjustModal.tsx'
 import styles from './CustomerFormModal.module.css'
 import TreatmentHistoryModal from './TreatmentHistoryModal.tsx'
@@ -99,11 +99,9 @@ type StatusFilter = 'EXPIRED' | 'EXHAUSTED'
 // 고정 높이 탭 패널에 카드 3개가 깔끔하게 들어가는 선이라 페이지당 3개로 맞춤
 const PAGE_SIZE = 3
 
-const paymentMethodLabel: Record<PaymentHistory['payment_method'], string> = {
-  cash: '현금',
-  card: '카드',
-  transfer: '계좌이체',
-  unpaid: '미수금',
+// 수납 이력 카드의 합계 금액 — 어느 수단으로 냈든(카드/현금/계좌이체/선결제/회원권/구독) 다 더함
+function totalPaid(r: PaymentHistoryRow): number {
+  return r.card + r.cash + r.transfer + r.credit + r.membershipAmount + r.subscriptionAmount
 }
 
 interface CustomerFormModalProps {
@@ -150,82 +148,6 @@ function formatPhone(value: string) {
   return `${digits.slice(0, 3)}-${digits.slice(3, 7)}-${digits.slice(7)}`
 }
 
-// 미수금 처리 모달
-interface SettleModalProps {
-  payment: PaymentHistory
-  onClose: () => void
-  onConfirm: (paymentId: string, amount: number) => void
-  isPending: boolean
-}
-
-function SettleModal({ payment, onClose, onConfirm, isPending }: SettleModalProps) {
-  const remaining = payment.amount - payment.paid_amount
-  const [inputAmount, setInputAmount] = useState(String(remaining))
-
-  const handleConfirm = () => {
-    const amount = Number(inputAmount)
-    if (amount <= 0 || amount > remaining) return
-    onConfirm(payment.payment_id, amount)
-  }
-
-  return (
-    <Modal
-      isOpen={true}
-      onClose={onClose}
-      title="미수금 처리"
-      size="sm"
-      footer={
-        <>
-          <button className={styles.cancelBtn} onClick={onClose} disabled={isPending}>
-            취소
-          </button>
-          <button className={styles.saveBtn} onClick={handleConfirm} disabled={isPending}>
-            {isPending ? '처리중...' : '처리'}
-          </button>
-        </>
-      }
-    >
-      <div className={styles.settleForm}>
-        <div className={styles.settleInfo}>
-          <div className={styles.settleRow}>
-            <span className={styles.settleLabel}>서비스</span>
-            <span className={styles.settleValue}>{payment.service_name}</span>
-          </div>
-          <div className={styles.settleRow}>
-            <span className={styles.settleLabel}>총 금액</span>
-            <span className={styles.settleValue}>
-              {formatPrice(payment.amount)}
-            </span>
-          </div>
-          <div className={styles.settleRow}>
-            <span className={styles.settleLabel}>기 납부</span>
-            <span className={styles.settleValue}>
-              {formatPrice(payment.paid_amount)}
-            </span>
-          </div>
-          <div className={styles.settleRow}>
-            <span className={styles.settleLabel}>미수금</span>
-            <span className={`${styles.settleValue} ${styles.unpaidText}`}>
-              {formatPrice(remaining)}
-            </span>
-          </div>
-        </div>
-        <div className={styles.field}>
-          <label className={styles.label}>받은 금액</label>
-          <input
-            className={styles.input}
-            type="number"
-            value={inputAmount}
-            max={remaining}
-            onChange={(e) => setInputAmount(e.target.value)}
-          />
-          <span className={styles.hint}>최대 {formatPrice(remaining)}</span>
-        </div>
-      </div>
-    </Modal>
-  )
-}
-
 export default function CustomerFormModal({
   isOpen,
   onClose,
@@ -238,17 +160,24 @@ export default function CustomerFormModal({
   const [form, setForm] = useState(defaultForm)
   const [historyModalOpen, setHistoryModalOpen] = useState(false)
   const [selectedDate, setSelectedDate] = useState<string>('')
-  const [settlingPayment, setSettlingPayment] = useState<PaymentHistory | null>(null)
+  const [paymentPage, setPaymentPage] = useState(0)
+  const [receiptModalOpen, setReceiptModalOpen] = useState(false)
+  const [selectedPaymentRow, setSelectedPaymentRow] = useState<PaymentHistoryRow | null>(null)
 
-  const { data: histories = [], isLoading: historiesLoading } = useCustomerHistories(
+  const { data: customerBookings = [], isLoading: bookingsLoading } = useCustomerBookings(
     customer?.customer_id
   )
-  const { data: paymentHistories = [], isLoading: paymentsLoading } = useCustomerPayments(
+  // 취소/노쇼는 실제로 시술이 안 이뤄진 거라 사진 붙일 대상에서 제외
+  const bookings = customerBookings.filter((b) => b.status !== 'cancelled' && b.status !== 'noshow')
+  const { data: paymentHistoryBookings = [], isLoading: paymentsLoading } = useCustomerPaymentHistory(
     customer?.customer_id
   )
+  const paymentHistories = useMemo(() => paymentHistoryBookings.map(bookingToRow), [paymentHistoryBookings])
+  const paymentTotalPages = Math.max(1, Math.ceil(paymentHistories.length / PAGE_SIZE))
+  const pagedPaymentHistories = paymentHistories.slice(paymentPage * PAGE_SIZE, (paymentPage + 1) * PAGE_SIZE)
   const { user } = useAuthStore()
   const userId = user?.userId ?? ''
-  const settleMut = useSettlePayment(customer?.customer_id, user?.userId)
+  const shopId = (user ? getActiveShop(user)?.shop_id : undefined) ?? ''
 
   const { data: memberships = [], isLoading: membershipsLoading } = useCustomerMemberships(customer?.customer_id)
   const { data: subscriptions = [], isLoading: subscriptionsLoading } = useCustomerSubscriptions(customer?.customer_id)
@@ -360,16 +289,16 @@ export default function CustomerFormModal({
   const handleSaveSubscriptionItem = (itemId: string, remainingValue: number) =>
     adjustSubItemMut.mutateAsync({ itemId, remainingValue, customerId: customer?.customer_id })
 
-  const historiesByDate = histories.reduce<Record<string, typeof histories>>(
-    (acc, h) => {
-      if (!acc[h.date]) acc[h.date] = []
-      acc[h.date].push(h)
+  const bookingsByDate = bookings.reduce<Record<string, typeof bookings>>(
+    (acc, b) => {
+      if (!acc[b.date]) acc[b.date] = []
+      acc[b.date].push(b)
       return acc
     },
     {}
   )
 
-  const calendarEvents = Object.entries(historiesByDate).map(
+  const calendarEvents = Object.entries(bookingsByDate).map(
     ([date, items]) => ({ date, count: items.length })
   )
 
@@ -398,21 +327,11 @@ export default function CustomerFormModal({
   }, [customer, isOpen, initialName])
 
   const handleDateClick = (date: string) => {
-    if (historiesByDate[date]) {
+    if (bookingsByDate[date]) {
       setSelectedDate(date)
       setHistoryModalOpen(true)
     }
   }
-
-  const handleSettle = (paymentId: string, amount: number) => {
-    settleMut.mutate({ paymentId, amount }, {
-      onSuccess: () => setSettlingPayment(null),
-    })
-  }
-
-  const unpaidTotal = paymentHistories
-    .filter((p) => !p.is_settled)
-    .reduce((s, p) => s + (p.amount - p.paid_amount), 0)
 
   return (
     <>
@@ -578,6 +497,15 @@ export default function CustomerFormModal({
                   <span className={styles.statLabel}>취소</span>
                 </div>
                 <div className={styles.statDivider} />
+                <div className={styles.statItem}>
+                  <span
+                    className={`${styles.statValue} ${customer.refund_count > 0 ? styles.statDanger : ''}`}
+                  >
+                    {customer.refund_count}
+                  </span>
+                  <span className={styles.statLabel}>환불</span>
+                </div>
+                <div className={styles.statDivider} />
                 {(() => {
                   // 미수금과 선결제 잔액은 실제 상계(차감)는 직원이 결제 화면에서 직접 선택해야
                   // 일어나지만(그래야 한 예약의 초과결제가 다른 예약 미수금을 몰래 지워버리는 걸
@@ -632,9 +560,9 @@ export default function CustomerFormModal({
         {/* 시술 히스토리 */}
         {activeTab === 'history' && (
           <div className={`${styles.historyWrap} ${styles.tabPanel}`}>
-            {historiesLoading ? (
+            {bookingsLoading ? (
               <div className={styles.tabLoader}><Spinner /></div>
-            ) : histories.length === 0 ? (
+            ) : bookings.length === 0 ? (
               <p className={styles.empty}>시술 내역이 없습니다</p>
             ) : (
               <>
@@ -652,72 +580,64 @@ export default function CustomerFormModal({
 
         {/* 수납 이력 */}
         {activeTab === 'payment' && (
-          <div className={`${styles.paymentWrap} ${styles.tabPanel}`}>
+          <div className={styles.tabPanel}>
+            {(customer?.unpaid_amount ?? 0) > 0 && (
+              <div className={styles.unpaidSummary}>
+                <span className={styles.unpaidSummaryLabel}>미수금 잔액</span>
+                <span className={styles.unpaidSummaryAmount}>
+                  {formatPrice(customer?.unpaid_amount ?? 0)}
+                </span>
+              </div>
+            )}
             {paymentsLoading ? (
               <div className={styles.tabLoader}><Spinner /></div>
+            ) : paymentHistories.length === 0 ? (
+              <p className={styles.empty}>수납 내역이 없어요</p>
             ) : (
               <>
-                {unpaidTotal > 0 && (
-                  <div className={styles.unpaidSummary}>
-                    <span className={styles.unpaidSummaryLabel}>미수금 잔액</span>
-                    <span className={styles.unpaidSummaryAmount}>
-                      {formatPrice(unpaidTotal)}
-                    </span>
-                  </div>
-                )}
-                {paymentHistories.length === 0 ? (
-                  <p className={styles.empty}>수납 내역이 없습니다</p>
-                ) : (
-                  <div className={styles.paymentList}>
-                    {paymentHistories.map((p) => {
-                      const remaining = p.amount - p.paid_amount
-                      return (
-                        <div
-                          key={p.payment_id}
-                          className={`${styles.paymentItem} ${!p.is_settled ? styles.paymentItemUnpaid : ''}`}
-                        >
-                          <div className={styles.paymentLeft}>
-                            <span className={styles.paymentDate}>
-                              {formatDate(p.date)}
-                            </span>
-                            <span className={styles.paymentService}>
-                              {p.service_name}
-                            </span>
-                            {!p.is_settled && p.paid_amount > 0 && (
-                              <span className={styles.partialPaid}>
-                                {formatPrice(p.paid_amount)} 납부됨
-                              </span>
-                            )}
+                <div className={styles.cardListScroll}>
+                  <div className={styles.cardList}>
+                    {pagedPaymentHistories.map((r) => (
+                      <div key={r.id} className={styles.card}>
+                        <div className={styles.cardHeader}>
+                          <div className={styles.cardLeft}>
+                            <span className={styles.cardName}>{r.itemName}</span>
+                            <StatusBadge label={r.statusLabel} variant={r.statusVariant} />
                           </div>
-                          <div className={styles.paymentRight}>
-                            <span
-                              className={`${styles.paymentAmount} ${!p.is_settled ? styles.unpaidText : ''}`}
-                            >
-                              {!p.is_settled
-                                ? formatPrice(remaining)
-                                : formatPrice(p.amount)}
-                            </span>
-                            <span
-                              className={`${styles.paymentMethod} ${!p.is_settled ? styles.unpaidMethodBadge : ''}`}
-                            >
-                              {p.is_settled
-                                ? paymentMethodLabel[p.payment_method]
-                                : '미수금'}
-                            </span>
-                            {!p.is_settled && (
-                              <button
-                                className={styles.settleBtn}
-                                onClick={() => setSettlingPayment(p)}
-                              >
-                                미수금 처리
-                              </button>
-                            )}
+                          <button
+                            className={styles.editBtn}
+                            onClick={() => {
+                              setSelectedPaymentRow(r)
+                              setReceiptModalOpen(true)
+                            }}
+                          >
+                            <MdSearch size={16} />
+                          </button>
+                        </div>
+                        <div className={styles.cardBody}>
+                          <div className={styles.cardRow}>
+                            <span className={styles.cardLabel}>일시</span>
+                            <span className={styles.cardValue}>{r.timeLabel}</span>
+                          </div>
+                          <div className={styles.cardRow}>
+                            <span className={styles.cardLabel}>수납번호</span>
+                            <span className={styles.cardValue}>{r.receiptNumber || '-'}</span>
+                          </div>
+                          <div className={styles.cardRow}>
+                            <span className={styles.cardLabel}>금액</span>
+                            <span className={styles.cardValue}>{formatAmount(totalPaid(r))}</span>
                           </div>
                         </div>
-                      )
-                    })}
+                      </div>
+                    ))}
                   </div>
-                )}
+                </div>
+                <Pagination
+                  page={paymentPage}
+                  totalPages={paymentTotalPages}
+                  total={paymentHistories.length}
+                  onChange={setPaymentPage}
+                />
               </>
             )}
           </div>
@@ -886,17 +806,16 @@ export default function CustomerFormModal({
         isOpen={historyModalOpen}
         onClose={() => setHistoryModalOpen(false)}
         date={selectedDate}
-        histories={historiesByDate[selectedDate] ?? []}
+        bookings={bookingsByDate[selectedDate] ?? []}
+        customerId={customer?.customer_id ?? ''}
       />
 
-      {settlingPayment && (
-        <SettleModal
-          payment={settlingPayment}
-          onClose={() => setSettlingPayment(null)}
-          onConfirm={handleSettle}
-          isPending={settleMut.isPending}
-        />
-      )}
+      <PaymentReceiptModal
+        isOpen={receiptModalOpen}
+        onClose={() => setReceiptModalOpen(false)}
+        row={selectedPaymentRow}
+        shopId={shopId}
+      />
 
       <MembershipDetailModal
         isOpen={membershipModalOpen}

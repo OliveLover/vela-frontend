@@ -21,5 +21,6 @@ export const routeLabels: Record<string, string> = {
   '/owner/staff': '스태프 관리',
   '/owner/stats': '통계',
   '/owner/settings': '매장 설정',
+  '/owner/consent-forms': '동의서 폼 관리',
   '/owner/subscription': '구독 관리',
 }

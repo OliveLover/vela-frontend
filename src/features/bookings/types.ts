@@ -63,6 +63,17 @@ export interface Booking {
   group_booking_ids?: string[]
   // 이 예약이 어느 상담에서 나왔는지(2026-10-11) — 상담에서 "예약 잡기"로 만든 예약만 값이 있음
   consultation_id?: string
+  // 시술 전/후 사진(2026-10-13) — 목록 조회에선 보통 비어있고, 고객별 예약 이력 조회
+  // (GET /customers/{id}/bookings)에서만 채워짐
+  before_photos?: BookingPhoto[]
+  after_photos?: BookingPhoto[]
+}
+
+// 시술 전/후 사진 한 장(2026-10-13) — url은 S3 presigned URL이라 1시간 뒤 만료됨(재조회하면 새로 받음)
+export interface BookingPhoto {
+  photo_id: string
+  type: 'BEFORE' | 'AFTER'
+  url: string
 }
 
 // 한 고객이 한 번 방문해서 시간/서비스/담당자가 각각 다른 여러 건을 한 번에 예약할 때 씀

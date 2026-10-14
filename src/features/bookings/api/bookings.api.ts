@@ -1,6 +1,7 @@
 import apiClient from '../../../api/client.ts'
 import type {
   Booking,
+  BookingPhoto,
   BookingStatus,
   CreateBookingInput,
   PaymentHistoryItem,
@@ -57,6 +58,8 @@ export interface BookingResponseDto {
   is_group_row?: boolean
   group_booking_ids?: string[]
   consultation_id?: string | null
+  before_photos?: BookingPhoto[]
+  after_photos?: BookingPhoto[]
 }
 
 // LocalTime이 "HH:mm:ss"로 내려올 수 있어 "HH:mm"로 통일
@@ -106,6 +109,8 @@ export function toBooking(dto: BookingResponseDto, shopId: string): Booking {
     is_group_row: dto.is_group_row ?? undefined,
     group_booking_ids: dto.group_booking_ids ?? undefined,
     consultation_id: dto.consultation_id ?? undefined,
+    before_photos: dto.before_photos ?? undefined,
+    after_photos: dto.after_photos ?? undefined,
   }
 }
 
@@ -246,4 +251,12 @@ export async function getBookingHistory(shopId: string): Promise<Booking[]> {
 export async function getPaymentHistoryAll(shopId: string): Promise<Booking[]> {
   const { data } = await apiClient.get<ApiResponse<BookingResponseDto[]>>('/bookings/payment-history')
   return data.data.map((dto) => toBooking(dto, shopId))
+}
+
+// 고객 상세 "수납 이력" 탭용 — 위와 같지만 한 고객으로 좁힘
+export async function getCustomerPaymentHistory(customerId: string): Promise<Booking[]> {
+  const { data } = await apiClient.get<ApiResponse<BookingResponseDto[]>>(
+    `/customers/${customerId}/payment-history`
+  )
+  return data.data.map((dto) => toBooking(dto, ''))
 }

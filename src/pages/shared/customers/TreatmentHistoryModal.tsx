@@ -6,22 +6,17 @@ import {
   MdChevronRight,
   MdClose,
 } from 'react-icons/md'
+import Modal from '../../../components/ui/modal/Modal.tsx'
+import { useDeleteBookingPhoto, useUploadBookingPhoto } from '../../../features/bookings/api/useBookingPhotos.ts'
+import type { Booking, BookingPhoto } from '../../../features/bookings/types.ts'
 import styles from './TreatmentHistoryModal.module.css'
-
-export interface TreatmentHistory {
-  history_id: string
-  date: string
-  service_name: string
-  before_photos: string[]
-  after_photos: string[]
-  memo?: string
-}
 
 interface TreatmentHistoryModalProps {
   isOpen: boolean
   onClose: () => void
   date: string
-  histories: TreatmentHistory[]
+  bookings: Booking[]
+  customerId: string
 }
 
 // ─── 라이트박스 ───────────────────────────────
@@ -105,42 +100,63 @@ function Lightbox({ photos, initialIndex, onClose }: LightboxProps) {
 }
 
 // ─── 썸네일 그리드 ────────────────────────────
+// 같은 방문(그룹)에 속한 여러 예약의 사진을 한 그리드에 모아 보여주기 때문에,
+// 사진 하나하나가 어느 예약(booking_id) 소유인지 같이 들고 있어야 삭제할 수 있음
+interface PooledPhoto extends BookingPhoto {
+  bookingId: string
+}
+
 interface PhotoGridProps {
-  photos: string[]
+  photos: PooledPhoto[]
   label: string
   onPhotoClick: (index: number) => void
   onUpload: () => void
-  photoLimit?: number | null
+  onDeletePhoto: (bookingId: string, photoId: string) => void
+  photoLimit: number
 }
 
-const MAX_VISIBLE = 3
+const MAX_VISIBLE = 7
 
 function PhotoGrid({
   photos,
   label,
   onPhotoClick,
   onUpload,
+  onDeletePhoto,
   photoLimit,
 }: PhotoGridProps) {
   const visiblePhotos = photos.slice(0, MAX_VISIBLE)
   const remainingCount = photos.length - MAX_VISIBLE
+  const atLimit = photos.length >= photoLimit
 
   return (
     <div className={styles.photoGroup}>
       <span className={styles.photoGroupLabel}>{label}</span>
       <div className={styles.thumbnailGrid}>
-        {visiblePhotos.map((url, i) => (
-          <button
-            key={i}
-            className={styles.thumbnail}
-            onClick={() => onPhotoClick(i)}
-          >
-            <img
-              src={url}
-              alt={`${label} ${i + 1}`}
-              className={styles.thumbnailImg}
-            />
-          </button>
+        {visiblePhotos.map((photo, i) => (
+          <div key={photo.photo_id} className={styles.thumbnailWrap}>
+            <button
+              className={styles.thumbnail}
+              onClick={() => onPhotoClick(i)}
+            >
+              <img
+                src={photo.url}
+                alt={`${label} ${i + 1}`}
+                className={styles.thumbnailImg}
+              />
+            </button>
+            <button
+              type="button"
+              className={styles.thumbnailDeleteBtn}
+              onClick={(e) => {
+                e.stopPropagation()
+                onDeletePhoto(photo.bookingId, photo.photo_id)
+              }}
+              aria-label="사진 삭제"
+            >
+              <MdClose size={12} />
+            </button>
+          </div>
         ))}
         {remainingCount > 0 && (
           <button
@@ -150,60 +166,86 @@ function PhotoGrid({
             <span className={styles.thumbnailMoreText}>+{remainingCount}</span>
           </button>
         )}
-        {/* 업로드 버튼 — 항상 표시 */}
-        <button
-          className={`${styles.thumbnail} ${styles.thumbnailUpload}`}
-          onClick={onUpload}
-        >
-          <MdAddPhotoAlternate size={22} />
-        </button>
+        {/* 업로드 버튼 — 그룹 전체 합쳐서 7장이 차면 숨김 */}
+        {!atLimit && (
+          <button
+            className={`${styles.thumbnail} ${styles.thumbnailUpload}`}
+            onClick={onUpload}
+          >
+            <MdAddPhotoAlternate size={22} />
+          </button>
+        )}
       </div>
-      {photoLimit && (
-        <span className={styles.photoLimitHint}>
-          {photos.length} / {photoLimit}장
-        </span>
-      )}
+      <span className={styles.photoLimitHint}>
+        {photos.length} / {photoLimit}장
+      </span>
     </div>
   )
+}
+
+// ─── 같은 방문(그룹) 예약 묶기 ─────────────────
+// booking_group_id가 있으면 그걸로, 없으면(단건) 자기 booking_id로 묶어서
+// "방문 1건 = 카드 1장"이 되게 하고, 전/후 사진도 그 방문 전체에서 합쳐 보여줌
+interface MergedVisit {
+  key: string
+  serviceLabel: string
+  note?: string
+  beforePhotos: PooledPhoto[]
+  afterPhotos: PooledPhoto[]
+  uploadBookingId: string
+}
+
+function mergeVisits(bookings: Booking[]): MergedVisit[] {
+  const order: string[] = []
+  const groups = new Map<string, Booking[]>()
+  for (const b of bookings) {
+    const key = b.booking_group_id ?? b.booking_id
+    const existing = groups.get(key)
+    if (existing) {
+      existing.push(b)
+    } else {
+      groups.set(key, [b])
+      order.push(key)
+    }
+  }
+  return order.map((key) => {
+    const group = groups.get(key)!
+    const pool = (getPhotos: (b: Booking) => BookingPhoto[] | undefined): PooledPhoto[] =>
+      group.flatMap((b) => (getPhotos(b) ?? []).map((p) => ({ ...p, bookingId: b.booking_id })))
+    return {
+      key,
+      serviceLabel: group.map((b) => b.service_name).join(', '),
+      note: group[0].group_note || group[0].note || undefined,
+      beforePhotos: pool((b) => b.before_photos),
+      afterPhotos: pool((b) => b.after_photos),
+      uploadBookingId: group[0].booking_id,
+    }
+  })
 }
 
 export default function TreatmentHistoryModal({
   isOpen,
   onClose,
   date,
-  histories,
+  bookings,
+  customerId,
 }: TreatmentHistoryModalProps) {
-  const overlayRef = useRef<HTMLDivElement>(null)
   const [lightbox, setLightbox] = useState<{
     photos: string[]
     index: number
   } | null>(null)
   const fileInputRef = useRef<HTMLInputElement>(null)
+  // 업로드 버튼은 카드마다·전/후 그룹마다 여러 개라 숨겨진 input 하나를 공유함 — 어느
+  // 예약의 어느 그룹에 올리는 건지 클릭 시점에 기록해 뒀다가 onChange에서 꺼내 씀
+  const [uploadTarget, setUploadTarget] = useState<{ bookingId: string; type: 'before' | 'after' } | null>(null)
 
-  useEffect(() => {
-    if (!isOpen) return
-    const handler = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && !lightbox) onClose()
-    }
-    document.addEventListener('keydown', handler)
-    return () => document.removeEventListener('keydown', handler)
-  }, [isOpen, lightbox])
+  const uploadMut = useUploadBookingPhoto()
+  const deleteMut = useDeleteBookingPhoto()
 
-  useEffect(() => {
-    if (isOpen) {
-      document.body.style.overflow = 'hidden'
-    } else {
-      document.body.style.overflow = ''
-    }
-    return () => {
-      document.body.style.overflow = ''
-    }
-  }, [isOpen])
+  if (!isOpen || bookings.length === 0) return null
 
-  if (!isOpen || histories.length === 0) return null
-
-  const handleUpload = () => {
-    // TODO: API 연동 시 실제 업로드 처리
+  const openUpload = (bookingId: string, type: 'before' | 'after') => {
+    setUploadTarget({ bookingId, type })
     fileInputRef.current?.click()
   }
 
@@ -213,77 +255,75 @@ export default function TreatmentHistoryModal({
     day: 'numeric',
   })
 
-  return createPortal(
+  const visits = mergeVisits(bookings)
+
+  // 라이트박스가 떠 있는 동안 Esc/닫기는 라이트박스만 닫고, 모달 자체는 그대로 둠
+  const handleModalClose = () => {
+    if (lightbox) {
+      setLightbox(null)
+      return
+    }
+    onClose()
+  }
+
+  return (
     <>
-      {/* 숨겨진 파일 input */}
-      <input
-        ref={fileInputRef}
-        type="file"
-        accept="image/*"
-        multiple
-        style={{ display: 'none' }}
-        onChange={(e) => {
-          // TODO: API 연동 시 실제 업로드 처리
-          console.log('업로드할 파일:', e.target.files)
-        }}
-      />
+      <Modal isOpen={isOpen} onClose={handleModalClose} title={formattedDate} size="lg">
+        {/* 숨겨진 파일 input */}
+        <input
+          ref={fileInputRef}
+          type="file"
+          accept="image/*"
+          multiple
+          style={{ display: 'none' }}
+          onChange={(e) => {
+            const files = e.target.files
+            if (!files || !uploadTarget) return
+            Array.from(files).forEach((file) => {
+              uploadMut.mutate({ bookingId: uploadTarget.bookingId, type: uploadTarget.type, file, customerId })
+            })
+            e.target.value = ''
+            setUploadTarget(null)
+          }}
+        />
 
-      <div
-        className={styles.overlay}
-        ref={overlayRef}
-        onClick={(e) => {
-          if (e.target === overlayRef.current) onClose()
-        }}
-      >
-        <div className={styles.modal}>
-          <div className={styles.header}>
-            <div className={styles.headerLeft}>
-              <span className={styles.dateText}>{formattedDate}</span>
-              <span className={styles.countText}>
-                시술 {histories.length}건
-              </span>
-            </div>
-            <button className={styles.closeBtn} onClick={onClose}>
-              <MdClose size={20} />
-            </button>
-          </div>
-
-          <div className={styles.body}>
-            {histories.map((h, idx) => (
-              <div key={h.history_id} className={styles.treatmentCard}>
-                <div className={styles.treatmentHeader}>
-                  <span className={styles.serviceName}>{h.service_name}</span>
-                  {h.memo && <span className={styles.memo}>{h.memo}</span>}
-                </div>
-                <div className={styles.photosRow}>
-                  <PhotoGrid
-                    photos={h.before_photos}
-                    label="시술 전"
-                    onPhotoClick={(i) =>
-                      setLightbox({ photos: h.before_photos, index: i })
-                    }
-                    onUpload={handleUpload}
-                    photoLimit={7}
-                  />
-                  <div className={styles.photosDivider} />
-                  <PhotoGrid
-                    photos={h.after_photos}
-                    label="시술 후"
-                    onPhotoClick={(i) =>
-                      setLightbox({ photos: h.after_photos, index: i })
-                    }
-                    onUpload={handleUpload}
-                    photoLimit={7}
-                  />
-                </div>
-                {idx < histories.length - 1 && (
-                  <div className={styles.cardDivider} />
-                )}
-              </div>
-            ))}
-          </div>
+        <div className={styles.countRow}>
+          <span className={styles.countText}>방문 {visits.length}건</span>
         </div>
-      </div>
+
+        {visits.map((visit, idx) => (
+          <div key={visit.key} className={styles.treatmentCard}>
+            <div className={styles.treatmentHeader}>
+              <span className={styles.serviceName}>{visit.serviceLabel}</span>
+              {visit.note && <span className={styles.memo}>{visit.note}</span>}
+            </div>
+            <div className={styles.photosRow}>
+              <PhotoGrid
+                photos={visit.beforePhotos}
+                label="시술 전"
+                onPhotoClick={(i) =>
+                  setLightbox({ photos: visit.beforePhotos.map((p) => p.url), index: i })
+                }
+                onUpload={() => openUpload(visit.uploadBookingId, 'before')}
+                onDeletePhoto={(bookingId, photoId) => deleteMut.mutate({ bookingId, photoId, customerId })}
+                photoLimit={7}
+              />
+              <div className={styles.photosDivider} />
+              <PhotoGrid
+                photos={visit.afterPhotos}
+                label="시술 후"
+                onPhotoClick={(i) =>
+                  setLightbox({ photos: visit.afterPhotos.map((p) => p.url), index: i })
+                }
+                onUpload={() => openUpload(visit.uploadBookingId, 'after')}
+                onDeletePhoto={(bookingId, photoId) => deleteMut.mutate({ bookingId, photoId, customerId })}
+                photoLimit={7}
+              />
+            </div>
+            {idx < visits.length - 1 && <div className={styles.cardDivider} />}
+          </div>
+        ))}
+      </Modal>
 
       {lightbox && (
         <Lightbox
@@ -292,7 +332,6 @@ export default function TreatmentHistoryModal({
           onClose={() => setLightbox(null)}
         />
       )}
-    </>,
-    document.body
+    </>
   )
 }
