@@ -41,11 +41,12 @@ import { toast } from '../../../store/toastStore.ts'
 import styles from './PaymentModal.module.css'
 
 // 구독 항목은 여러 구독(customer_subscriptions)에 걸쳐 있어서, 피커에 한 줄씩 보여주려고
-// 어느 구독 소속인지(subscription_id/subscription_name/is_expired)를 같이 들고 다님
+// 어느 구독 소속인지(subscription_id/subscription_name/is_expired/is_refunded)를 같이 들고 다님
 interface FlatSubscriptionItem extends CustomerSubscriptionItem {
   subscription_id: string
   subscription_name: string
   is_expired: boolean
+  is_refunded: boolean
 }
 
 function formatMonthDay(iso: string): string {
@@ -63,9 +64,10 @@ const GENDER_SHORT: Record<string, { label: string; variant: 'info' | 'danger' }
   FEMALE: { label: '여', variant: 'danger' },
 }
 
-// 만료됐거나(기간 지남) 다 써서(잔액/횟수 0) 앞으로 영원히 못 쓰는 회원권 — 피커 기본 목록에서 뺌
+// 만료됐거나(기간 지남) 환불됐거나 다 써서(잔액/횟수 0) 앞으로 영원히 못 쓰는 회원권 — 피커
+// 기본 목록에서 뺌
 function isMembershipDead(m: CustomerMembership): boolean {
-  if (m.is_expired) return true
+  if (m.is_expired || m.is_refunded) return true
   const remaining = m.type === 'AMOUNT' ? (m.remaining_amount ?? 0) : (m.remaining_count ?? 0)
   return remaining <= 0
 }
@@ -200,7 +202,10 @@ export default function PaymentModal({ isOpen, onClose, bookings, onConfirm, onS
   const { data: memberships = [] } = useCustomerMemberships(isOpen ? customerId : undefined)
   const { data: subscriptions = [] } = useCustomerSubscriptions(isOpen ? customerId : undefined)
   const flatSubscriptionItems: FlatSubscriptionItem[] = subscriptions.flatMap((s) =>
-    s.items.map((i) => ({ ...i, subscription_id: s.subscription_id, subscription_name: s.name, is_expired: s.is_expired }))
+    s.items.map((i) => ({
+      ...i, subscription_id: s.subscription_id, subscription_name: s.name,
+      is_expired: s.is_expired, is_refunded: s.is_refunded,
+    }))
   )
 
   const bookingIds = bookings.map((b) => b.booking_id)
@@ -294,7 +299,10 @@ export default function PaymentModal({ isOpen, onClose, bookings, onConfirm, onS
       for (const s of subscriptions) {
         const existing = s.items.find((it) => it.item_id === b.subscription_item_id)
         if (existing) {
-          found = { ...existing, subscription_id: s.subscription_id, subscription_name: s.name, is_expired: s.is_expired }
+          found = {
+            ...existing, subscription_id: s.subscription_id, subscription_name: s.name,
+            is_expired: s.is_expired, is_refunded: s.is_refunded,
+          }
           break
         }
       }
@@ -478,13 +486,16 @@ export default function PaymentModal({ isOpen, onClose, bookings, onConfirm, onS
   // '수정 잠금 해제'를 눌러야 고칠 수 있음(단건 로직을 묶음 전체로 일반화)
   const isComplete = bookings.some((b) => b.status === 'paid' || b.status === 'unpaid')
   const locked = isComplete && !unlocked
-  // 묶음 중 하나라도 쓴 회원권/구독이 그 사이 만료됐으면 잠금해제 자체를 막음(기존 단건 로직과 동일)
-  const appliedMembershipExpired = bookings.some(
-    (b) => !!b.membership_id && !!memberships.find((m) => m.membership_id === b.membership_id)?.is_expired
-  )
-  const appliedSubscriptionExpired = bookings.some(
-    (b) => !!b.subscription_item_id && !!flatSubscriptionItems.find((i) => i.item_id === b.subscription_item_id)?.is_expired
-  )
+  // 묶음 중 하나라도 쓴 회원권/구독이 그 사이 만료되거나 환불됐으면 잠금해제 자체를 막음
+  // (기존 단건 로직과 동일, 2026-10-14에 환불 체크 추가)
+  const appliedMembershipExpired = bookings.some((b) => {
+    const m = b.membership_id ? memberships.find((m) => m.membership_id === b.membership_id) : undefined
+    return !!m?.is_expired || !!m?.is_refunded
+  })
+  const appliedSubscriptionExpired = bookings.some((b) => {
+    const i = b.subscription_item_id ? flatSubscriptionItems.find((i) => i.item_id === b.subscription_item_id) : undefined
+    return !!i?.is_expired || !!i?.is_refunded
+  })
   const unlockBlockedByExpiry = appliedMembershipExpired || appliedSubscriptionExpired
   const canResetPayment =
     isComplete || historyQueries.some((q) => (q.data?.length ?? 0) > 0) || (isGroup && (groupPaymentsQuery.data?.length ?? 0) > 0)
@@ -1161,7 +1172,7 @@ export default function PaymentModal({ isOpen, onClose, bookings, onConfirm, onS
                 className={styles.showDeadBtn}
                 onClick={() => setShowDeadMemberships((v) => !v)}
               >
-                {showDeadMemberships ? '숨기기' : `소진·만료된 회원권 ${deadCount}개 더보기`}
+                {showDeadMemberships ? '숨기기' : `소진·만료·환불된 회원권 ${deadCount}개 더보기`}
               </button>
             )}
           </>
@@ -1227,7 +1238,10 @@ function MembershipPickerRow({ membership, customerId, bookingServiceId, noSlot,
 
   let usable = true
   let reason = ''
-  if (membership.is_expired) {
+  if (membership.is_refunded) {
+    usable = false
+    reason = '환불된 회원권이에요'
+  } else if (membership.is_expired) {
     usable = false
     reason = '만료된 회원권이에요'
   } else if (noSlot) {
@@ -1322,7 +1336,10 @@ function SubscriptionPickerRow({ item, customerId, bookingServiceId, noSlot, onS
 
   let usable = true
   let reason = ''
-  if (item.is_expired) {
+  if (item.is_refunded) {
+    usable = false
+    reason = '환불된 구독이에요'
+  } else if (item.is_expired) {
     usable = false
     reason = '만료된 구독이에요'
   } else if (!item.service_id && noSlot) {

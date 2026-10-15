@@ -1,6 +1,6 @@
 import apiClient from '../../../api/client.ts'
-import type { PaymentLineItem } from '../../bookings/types.ts'
-import type { Customer, CustomerInput } from '../types.ts'
+import type { PaymentLineItem, PaymentMethod } from '../../bookings/types.ts'
+import type { Customer, CreditTopUp, CustomerInput } from '../types.ts'
 
 interface ApiResponse<T> {
   success: boolean
@@ -124,12 +124,26 @@ export async function deleteCustomer(id: string): Promise<void> {
 }
 
 // 예약과 무관하게 "지금 N원 선결제 충전" — 수납 화면용. 카드+현금처럼 나눠 낼 수 있어서
-// payments 배열로 보냄(충전 금액 = 합계)
-export async function addCredit(customerId: string, payments: PaymentLineItem[]): Promise<Customer> {
+// payments 배열로 보냄(충전 금액 = 합계). checkoutId는 수납 처리에서 다른 구매와 한 번에 묶어
+// 결제했을 때만 보냄
+export async function addCredit(customerId: string, payments: PaymentLineItem[], checkoutId?: string): Promise<Customer> {
   const { data } = await apiClient.post<ApiResponse<Customer>>(`/customers/${customerId}/credit`, {
     payments: payments.map((p) => ({ method: p.method.toUpperCase(), amount: p.amount })),
+    checkout_id: checkoutId,
   })
   return data.data
+}
+
+// "수납 이력" 화면의 "선결제 충전" 행 노출용 — 매장 전체 수동 충전 내역(2026-10-14)
+interface CreditTopUpDto extends Omit<CreditTopUp, 'method'> {
+  method?: string
+}
+export async function getAllCreditTopUps(): Promise<CreditTopUp[]> {
+  const { data } = await apiClient.get<ApiResponse<CreditTopUpDto[]>>('/customers/credit-topups')
+  return data.data.map((dto) => ({
+    ...dto,
+    method: dto.method ? (dto.method.toLowerCase() as PaymentMethod) : undefined,
+  }))
 }
 
 // 블랙리스트 처리는 OWNER/MANAGER 권한만 필요해서 프로필 수정과 분리된 엔드포인트

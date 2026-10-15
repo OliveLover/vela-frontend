@@ -100,18 +100,14 @@ function Lightbox({ photos, initialIndex, onClose }: LightboxProps) {
 }
 
 // ─── 썸네일 그리드 ────────────────────────────
-// 같은 방문(그룹)에 속한 여러 예약의 사진을 한 그리드에 모아 보여주기 때문에,
-// 사진 하나하나가 어느 예약(booking_id) 소유인지 같이 들고 있어야 삭제할 수 있음
-interface PooledPhoto extends BookingPhoto {
-  bookingId: string
-}
-
+// 사진은 예약이 아니라 방문(그룹) 단위로 저장되므로(2026-10-14), 그룹 안 여러 예약이 있어도
+// 전부 같은 사진 목록을 돌려받음 — 더 이상 예약별로 풀링해서 합칠 필요가 없음
 interface PhotoGridProps {
-  photos: PooledPhoto[]
+  photos: BookingPhoto[]
   label: string
   onPhotoClick: (index: number) => void
   onUpload: () => void
-  onDeletePhoto: (bookingId: string, photoId: string) => void
+  onDeletePhoto: (photoId: string) => void
   photoLimit: number
 }
 
@@ -150,7 +146,7 @@ function PhotoGrid({
               className={styles.thumbnailDeleteBtn}
               onClick={(e) => {
                 e.stopPropagation()
-                onDeletePhoto(photo.bookingId, photo.photo_id)
+                onDeletePhoto(photo.photo_id)
               }}
               aria-label="사진 삭제"
             >
@@ -184,15 +180,16 @@ function PhotoGrid({
 }
 
 // ─── 같은 방문(그룹) 예약 묶기 ─────────────────
-// booking_group_id가 있으면 그걸로, 없으면(단건) 자기 booking_id로 묶어서
-// "방문 1건 = 카드 1장"이 되게 하고, 전/후 사진도 그 방문 전체에서 합쳐 보여줌
+// booking_group_id가 있으면 그걸로, 없으면(단건) 자기 booking_id로 묶어서 "방문 1건 = 카드 1장"이
+// 되게 함. 사진은 백엔드가 이미 그룹 단위로 묶어서 내려주므로 첫 예약의 before_photos/after_photos를
+// 그대로 쓰면 됨(같은 그룹의 모든 예약이 동일한 사진 목록을 가짐)
 interface MergedVisit {
   key: string
   serviceLabel: string
   note?: string
-  beforePhotos: PooledPhoto[]
-  afterPhotos: PooledPhoto[]
-  uploadBookingId: string
+  beforePhotos: BookingPhoto[]
+  afterPhotos: BookingPhoto[]
+  groupId: string
 }
 
 function mergeVisits(bookings: Booking[]): MergedVisit[] {
@@ -210,15 +207,14 @@ function mergeVisits(bookings: Booking[]): MergedVisit[] {
   }
   return order.map((key) => {
     const group = groups.get(key)!
-    const pool = (getPhotos: (b: Booking) => BookingPhoto[] | undefined): PooledPhoto[] =>
-      group.flatMap((b) => (getPhotos(b) ?? []).map((p) => ({ ...p, bookingId: b.booking_id })))
+    const first = group[0]
     return {
       key,
       serviceLabel: group.map((b) => b.service_name).join(', '),
-      note: group[0].group_note || group[0].note || undefined,
-      beforePhotos: pool((b) => b.before_photos),
-      afterPhotos: pool((b) => b.after_photos),
-      uploadBookingId: group[0].booking_id,
+      note: first.group_note || first.note || undefined,
+      beforePhotos: first.before_photos ?? [],
+      afterPhotos: first.after_photos ?? [],
+      groupId: first.booking_group_id ?? first.booking_id,
     }
   })
 }
@@ -236,16 +232,16 @@ export default function TreatmentHistoryModal({
   } | null>(null)
   const fileInputRef = useRef<HTMLInputElement>(null)
   // 업로드 버튼은 카드마다·전/후 그룹마다 여러 개라 숨겨진 input 하나를 공유함 — 어느
-  // 예약의 어느 그룹에 올리는 건지 클릭 시점에 기록해 뒀다가 onChange에서 꺼내 씀
-  const [uploadTarget, setUploadTarget] = useState<{ bookingId: string; type: 'before' | 'after' } | null>(null)
+  // 방문(그룹)의 어느 쪽에 올리는 건지 클릭 시점에 기록해 뒀다가 onChange에서 꺼내 씀
+  const [uploadTarget, setUploadTarget] = useState<{ groupId: string; type: 'before' | 'after' } | null>(null)
 
   const uploadMut = useUploadBookingPhoto()
   const deleteMut = useDeleteBookingPhoto()
 
   if (!isOpen || bookings.length === 0) return null
 
-  const openUpload = (bookingId: string, type: 'before' | 'after') => {
-    setUploadTarget({ bookingId, type })
+  const openUpload = (groupId: string, type: 'before' | 'after') => {
+    setUploadTarget({ groupId, type })
     fileInputRef.current?.click()
   }
 
@@ -280,7 +276,7 @@ export default function TreatmentHistoryModal({
             const files = e.target.files
             if (!files || !uploadTarget) return
             Array.from(files).forEach((file) => {
-              uploadMut.mutate({ bookingId: uploadTarget.bookingId, type: uploadTarget.type, file, customerId })
+              uploadMut.mutate({ groupId: uploadTarget.groupId, type: uploadTarget.type, file, customerId })
             })
             e.target.value = ''
             setUploadTarget(null)
@@ -304,8 +300,8 @@ export default function TreatmentHistoryModal({
                 onPhotoClick={(i) =>
                   setLightbox({ photos: visit.beforePhotos.map((p) => p.url), index: i })
                 }
-                onUpload={() => openUpload(visit.uploadBookingId, 'before')}
-                onDeletePhoto={(bookingId, photoId) => deleteMut.mutate({ bookingId, photoId, customerId })}
+                onUpload={() => openUpload(visit.groupId, 'before')}
+                onDeletePhoto={(photoId) => deleteMut.mutate({ groupId: visit.groupId, photoId, customerId })}
                 photoLimit={7}
               />
               <div className={styles.photosDivider} />
@@ -315,8 +311,8 @@ export default function TreatmentHistoryModal({
                 onPhotoClick={(i) =>
                   setLightbox({ photos: visit.afterPhotos.map((p) => p.url), index: i })
                 }
-                onUpload={() => openUpload(visit.uploadBookingId, 'after')}
-                onDeletePhoto={(bookingId, photoId) => deleteMut.mutate({ bookingId, photoId, customerId })}
+                onUpload={() => openUpload(visit.groupId, 'after')}
+                onDeletePhoto={(photoId) => deleteMut.mutate({ groupId: visit.groupId, photoId, customerId })}
                 photoLimit={7}
               />
             </div>

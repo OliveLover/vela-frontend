@@ -10,19 +10,22 @@ import Pagination from '../../../components/ui/pagination/Pagination.tsx'
 import { useAllCustomerMemberships } from '../../../features/memberships/api/useMemberships.ts'
 import type { CustomerMembershipOverview, MembershipType } from '../../../features/memberships/types.ts'
 import { useIsMobile } from '../../../hooks/useIsMobile.ts'
-import { useAuthStore } from '../../../store/authStore.ts'
+import { getActiveShop, useAuthStore } from '../../../store/authStore.ts'
 import { useUIStore } from '../../../store/uiStore.ts'
+import { membershipToRow, type PaymentHistoryRow } from '../payments/paymentHistory.ts'
+import PaymentReceiptModal from '../payments/PaymentReceiptModal.tsx'
 import styles from './MembershipOverviewPage.module.css'
 
 const PAGE_SIZE = 15
 
-type UsageStatus = 'active' | 'exhausted' | 'expired'
+type UsageStatus = 'active' | 'exhausted' | 'expired' | 'refunded'
 
 const STATUS_OPTIONS: { label: string; value: UsageStatus | undefined }[] = [
   { label: '전체', value: undefined },
   { label: '사용중', value: 'active' },
   { label: '소진', value: 'exhausted' },
   { label: '만료', value: 'expired' },
+  { label: '환불', value: 'refunded' },
 ]
 
 const TYPE_OPTIONS: { label: string; value: MembershipType | undefined }[] = [
@@ -32,12 +35,13 @@ const TYPE_OPTIONS: { label: string; value: MembershipType | undefined }[] = [
 ]
 
 const typeLabel: Record<MembershipType, string> = { AMOUNT: '금액형', COUNT: '횟수형' }
-const statusLabel: Record<UsageStatus, string> = { active: '사용중', exhausted: '소진', expired: '만료' }
-const statusVariant: Record<UsageStatus, 'success' | 'warning' | 'neutral'> = {
-  active: 'success', exhausted: 'warning', expired: 'neutral',
+const statusLabel: Record<UsageStatus, string> = { active: '사용중', exhausted: '소진', expired: '만료', refunded: '환불' }
+const statusVariant: Record<UsageStatus, 'success' | 'warning' | 'neutral' | 'danger'> = {
+  active: 'success', exhausted: 'warning', expired: 'neutral', refunded: 'danger',
 }
 
 function getUsageStatus(m: CustomerMembershipOverview): UsageStatus {
+  if (m.is_refunded) return 'refunded'
   if (m.is_expired) return 'expired'
   const remaining = m.type === 'AMOUNT' ? (m.remaining_amount ?? 0) : (m.remaining_count ?? 0)
   if (remaining <= 0) return 'exhausted'
@@ -110,6 +114,7 @@ function getDaysLeftVariant(days: number | null): 'success' | 'warning' | 'neutr
 export default function MembershipOverviewPage() {
   const { user } = useAuthStore()
   const userId = user?.userId ?? ''
+  const shopId = (user ? getActiveShop(user)?.shop_id : undefined) ?? ''
   const isMobile = useIsMobile(1279)
   const isTrulyMobile = useIsMobile(767)
   const { sidebarOpen } = useUIStore()
@@ -122,8 +127,15 @@ export default function MembershipOverviewPage() {
   const [filterModalOpen, setFilterModalOpen] = useState(false)
   const [mobileSearchInput, setMobileSearchInput] = useState('')
   const [mobileExpanded, setMobileExpanded] = useState(false)
+  const [receiptModalOpen, setReceiptModalOpen] = useState(false)
+  const [selectedRow, setSelectedRow] = useState<PaymentHistoryRow | null>(null)
   const mobileFilterRef = useRef<HTMLDivElement>(null)
   const mobileDebounceRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+
+  const openReceipt = (m: CustomerMembershipOverview) => {
+    setSelectedRow(membershipToRow(m))
+    setReceiptModalOpen(true)
+  }
 
   const { data: memberships = [], isLoading, isFetching } = useAllCustomerMemberships(userId)
 
@@ -263,6 +275,16 @@ export default function MembershipOverviewPage() {
       width: 100,
       valueFormatter: (p) => p.value || '-',
     },
+    {
+      headerName: '',
+      width: 60,
+      resizable: false,
+      cellRenderer: (p: { data?: CustomerMembershipOverview }) => (
+        <button className={styles.detailBtn} onClick={() => p.data && openReceipt(p.data)}>
+          <MdSearch size={16} />
+        </button>
+      ),
+    },
   ]
 
   if (isLoading && !memberships.length) {
@@ -388,6 +410,9 @@ export default function MembershipOverviewPage() {
                   <StatusBadge label={typeLabel[m.type]} variant={m.type === 'AMOUNT' ? 'info' : 'teal'} />
                   <StatusBadge label={statusLabel[s]} variant={statusVariant[s]} />
                 </div>
+                <button className={styles.detailBtn} onClick={() => openReceipt(m)}>
+                  <MdSearch size={16} />
+                </button>
               </div>
               <div className={styles.cardBody}>
                 <div className={styles.cardRow}>
@@ -450,6 +475,13 @@ export default function MembershipOverviewPage() {
           ]}
         />
       )}
+
+      <PaymentReceiptModal
+        isOpen={receiptModalOpen}
+        onClose={() => setReceiptModalOpen(false)}
+        row={selectedRow}
+        shopId={shopId}
+      />
     </div>
   )
 }

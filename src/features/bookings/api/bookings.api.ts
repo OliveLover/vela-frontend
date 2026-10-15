@@ -60,6 +60,7 @@ export interface BookingResponseDto {
   consultation_id?: string | null
   before_photos?: BookingPhoto[]
   after_photos?: BookingPhoto[]
+  checkout_id?: string | null
 }
 
 // LocalTime이 "HH:mm:ss"로 내려올 수 있어 "HH:mm"로 통일
@@ -111,6 +112,7 @@ export function toBooking(dto: BookingResponseDto, shopId: string): Booking {
     consultation_id: dto.consultation_id ?? undefined,
     before_photos: dto.before_photos ?? undefined,
     after_photos: dto.after_photos ?? undefined,
+    checkout_id: dto.checkout_id ?? undefined,
   }
 }
 
@@ -164,6 +166,7 @@ export async function processPayment(id: string, req: ProcessPaymentInput): Prom
     apply_credit_amount: req.apply_credit_amount,
     use_membership_id: req.use_membership_id,
     use_subscription_item_id: req.use_subscription_item_id,
+    checkout_id: req.checkout_id,
   })
   return toBooking(data.data, '')
 }

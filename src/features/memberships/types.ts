@@ -43,6 +43,10 @@ export interface CustomerMembership {
   purchased_at: string
   expires_at?: string
   is_expired: boolean
+  // 환불 관련(2026-10-14) — 결제 모달의 회원권 차감 피커에서 환불된 회원권을 제외하는 용도
+  refunded_at?: string
+  is_refunded: boolean
+  checkout_id?: string
 }
 
 // 회원권 현황 페이지(매장 전체 조회)용 — CustomerMembership에 고객 정보가 평탄화돼서 같이 옴
@@ -65,6 +69,10 @@ export interface CustomerMembershipOverview {
   expires_at?: string
   is_expired: boolean
   updated_by_name?: string
+  // 환불 관련(2026-10-14) — "수납 이력"/"회원권 이력" 화면에서 환불 상태를 보여주고 환불 버튼을 제어
+  refunded_at?: string
+  is_refunded: boolean
+  checkout_id?: string
 }
 
 export interface MembershipTransaction {

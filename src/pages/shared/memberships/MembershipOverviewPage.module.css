@@ -10,6 +10,26 @@
   justify-content: center;
 }
 
+.detailBtn {
+  width: 30px;
+  height: 30px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--color-text-secondary);
+  cursor: pointer;
+  transition:
+    background 0.15s,
+    color 0.15s;
+}
+.detailBtn:hover {
+  background: var(--color-primary-light);
+  color: var(--color-primary);
+}
+
 .valueBadgeWrap {
   display: flex;
   align-items: center;
@@ -375,6 +395,9 @@
 }
 .usageBarFill_neutral {
   background: var(--color-text-secondary);
+}
+.usageBarFill_danger {
+  background: var(--color-danger);
 }
 .usagePercentText {
   min-width: 34px;

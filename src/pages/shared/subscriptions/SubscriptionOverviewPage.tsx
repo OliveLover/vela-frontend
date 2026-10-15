@@ -10,19 +10,22 @@ import Pagination from '../../../components/ui/pagination/Pagination.tsx'
 import { useAllCustomerSubscriptions } from '../../../features/subscriptions/api/useSubscriptions.ts'
 import type { CustomerSubscriptionOverview, CycleUnit, SubscriptionItemType } from '../../../features/subscriptions/types.ts'
 import { useIsMobile } from '../../../hooks/useIsMobile.ts'
-import { useAuthStore } from '../../../store/authStore.ts'
+import { getActiveShop, useAuthStore } from '../../../store/authStore.ts'
 import { useUIStore } from '../../../store/uiStore.ts'
+import { subscriptionToRow, type PaymentHistoryRow } from '../payments/paymentHistory.ts'
+import PaymentReceiptModal from '../payments/PaymentReceiptModal.tsx'
 import styles from './SubscriptionOverviewPage.module.css'
 
 const PAGE_SIZE = 15
 
-type UsageStatus = 'active' | 'exhausted' | 'expired'
+type UsageStatus = 'active' | 'exhausted' | 'expired' | 'refunded'
 
 const STATUS_OPTIONS: { label: string; value: UsageStatus | undefined }[] = [
   { label: '전체', value: undefined },
   { label: '사용중', value: 'active' },
   { label: '소진', value: 'exhausted' },
   { label: '만료', value: 'expired' },
+  { label: '환불', value: 'refunded' },
 ]
 
 const CYCLE_OPTIONS: { label: string; value: CycleUnit | undefined }[] = [
@@ -39,14 +42,15 @@ const TYPE_OPTIONS: { label: string; value: SubscriptionItemType | undefined }[]
 
 const cycleLabel: Record<CycleUnit, string> = { WEEK: '주', MONTH: '월' }
 const typeLabel: Record<SubscriptionItemType, string> = { AMOUNT: '금액형', COUNT: '횟수형' }
-const statusLabel: Record<UsageStatus, string> = { active: '사용중', exhausted: '소진', expired: '만료' }
-const statusVariant: Record<UsageStatus, 'success' | 'warning' | 'neutral'> = {
-  active: 'success', exhausted: 'warning', expired: 'neutral',
+const statusLabel: Record<UsageStatus, string> = { active: '사용중', exhausted: '소진', expired: '만료', refunded: '환불' }
+const statusVariant: Record<UsageStatus, 'success' | 'warning' | 'neutral' | 'danger'> = {
+  active: 'success', exhausted: 'warning', expired: 'neutral', refunded: 'danger',
 }
 
 // 구독 항목은 횟수형이면 항상, 금액형도 이월 없이 설정돼 있으면 주기마다 그대로 리셋되므로
-// "소진"은 회원권처럼 영구적인 게 아니라 이번 주기만 다 쓴 상태 — 만료만 영구적인 상태임
+// "소진"은 회원권처럼 영구적인 게 아니라 이번 주기만 다 쓴 상태 — 만료/환불만 영구적인 상태임
 function getUsageStatus(s: CustomerSubscriptionOverview): UsageStatus {
+  if (s.is_refunded) return 'refunded'
   if (s.is_expired) return 'expired'
   const remaining = s.type === 'AMOUNT' ? (s.remaining_amount ?? 0) : (s.remaining_count ?? 0)
   if (remaining <= 0) return 'exhausted'
@@ -116,6 +120,7 @@ function getDaysLeftVariant(days: number): 'success' | 'warning' | 'neutral' {
 export default function SubscriptionOverviewPage() {
   const { user } = useAuthStore()
   const userId = user?.userId ?? ''
+  const shopId = (user ? getActiveShop(user)?.shop_id : undefined) ?? ''
   const isMobile = useIsMobile(1279)
   const isTrulyMobile = useIsMobile(767)
   const { sidebarOpen } = useUIStore()
@@ -129,8 +134,15 @@ export default function SubscriptionOverviewPage() {
   const [filterModalOpen, setFilterModalOpen] = useState(false)
   const [mobileSearchInput, setMobileSearchInput] = useState('')
   const [mobileExpanded, setMobileExpanded] = useState(false)
+  const [receiptModalOpen, setReceiptModalOpen] = useState(false)
+  const [selectedRow, setSelectedRow] = useState<PaymentHistoryRow | null>(null)
   const mobileFilterRef = useRef<HTMLDivElement>(null)
   const mobileDebounceRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+
+  const openReceipt = (s: CustomerSubscriptionOverview) => {
+    setSelectedRow(subscriptionToRow(s))
+    setReceiptModalOpen(true)
+  }
 
   const { data: subscriptions = [], isLoading, isFetching } = useAllCustomerSubscriptions(userId)
 
@@ -289,6 +301,16 @@ export default function SubscriptionOverviewPage() {
       width: 100,
       valueFormatter: (p) => p.value || '-',
     },
+    {
+      headerName: '',
+      width: 60,
+      resizable: false,
+      cellRenderer: (p: { data?: CustomerSubscriptionOverview }) => (
+        <button className={styles.detailBtn} onClick={() => p.data && openReceipt(p.data)}>
+          <MdSearch size={16} />
+        </button>
+      ),
+    },
   ]
 
   if (isLoading && !subscriptions.length) {
@@ -429,6 +451,9 @@ export default function SubscriptionOverviewPage() {
                   <StatusBadge label={cycleLabel[s.cycle_unit]} variant="neutral" />
                   <StatusBadge label={statusLabel[usageStatus]} variant={statusVariant[usageStatus]} />
                 </div>
+                <button className={styles.detailBtn} onClick={() => openReceipt(s)}>
+                  <MdSearch size={16} />
+                </button>
               </div>
               <div className={styles.cardBody}>
                 <div className={styles.cardRow}>
@@ -505,6 +530,13 @@ export default function SubscriptionOverviewPage() {
           ]}
         />
       )}
+
+      <PaymentReceiptModal
+        isOpen={receiptModalOpen}
+        onClose={() => setReceiptModalOpen(false)}
+        row={selectedRow}
+        shopId={shopId}
+      />
     </div>
   )
 }

@@ -85,6 +85,10 @@ export interface CustomerSubscription {
   expires_at: string
   is_expired: boolean
   items: CustomerSubscriptionItem[]
+  // 환불 관련(2026-10-14) — 결제 모달의 구독 차감 피커에서 환불된 구독을 제외하는 용도
+  refunded_at?: string
+  is_refunded: boolean
+  checkout_id?: string
 }
 
 // 정기구독 현황 페이지(매장 전체 조회)용 — 한 구독에 서비스별 항목이 여러 개일 수 있어서
@@ -113,6 +117,10 @@ export interface CustomerSubscriptionOverview {
   expires_at: string
   is_expired: boolean
   updated_by_name?: string
+  // 환불 관련(2026-10-14) — "수납 이력"/"정기구독 이력" 화면에서 환불 상태를 보여주고 환불 버튼을 제어
+  refunded_at?: string
+  is_refunded: boolean
+  checkout_id?: string
 }
 
 export interface SubscriptionTransaction {

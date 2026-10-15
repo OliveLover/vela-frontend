@@ -35,11 +35,18 @@ export const qk = {
 
   services: { all: (userId: string) => ['services', userId] as const },
   membershipPlans: { all: (userId: string) => ['membershipPlans', userId] as const },
-  allCustomerMemberships: { all: (userId: string) => ['allCustomerMemberships', userId] as const },
+  allCustomerMemberships: {
+    all: (userId: string) => ['allCustomerMemberships', userId] as const,
+    refunds: (membershipId: string) => ['allCustomerMemberships', 'refunds', membershipId] as const,
+  },
   // 주의: qk.subscriptions/qk.plans는 SaaS 과금(매장이 구독하는 요금제, admin 영역)이라 이름이 겹침 —
   // 이건 매장이 "고객"에게 파는 정기구독 상품이라 subscriptionPlans로 구분
   subscriptionPlans: { all: (userId: string) => ['subscriptionPlans', userId] as const },
-  allCustomerSubscriptions: { all: (userId: string) => ['allCustomerSubscriptions', userId] as const },
+  allCustomerSubscriptions: {
+    all: (userId: string) => ['allCustomerSubscriptions', userId] as const,
+    refunds: (subscriptionId: string) => ['allCustomerSubscriptions', 'refunds', subscriptionId] as const,
+  },
+  allCreditTopUps: { all: (userId: string) => ['allCreditTopUps', userId] as const },
   staff: {
     all: (userId: string) => ['staff', userId] as const,
     bookable: (userId: string) => ['staff', 'bookable', userId] as const,

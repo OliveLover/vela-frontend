@@ -12,8 +12,8 @@ function apiMsg(err: unknown, fallback: string): string {
 export function useUploadBookingPhoto() {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: ({ bookingId, type, file }: { bookingId: string; type: 'before' | 'after'; file: File; customerId: string }) =>
-      uploadBookingPhoto(bookingId, type, file),
+    mutationFn: ({ groupId, type, file }: { groupId: string; type: 'before' | 'after'; file: File; customerId: string }) =>
+      uploadBookingPhoto(groupId, type, file),
     onSuccess: (_photo, { customerId }) => {
       qc.invalidateQueries({ queryKey: qk.customers.bookings(customerId) })
     },
@@ -27,8 +27,8 @@ export function useUploadBookingPhoto() {
 export function useDeleteBookingPhoto() {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: ({ bookingId, photoId }: { bookingId: string; photoId: string; customerId: string }) =>
-      deleteBookingPhoto(bookingId, photoId),
+    mutationFn: ({ groupId, photoId }: { groupId: string; photoId: string; customerId: string }) =>
+      deleteBookingPhoto(groupId, photoId),
     onSuccess: (_void, { customerId }) => {
       qc.invalidateQueries({ queryKey: qk.customers.bookings(customerId) })
       toast.success('사진이 삭제됐어요')

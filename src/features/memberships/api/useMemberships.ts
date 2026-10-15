@@ -2,7 +2,7 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tansta
 import { qk } from '../../../api/queryKeys.ts'
 import type { ApiError } from '../../../api/client.ts'
 import { toast } from '../../../store/toastStore.ts'
-import type { PaymentLineItem } from '../../bookings/types.ts'
+import type { PaymentLineItem, ProcessRefundInput } from '../../bookings/types.ts'
 import type { MembershipPlan, MembershipPlanInput } from '../types.ts'
 import {
   adjustCustomerMembership,
@@ -11,8 +11,10 @@ import {
   getAllCustomerMemberships,
   getCustomerMemberships,
   getMembershipPlans,
+  getMembershipRefunds,
   getMembershipTransactions,
   purchaseMembership,
+  refundMembership,
   updateMembershipPlan,
 } from './memberships.api.ts'
 
@@ -111,12 +113,39 @@ export function useMembershipTransactions(customerId: string | undefined, member
 export function usePurchaseMembership(customerId: string | undefined) {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: ({ planId, payments }: { planId: string; payments: PaymentLineItem[] }) =>
-      purchaseMembership(customerId!, planId, payments),
+    mutationFn: ({ planId, payments, checkoutId }: { planId: string; payments: PaymentLineItem[]; checkoutId?: string }) =>
+      purchaseMembership(customerId!, planId, payments, checkoutId),
     onSuccess: () => {
       if (customerId) qc.invalidateQueries({ queryKey: qk.customers.memberships(customerId) })
       toast.success('회원권이 등록됐어요')
     },
     onError: () => toast.error('회원권 등록에 실패했어요'),
+  })
+}
+
+export function useMembershipRefunds(membershipId: string | undefined) {
+  return useQuery({
+    queryKey: qk.allCustomerMemberships.refunds(membershipId ?? ''),
+    queryFn: () => getMembershipRefunds(membershipId!),
+    enabled: !!membershipId,
+  })
+}
+
+// 회원권 환불(2026-10-14) — "수납 이력"/"회원권 이력" 화면 양쪽에서 씀. customerId는 선택 사항(수납
+// 이력 쪽은 고객별 회원권 캐시를 안 쓰므로 생략 가능)
+export function useRefundMembership(userId: string) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: ({ membershipId, req }: { membershipId: string; req: ProcessRefundInput; customerId?: string }) =>
+      refundMembership(membershipId, req),
+    onSuccess: (_data, variables) => {
+      qc.invalidateQueries({ queryKey: qk.allCustomerMemberships.all(userId) })
+      qc.invalidateQueries({ queryKey: qk.allCustomerMemberships.refunds(variables.membershipId) })
+      if (variables.customerId) {
+        qc.invalidateQueries({ queryKey: qk.customers.memberships(variables.customerId) })
+      }
+      toast.success('환불 처리됐어요')
+    },
+    onError: () => toast.error('환불 처리에 실패했어요'),
   })
 }

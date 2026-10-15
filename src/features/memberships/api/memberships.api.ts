@@ -1,5 +1,6 @@
 import apiClient from '../../../api/client.ts'
-import type { PaymentLineItem } from '../../bookings/types.ts'
+import { toRefundHistoryItem, type RefundLineItemResponseDto } from '../../bookings/api/bookings.api.ts'
+import type { PaymentLineItem, ProcessRefundInput, RefundHistoryItem } from '../../bookings/types.ts'
 import type {
   CustomerMembership,
   CustomerMembershipOverview,
@@ -56,15 +57,21 @@ function toCustomerMembership(dto: CustomerMembershipDto): CustomerMembership {
   }
 }
 
-// 카드+현금처럼 나눠 낼 수 있어서 payments 배열로 보냄 — 합계가 상품 가격과 같아야 함(백엔드 검증)
+// 카드+현금처럼 나눠 낼 수 있어서 payments 배열로 보냄 — 합계가 상품 가격과 같아야 함(백엔드 검증).
+// checkoutId는 수납 처리(CheckoutPage)에서 다른 구매와 한 번에 묶어 결제했을 때만 보냄
 export async function purchaseMembership(
   customerId: string,
   planId: string,
-  payments: PaymentLineItem[]
+  payments: PaymentLineItem[],
+  checkoutId?: string
 ): Promise<CustomerMembership> {
   const { data } = await apiClient.post<ApiResponse<CustomerMembershipDto>>(
     `/customers/${customerId}/memberships`,
-    { plan_id: planId, payments: payments.map((p) => ({ method: p.method.toUpperCase(), amount: p.amount })) }
+    {
+      plan_id: planId,
+      payments: payments.map((p) => ({ method: p.method.toUpperCase(), amount: p.amount })),
+      checkout_id: checkoutId,
+    }
   )
   return toCustomerMembership(data.data)
 }
@@ -107,6 +114,34 @@ export async function adjustCustomerMembership(
       ? (dto.payment_method.toLowerCase() as MembershipPaymentMethod)
       : undefined,
   }
+}
+
+// 회원권 환불(2026-10-14) — 예약 환불과 같은 설계: 직원이 환불 방법·금액을 직접 고름
+export async function refundMembership(
+  membershipId: string,
+  req: ProcessRefundInput
+): Promise<CustomerMembershipOverview> {
+  const { data } = await apiClient.post<ApiResponse<CustomerMembershipOverviewDto>>(
+    `/memberships/${membershipId}/refund`,
+    {
+      refunds: req.refunds.map((r) => ({ method: r.method.toUpperCase(), amount: r.amount })),
+      note: req.note,
+    }
+  )
+  const dto = data.data
+  return {
+    ...dto,
+    payment_method: dto.payment_method
+      ? (dto.payment_method.toLowerCase() as MembershipPaymentMethod)
+      : undefined,
+  }
+}
+
+export async function getMembershipRefunds(membershipId: string): Promise<RefundHistoryItem[]> {
+  const { data } = await apiClient.get<ApiResponse<RefundLineItemResponseDto[]>>(
+    `/memberships/${membershipId}/refunds`
+  )
+  return data.data.map(toRefundHistoryItem)
 }
 
 export async function getMembershipTransactions(

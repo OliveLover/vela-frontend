@@ -2,7 +2,7 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tansta
 import { qk } from '../../../api/queryKeys.ts'
 import type { ApiError } from '../../../api/client.ts'
 import { toast } from '../../../store/toastStore.ts'
-import type { PaymentLineItem } from '../../bookings/types.ts'
+import type { PaymentLineItem, ProcessRefundInput } from '../../bookings/types.ts'
 import type { SubscriptionPlanInput } from '../types.ts'
 import {
   adjustCustomerSubscriptionExpiry,
@@ -12,8 +12,10 @@ import {
   getAllCustomerSubscriptions,
   getCustomerSubscriptions,
   getSubscriptionPlans,
+  getSubscriptionRefunds,
   getSubscriptionTransactions,
   purchaseSubscription,
+  refundSubscription,
   updateSubscriptionPlan,
 } from './subscriptions.api.ts'
 
@@ -134,12 +136,38 @@ export function useSubscriptionTransactions(
 export function usePurchaseSubscription(customerId: string | undefined) {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: ({ planId, payments }: { planId: string; payments: PaymentLineItem[] }) =>
-      purchaseSubscription(customerId!, planId, payments),
+    mutationFn: ({ planId, payments, checkoutId }: { planId: string; payments: PaymentLineItem[]; checkoutId?: string }) =>
+      purchaseSubscription(customerId!, planId, payments, checkoutId),
     onSuccess: () => {
       if (customerId) qc.invalidateQueries({ queryKey: qk.customers.customerSubscriptions(customerId) })
       toast.success('구독이 등록됐어요')
     },
     onError: () => toast.error('구독 등록에 실패했어요'),
+  })
+}
+
+export function useSubscriptionRefunds(subscriptionId: string | undefined) {
+  return useQuery({
+    queryKey: qk.allCustomerSubscriptions.refunds(subscriptionId ?? ''),
+    queryFn: () => getSubscriptionRefunds(subscriptionId!),
+    enabled: !!subscriptionId,
+  })
+}
+
+// 구독 환불(2026-10-14) — "수납 이력"/"정기구독 이력" 화면 양쪽에서 씀
+export function useRefundSubscription(userId: string) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: ({ subscriptionId, req }: { subscriptionId: string; req: ProcessRefundInput; customerId?: string }) =>
+      refundSubscription(subscriptionId, req),
+    onSuccess: (_data, variables) => {
+      qc.invalidateQueries({ queryKey: qk.allCustomerSubscriptions.all(userId) })
+      qc.invalidateQueries({ queryKey: qk.allCustomerSubscriptions.refunds(variables.subscriptionId) })
+      if (variables.customerId) {
+        qc.invalidateQueries({ queryKey: qk.customers.customerSubscriptions(variables.customerId) })
+      }
+      toast.success('환불 처리됐어요')
+    },
+    onError: () => toast.error('환불 처리에 실패했어요'),
   })
 }

@@ -8,18 +8,27 @@ import StatusBadge from '../../../components/ui/badge/StatusBadge.tsx'
 import Spinner from '../../../components/ui/loader/Spinner.tsx'
 import Pagination from '../../../components/ui/pagination/Pagination.tsx'
 import { usePaymentHistoryAll } from '../../../features/bookings/api/useBookings.ts'
+import { useAllCreditTopUps } from '../../../features/customers/api/useCustomers.ts'
 import { useAllCustomerMemberships } from '../../../features/memberships/api/useMemberships.ts'
 import { useAllCustomerSubscriptions } from '../../../features/subscriptions/api/useSubscriptions.ts'
 import { useIsMobile } from '../../../hooks/useIsMobile.ts'
 import { getActiveShop, useAuthStore } from '../../../store/authStore.ts'
 import { useUIStore } from '../../../store/uiStore.ts'
-import { bookingToRow, formatAmount, membershipToRow, subscriptionToRow, type PaymentHistoryRow } from './paymentHistory.ts'
+import {
+  bookingToRow,
+  creditTopUpToRow,
+  formatAmount,
+  membershipToRow,
+  mergeByCheckoutId,
+  subscriptionToRow,
+  type PaymentHistoryRow,
+} from './paymentHistory.ts'
 import PaymentReceiptModal from './PaymentReceiptModal.tsx'
 import styles from './PaymentHistoryPage.module.css'
 
 const PAGE_SIZE = 15
 
-type StatusKey = '결제' | '미수금' | '취소' | '노쇼' | '환불'
+type StatusKey = '결제' | '미수금' | '취소' | '노쇼' | '환불' | '충전'
 
 const STATUS_OPTIONS: { label: string; value: StatusKey | undefined }[] = [
   { label: '전체', value: undefined },
@@ -28,6 +37,7 @@ const STATUS_OPTIONS: { label: string; value: StatusKey | undefined }[] = [
   { label: '취소', value: '취소' },
   { label: '노쇼', value: '노쇼' },
   { label: '환불', value: '환불' },
+  { label: '충전', value: '충전' },
 ]
 
 export default function PaymentHistoryPage() {
@@ -53,9 +63,10 @@ export default function PaymentHistoryPage() {
   const { data: bookings = [], isLoading: bookingsLoading, isFetching: bookingsFetching } = usePaymentHistoryAll(shopId)
   const { data: memberships = [], isLoading: membershipsLoading, isFetching: membershipsFetching } = useAllCustomerMemberships(userId)
   const { data: subscriptions = [], isLoading: subscriptionsLoading, isFetching: subscriptionsFetching } = useAllCustomerSubscriptions(userId)
+  const { data: creditTopUps = [], isLoading: creditLoading, isFetching: creditFetching } = useAllCreditTopUps(userId)
 
-  const isLoading = bookingsLoading || membershipsLoading || subscriptionsLoading
-  const isFetching = bookingsFetching || membershipsFetching || subscriptionsFetching
+  const isLoading = bookingsLoading || membershipsLoading || subscriptionsLoading || creditLoading
+  const isFetching = bookingsFetching || membershipsFetching || subscriptionsFetching || creditFetching
 
   // 정기구독 현황 응답은 서비스 항목 하나당 한 줄로 평탄화돼 있어서, 구독 하나의 구매 기록은
   // subscription_id가 같은 첫 줄만 남기고 나머지는 걸러냄(안 그러면 같은 결제가 항목 수만큼 중복됨)
@@ -67,9 +78,14 @@ export default function PaymentHistoryPage() {
       seenSubscriptionIds.add(s.subscription_id)
       subRows.push(subscriptionToRow(s))
     }
-    const all = [...bookings.map(bookingToRow), ...memberships.map(membershipToRow), ...subRows]
-    return all.sort((a, b) => new Date(b.sortTime).getTime() - new Date(a.sortTime).getTime())
-  }, [bookings, memberships, subscriptions])
+    const all = [
+      ...bookings.map(bookingToRow),
+      ...memberships.map(membershipToRow),
+      ...subRows,
+      ...creditTopUps.map(creditTopUpToRow),
+    ]
+    return mergeByCheckoutId(all).sort((a, b) => new Date(b.sortTime).getTime() - new Date(a.sortTime).getTime())
+  }, [bookings, memberships, subscriptions, creditTopUps])
 
   useEffect(() => {
     if (!mobileExpanded) return
@@ -427,6 +443,7 @@ export default function PaymentHistoryPage() {
         onClose={() => setReceiptModalOpen(false)}
         row={selectedRow}
         shopId={shopId}
+        onSelectSubRow={setSelectedRow}
       />
     </div>
   )

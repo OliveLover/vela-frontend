@@ -301,3 +301,23 @@
   background: var(--color-danger-bg);
   color: var(--color-danger);
 }
+
+.checkoutSubRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  padding: 10px 12px;
+  border: 0.5px solid var(--color-border);
+  border-radius: 8px;
+  background: var(--color-bg);
+  color: var(--color-text-secondary);
+  font-size: 13px;
+  cursor: pointer;
+  transition: border-color 0.15s;
+  text-align: left;
+}
+.checkoutSubRow:hover {
+  border-color: var(--color-primary);
+}

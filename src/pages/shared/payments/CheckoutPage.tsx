@@ -242,14 +242,18 @@ export default function CheckoutPage() {
 
     const allocations = allocatePayments(lines, targets.map((t) => t.amount))
 
+    // 수납 이력에서 "회원권 1개 + 서비스 1개"처럼 한 번에 합쳐 보여주기 위한 꼬리표 — 항목이
+    // 하나뿐이어도 항상 부여(나중에 영수증번호 기반 조회 등에도 쓸 수 있게)
+    const checkoutId = crypto.randomUUID()
+
     try {
       for (let i = 0; i < targets.length; i++) {
         const t = targets[i]
         const payments = allocations[i]
         if (t.type === 'membership' && t.planId) {
-          await purchaseMut.mutateAsync({ planId: t.planId, payments })
+          await purchaseMut.mutateAsync({ planId: t.planId, payments, checkoutId })
         } else if (t.type === 'subscription' && t.planId) {
-          await purchaseSubscriptionMut.mutateAsync({ planId: t.planId, payments })
+          await purchaseSubscriptionMut.mutateAsync({ planId: t.planId, payments, checkoutId })
         } else if (t.type === 'booking' && t.booking) {
           await processPaymentMut.mutateAsync({
             id: t.booking.booking_id,
@@ -262,10 +266,11 @@ export default function CheckoutPage() {
               note: t.booking.note,
               reset_confirmation: false,
               apply_credit_amount: 0,
+              checkout_id: checkoutId,
             },
           })
         } else if (t.type === 'credit') {
-          await addCreditMut.mutateAsync({ id: selectedCustomer.customer_id, payments })
+          await addCreditMut.mutateAsync({ id: selectedCustomer.customer_id, payments, checkoutId })
         }
       }
       toast.success('수납이 완료됐어요')

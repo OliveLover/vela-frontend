@@ -1,5 +1,6 @@
 import apiClient from '../../../api/client.ts'
-import type { PaymentLineItem } from '../../bookings/types.ts'
+import { toRefundHistoryItem, type RefundLineItemResponseDto } from '../../bookings/api/bookings.api.ts'
+import type { PaymentLineItem, ProcessRefundInput, RefundHistoryItem } from '../../bookings/types.ts'
 import type {
   CustomerSubscription,
   CustomerSubscriptionItem,
@@ -57,15 +58,21 @@ function toCustomerSubscription(dto: CustomerSubscriptionDto): CustomerSubscript
   }
 }
 
-// 카드+현금처럼 나눠 낼 수 있어서 payments 배열로 보냄 — 합계가 상품 가격과 같아야 함(백엔드 검증)
+// 카드+현금처럼 나눠 낼 수 있어서 payments 배열로 보냄 — 합계가 상품 가격과 같아야 함(백엔드 검증).
+// checkoutId는 수납 처리(CheckoutPage)에서 다른 구매와 한 번에 묶어 결제했을 때만 보냄
 export async function purchaseSubscription(
   customerId: string,
   planId: string,
-  payments: PaymentLineItem[]
+  payments: PaymentLineItem[],
+  checkoutId?: string
 ): Promise<CustomerSubscription> {
   const { data } = await apiClient.post<ApiResponse<CustomerSubscriptionDto>>(
     `/customers/${customerId}/subscriptions`,
-    { plan_id: planId, payments: payments.map((p) => ({ method: p.method.toUpperCase(), amount: p.amount })) }
+    {
+      plan_id: planId,
+      payments: payments.map((p) => ({ method: p.method.toUpperCase(), amount: p.amount })),
+      checkout_id: checkoutId,
+    }
   )
   return toCustomerSubscription(data.data)
 }
@@ -113,6 +120,34 @@ export async function adjustCustomerSubscriptionItem(
     { remaining_value: remainingValue }
   )
   return data.data
+}
+
+// 구독 환불(2026-10-14) — 예약 환불과 같은 설계: 직원이 환불 방법·금액을 직접 고름. 백엔드는 구독에
+// 속한 서비스 항목 수만큼 평탄화된 행을 돌려줌(CustomerSubscriptionOverview와 같은 모양)
+export async function refundSubscription(
+  subscriptionId: string,
+  req: ProcessRefundInput
+): Promise<CustomerSubscriptionOverview[]> {
+  const { data } = await apiClient.post<ApiResponse<CustomerSubscriptionOverviewDto[]>>(
+    `/subscriptions/${subscriptionId}/refund`,
+    {
+      refunds: req.refunds.map((r) => ({ method: r.method.toUpperCase(), amount: r.amount })),
+      note: req.note,
+    }
+  )
+  return data.data.map((dto) => ({
+    ...dto,
+    payment_method: dto.payment_method
+      ? (dto.payment_method.toLowerCase() as SubscriptionPaymentMethod)
+      : undefined,
+  }))
+}
+
+export async function getSubscriptionRefunds(subscriptionId: string): Promise<RefundHistoryItem[]> {
+  const { data } = await apiClient.get<ApiResponse<RefundLineItemResponseDto[]>>(
+    `/subscriptions/${subscriptionId}/refunds`
+  )
+  return data.data.map(toRefundHistoryItem)
 }
 
 export async function getSubscriptionTransactions(

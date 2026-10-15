@@ -63,6 +63,9 @@ export interface Booking {
   group_booking_ids?: string[]
   // 이 예약이 어느 상담에서 나왔는지(2026-10-11) — 상담에서 "예약 잡기"로 만든 예약만 값이 있음
   consultation_id?: string
+  // 수납 처리(CheckoutPage)에서 회원권/구독/크레딧과 한 번에 묶어 결제했을 때만 값이 있는 꼬리표
+  // (2026-10-14) — booking_group_id(방문 단위 묶음)와는 완전히 별개 축
+  checkout_id?: string
   // 시술 전/후 사진(2026-10-13) — 목록 조회에선 보통 비어있고, 고객별 예약 이력 조회
   // (GET /customers/{id}/bookings)에서만 채워짐
   before_photos?: BookingPhoto[]
@@ -185,6 +188,8 @@ export interface ProcessPaymentInput {
   use_membership_id?: string
   // 직원이 '구독 차감'으로 특정 구독 항목을 선택했을 때만 그 customer_subscription_item id를 보냄
   use_subscription_item_id?: string
+  // 수납 처리(CheckoutPage)에서 회원권/구독/크레딧과 한 번에 묶어 결제했을 때만 보냄 — 일반 결제는 없음
+  checkout_id?: string
 }
 
 export interface PaymentHistoryItem {

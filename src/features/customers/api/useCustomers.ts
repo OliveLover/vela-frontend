@@ -9,6 +9,7 @@ import {
   blacklistCustomer,
   createCustomer,
   deleteCustomer,
+  getAllCreditTopUps,
   getCustomers,
   updateCustomer,
 } from './customers.api.ts'
@@ -68,12 +69,23 @@ export function useDeleteCustomer(userId: string) {
 export function useAddCredit(userId: string) {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: ({ id, payments }: { id: string; payments: PaymentLineItem[] }) => addCredit(id, payments),
+    mutationFn: ({ id, payments, checkoutId }: { id: string; payments: PaymentLineItem[]; checkoutId?: string }) =>
+      addCredit(id, payments, checkoutId),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: qk.customers.all(userId) })
+      qc.invalidateQueries({ queryKey: qk.allCreditTopUps.all(userId) })
       toast.success('선결제 잔액이 충전됐어요')
     },
     onError: (err) => toast.error(apiMsg(err, '충전에 실패했어요')),
+  })
+}
+
+// "수납 이력" 화면의 "선결제 충전" 행용(2026-10-14) — 매장 전체
+export function useAllCreditTopUps(userId: string) {
+  return useQuery({
+    queryKey: qk.allCreditTopUps.all(userId),
+    queryFn: () => getAllCreditTopUps(),
+    enabled: !!userId,
   })
 }
 

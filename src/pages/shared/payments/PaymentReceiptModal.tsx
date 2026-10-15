@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { MdAccountBalance, MdAttachMoney, MdClose, MdCreditCard } from 'react-icons/md'
+import { MdAccountBalance, MdAttachMoney, MdClose, MdCreditCard, MdSearch } from 'react-icons/md'
 import type { IconType } from 'react-icons'
 import Modal from '../../../components/ui/modal/Modal.tsx'
 import StatusBadge from '../../../components/ui/badge/StatusBadge.tsx'
@@ -7,6 +7,8 @@ import DeleteConfirmInput from '../../../components/ui/deleteConfirmInput/Delete
 import { useBookingRefunds, useRefundBooking } from '../../../features/bookings/api/useBookings.ts'
 import { useBookingGroupRefunds, useRefundBookingGroup } from '../../../features/bookings/api/useBookingGroups.ts'
 import type { PaymentMethod } from '../../../features/bookings/types.ts'
+import { useMembershipRefunds, useRefundMembership } from '../../../features/memberships/api/useMemberships.ts'
+import { useRefundSubscription, useSubscriptionRefunds } from '../../../features/subscriptions/api/useSubscriptions.ts'
 import { getActiveShop, useAuthStore } from '../../../store/authStore.ts'
 import type { PaymentHistoryRow } from './paymentHistory.ts'
 import styles from './PaymentReceiptModal.module.css'
@@ -16,12 +18,16 @@ interface PaymentReceiptModalProps {
   onClose: () => void
   row: PaymentHistoryRow | null
   shopId: string
+  // 'checkout' 합성 행을 열었을 때, 그 안의 한 항목을 눌러 그 항목의 단일 영수증으로 전환할 때 씀
+  onSelectSubRow?: (row: PaymentHistoryRow) => void
 }
 
 const kindLabel: Record<PaymentHistoryRow['kind'], string> = {
   booking: '예약',
   membership: '회원권 구매',
   subscription: '정기구독 구매',
+  credit: '선결제 충전',
+  checkout: '수납 묶음',
 }
 
 const MAX_REFUND_LINES = 5
@@ -48,9 +54,10 @@ function formatDisplay(raw: string): string {
 
 // 수납 이력은 지난 기록을 "확인"만 하는 영수증이라 대부분 수정 기능 없음(조정은 각 도메인
 // 화면에서) — 환불만 예외로 여기서 바로 처리(2026-10-10, 수납 이력에서 트리거하기로 확정됨)
-export default function PaymentReceiptModal({ isOpen, onClose, row, shopId }: PaymentReceiptModalProps) {
+export default function PaymentReceiptModal({ isOpen, onClose, row, shopId, onSelectSubRow }: PaymentReceiptModalProps) {
   const { user } = useAuthStore()
   const canManage = user ? getActiveShop(user)?.role !== 'STAFF' : false
+  const userId = user?.userId ?? ''
 
   const [confirmRefund, setConfirmRefund] = useState(false)
   const [confirmText, setConfirmText] = useState('')
@@ -60,14 +67,29 @@ export default function PaymentReceiptModal({ isOpen, onClose, row, shopId }: Pa
   const isRefunded = row?.statusLabel === '환불'
   const isGroupRow = row?.isGroupRow ?? false
   // 그룹은 "서비스 하나만 부분 환불"이 아니라 그룹 전체를 한 번에 환불함(2026-10-11) — 결제가
-  // 그룹 단위로 안 쪼개져 저장되는 것과 같은 이유로, 환불도 그룹 단위 전용 API를 씀
-  const canRefund = row?.kind === 'booking' && !isRefunded && (isGroupRow ? !!row.groupId : !!row.bookingId)
+  // 그룹 단위로 안 쪼개져 저장되는 것과 같은 이유로, 환불도 그룹 단위 전용 API를 씀. 회원권/구독도
+  // 각자 자기 환불 API를 씀(2026-10-14) — 'checkout' 합성 행 자체는 일괄 환불 개념이 없어서 제외
+  const canRefund =
+    !isRefunded &&
+    ((row?.kind === 'booking' && (isGroupRow ? !!row.groupId : !!row.bookingId)) ||
+      (row?.kind === 'membership' && !!row.membershipId) ||
+      (row?.kind === 'subscription' && !!row.subscriptionId))
   const refundMut = useRefundBooking(shopId)
   const refundGroupMut = useRefundBookingGroup(shopId)
-  const refundsQuery = useBookingRefunds(isRefunded && !isGroupRow ? row?.bookingId : undefined)
-  const groupRefundsQuery = useBookingGroupRefunds(isRefunded && isGroupRow ? row?.groupId : undefined)
-  const refunds = isGroupRow ? groupRefundsQuery.data : refundsQuery.data
-  const refundPending = isGroupRow ? refundGroupMut.isPending : refundMut.isPending
+  const refundMembershipMut = useRefundMembership(userId)
+  const refundSubscriptionMut = useRefundSubscription(userId)
+  const refundsQuery = useBookingRefunds(isRefunded && row?.kind === 'booking' && !isGroupRow ? row?.bookingId : undefined)
+  const groupRefundsQuery = useBookingGroupRefunds(isRefunded && row?.kind === 'booking' && isGroupRow ? row?.groupId : undefined)
+  const membershipRefundsQuery = useMembershipRefunds(isRefunded && row?.kind === 'membership' ? row?.membershipId : undefined)
+  const subscriptionRefundsQuery = useSubscriptionRefunds(isRefunded && row?.kind === 'subscription' ? row?.subscriptionId : undefined)
+  const refunds =
+    row?.kind === 'membership' ? membershipRefundsQuery.data :
+    row?.kind === 'subscription' ? subscriptionRefundsQuery.data :
+    isGroupRow ? groupRefundsQuery.data : refundsQuery.data
+  const refundPending =
+    row?.kind === 'membership' ? refundMembershipMut.isPending :
+    row?.kind === 'subscription' ? refundSubscriptionMut.isPending :
+    isGroupRow ? refundGroupMut.isPending : refundMut.isPending
 
   // 모달이 꺼지는(백드롭 클릭/X/ESC 전부 Modal이 이 콜백 하나로 모아줌) 모든 경로에서
   // 확인 단계 상태를 같이 정리 — effect로 isOpen을 감시하는 대신 닫히는 이벤트에서 직접 리셋
@@ -125,6 +147,16 @@ export default function PaymentReceiptModal({ isOpen, onClose, row, shopId }: Pa
         .filter((l) => (Number(l.amount) || 0) > 0)
         .map((l) => ({ method: l.method, amount: Number(l.amount) || 0 })),
       credit_refund_amount: Number(creditRefundAmount) || 0,
+    }
+    if (row.kind === 'membership') {
+      if (!row.membershipId) return
+      refundMembershipMut.mutate({ membershipId: row.membershipId, req }, { onSuccess: handleClose })
+      return
+    }
+    if (row.kind === 'subscription') {
+      if (!row.subscriptionId) return
+      refundSubscriptionMut.mutate({ subscriptionId: row.subscriptionId, req }, { onSuccess: handleClose })
+      return
     }
     if (isGroupRow) {
       if (!row.groupId) return
@@ -267,6 +299,61 @@ export default function PaymentReceiptModal({ isOpen, onClose, row, shopId }: Pa
           )}
           <DeleteConfirmInput expected="환불" value={confirmText} onChange={setConfirmText} />
         </div>
+      ) : row.kind === 'checkout' ? (
+      <div className={styles.receipt}>
+        <div className={styles.infoBox}>
+          {row.receiptNumber && (
+            <div className={styles.infoRow}>
+              <span className={styles.infoLabel}>수납번호</span>
+              <span className={styles.infoValue}>{row.receiptNumber}</span>
+            </div>
+          )}
+          <div className={styles.infoRow}>
+            <span className={styles.infoLabel}>고객</span>
+            <span className={styles.infoValue}>{row.customerName}</span>
+          </div>
+          <div className={styles.infoRow}>
+            <span className={styles.infoLabel}>전화번호</span>
+            <span className={styles.infoValue}>{row.customerPhone}</span>
+          </div>
+          <div className={styles.infoRow}>
+            <span className={styles.infoLabel}>일시</span>
+            <span className={styles.infoValue}>{row.timeLabel}</span>
+          </div>
+        </div>
+
+        <hr className={styles.divider} />
+
+        <div className={styles.lineList}>
+          <span className={styles.infoLabel}>한 번에 묶여 결제된 항목 — 눌러서 각각 상세/환불을 볼 수 있어요</span>
+          {(row.checkoutGroupRows ?? []).map((sub) => {
+            const subTotal = sub.card + sub.cash + sub.transfer + sub.credit + sub.membershipAmount + sub.subscriptionAmount
+            return (
+              <button
+                key={sub.id}
+                type="button"
+                className={styles.checkoutSubRow}
+                onClick={() => onSelectSubRow?.(sub)}
+              >
+                <span className={styles.lineLabel}>
+                  {kindLabel[sub.kind]} · {sub.itemName}
+                  {sub.statusLabel === '환불' ? ' (환불됨)' : ''}
+                  {' · '}
+                  <span className={styles.lineValue}>{subTotal.toLocaleString()}원</span>
+                </span>
+                <MdSearch size={16} />
+              </button>
+            )
+          })}
+        </div>
+
+        <hr className={styles.divider} />
+
+        <div className={styles.totalRow}>
+          <span>합계</span>
+          <span>{total.toLocaleString()}원</span>
+        </div>
+      </div>
       ) : (
       <div className={styles.receipt}>
         <div className={styles.infoBox}>
