@@ -8,8 +8,8 @@ import AdminSubscriptionsPage from '../pages/admin/subscriptions/SubscriptionsPa
 import AdminUsersPage from '../pages/admin/users/UsersPage.tsx'
 import LoginPage from '../pages/auth/LoginPage.tsx'
 import SignupPage from '../pages/auth/SignupPage.tsx'
-import ConsentFormsPage from '../pages/owner/consentForms/ConsentFormsPage.tsx'
 import OwnerDashboardPage from '../pages/owner/dashboard/DashboardPage.tsx'
+import MyPagePage from '../pages/owner/myPage/MyPagePage.tsx'
 import SettingsPage from '../pages/owner/settings/SettingsPage.tsx'
 import OwnerStatsPage from '../pages/owner/stats/StatsPage.tsx'
 import SubscriptionPage from '../pages/owner/subscription/SubscriptionPage.tsx'
@@ -247,11 +247,11 @@ export const router = createBrowserRouter([
     ),
   },
   {
-    path: '/owner/consent-forms',
+    path: '/owner/my-page',
     element: (
       <PrivateRoute roles={['OWNER']}>
         <AppLayout>
-          <ConsentFormsPage />
+          <MyPagePage />
         </AppLayout>
       </PrivateRoute>
     ),

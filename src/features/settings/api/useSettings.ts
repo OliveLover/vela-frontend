@@ -1,8 +1,14 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { qk } from '../../../api/queryKeys.ts'
 import { toast } from '../../../store/toastStore.ts'
-import type { UpdateShopSettingsRequest } from '../types.ts'
-import { deleteHoliday, getSettings, updateSettings, upsertHoliday } from './settings.api.ts'
+import type { UpdateShopBusinessInfoRequest, UpdateShopSettingsRequest } from '../types.ts'
+import {
+  deleteBusinessDocument,
+  getSettings,
+  updateBusinessInfo,
+  updateSettings,
+  uploadBusinessDocument,
+} from './settings.api.ts'
 
 export function useSettings(userId: string) {
   return useQuery({
@@ -24,26 +30,38 @@ export function useUpdateSettings(userId: string) {
   })
 }
 
-export function useUpsertHoliday(userId: string) {
+export function useUpdateBusinessInfo(userId: string) {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: (req: { date: string; reason: string }) => upsertHoliday(req),
+    mutationFn: (req: UpdateShopBusinessInfoRequest) => updateBusinessInfo(req),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: qk.settings.all(userId) })
-      toast.success('휴무일이 저장됐어요')
+      toast.success('사업자 정보가 저장됐어요')
     },
-    onError: () => toast.error('휴무일 저장에 실패했어요'),
+    onError: () => toast.error('사업자 정보 저장에 실패했어요'),
   })
 }
 
-export function useDeleteHoliday(userId: string) {
+export function useUploadBusinessDocument(userId: string) {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: (date: string) => deleteHoliday(date),
+    mutationFn: (file: File) => uploadBusinessDocument(file),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: qk.settings.all(userId) })
-      toast.success('휴무일이 삭제됐어요')
+      toast.success('사업자등록증이 업로드됐어요')
     },
-    onError: () => toast.error('휴무일 삭제에 실패했어요'),
+    onError: () => toast.error('사업자등록증 업로드에 실패했어요'),
+  })
+}
+
+export function useDeleteBusinessDocument(userId: string) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: () => deleteBusinessDocument(),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: qk.settings.all(userId) })
+      toast.success('사업자등록증이 삭제됐어요')
+    },
+    onError: () => toast.error('사업자등록증 삭제에 실패했어요'),
   })
 }

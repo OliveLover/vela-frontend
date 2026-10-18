@@ -3,12 +3,21 @@ export interface ShopSettings {
   name: string
   phone: string
   address: string
-  slot_interval: number
+  business_registration_number?: string
+  business_owner_name?: string
+  business_address?: string
+  business_document_url?: string
+  business_document_type?: 'image' | 'pdf'
 }
 
 export interface UpdateShopSettingsRequest {
   name: string
   phone: string
   address: string
-  slot_interval: number
+}
+
+export interface UpdateShopBusinessInfoRequest {
+  business_registration_number?: string
+  business_owner_name?: string
+  business_address?: string
 }

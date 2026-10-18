@@ -1,7 +1,9 @@
-import { useEffect, useRef } from 'react'
-import { IoNotificationsOutline } from 'react-icons/io5'
+import { useEffect, useRef, useState } from 'react'
+import { IoLogOutOutline, IoNotificationsOutline } from 'react-icons/io5'
+import { MdKeyboardArrowDown, MdPerson } from 'react-icons/md'
 import { RiPushpin2Fill, RiPushpinLine } from 'react-icons/ri'
 import { useLocation, useNavigate } from 'react-router-dom'
+import { useAuth } from '../../hooks/useAuth.ts'
 import { getActiveShop, useAuthStore } from '../../store/authStore.ts'
 import { toast } from '../../store/toastStore.ts'
 import { useUIStore } from '../../store/uiStore.ts'
@@ -13,8 +15,11 @@ import styles from './Header.module.css'
 function Header() {
   const navigate = useNavigate()
   const location = useLocation()
-  const { sidebarOpen, pinnedTabs, pinTab, unpinTab } = useUIStore()
+  const { sidebarOpen, pinnedTabs, pinTab, unpinTab, clearPinnedTabs } = useUIStore()
   const { user } = useAuthStore()
+  const { signOut } = useAuth()
+  const [accountMenuOpen, setAccountMenuOpen] = useState(false)
+  const accountMenuRef = useRef<HTMLDivElement>(null)
   const effectiveRole = !user
     ? 'STAFF'
     : user.role === 'SUPER_ADMIN' || user.role === 'ADMIN'
@@ -57,6 +62,24 @@ function Header() {
     window.addEventListener('keydown', handler)
     return () => window.removeEventListener('keydown', handler)
   }, [pinnedTabs, navigate])
+
+  useEffect(() => {
+    if (!accountMenuOpen) return
+    const handleOutside = (e: MouseEvent) => {
+      if (accountMenuRef.current && !accountMenuRef.current.contains(e.target as Node)) {
+        setAccountMenuOpen(false)
+      }
+    }
+    document.addEventListener('mousedown', handleOutside)
+    return () => document.removeEventListener('mousedown', handleOutside)
+  }, [accountMenuOpen])
+
+  const handleSignOut = () => {
+    setAccountMenuOpen(false)
+    clearPinnedTabs()
+    signOut()
+    navigate('/login')
+  }
 
   const handlePinToggle = () => {
     if (isPinned) {
@@ -114,25 +137,60 @@ function Header() {
         </button>
 
         {/* 유저 */}
-        <div className={styles.avatar}>
-          {user?.picture ? (
-            <img src={user.picture} className={styles.avatarImg} alt="" />
-          ) : (
-            (user?.name?.charAt(0) ?? 'U')
+        <div className={styles.accountMenuWrap} ref={accountMenuRef}>
+          <button
+            type="button"
+            className={styles.accountTrigger}
+            onClick={() => setAccountMenuOpen((v) => !v)}
+          >
+            <div className={styles.avatar}>
+              {user?.picture ? (
+                <img src={user.picture} className={styles.avatarImg} alt="" />
+              ) : (
+                (user?.name?.charAt(0) ?? 'U')
+              )}
+            </div>
+            <div className={styles.userInfo}>
+              <span className={styles.userName}>{user?.name ?? user?.email}</span>
+              <span className={styles.userRole}>
+                {activeShop ? (
+                  <>
+                    {effectiveRole === 'OWNER' && <span className={styles.ownerStar}>★</span>}
+                    {roleLabel[effectiveRole]}
+                  </>
+                ) : (
+                  roleLabel[effectiveRole]
+                )}
+              </span>
+            </div>
+            <MdKeyboardArrowDown
+              size={16}
+              className={`${styles.accountChevron} ${accountMenuOpen ? styles.accountChevronOpen : ''}`}
+            />
+          </button>
+
+          {accountMenuOpen && (
+            <div className={styles.accountDropdown}>
+              {effectiveRole === 'OWNER' && (
+                <button
+                  type="button"
+                  className={styles.accountDropdownItem}
+                  onClick={() => { setAccountMenuOpen(false); navigate('/owner/my-page') }}
+                >
+                  <MdPerson size={16} />
+                  마이페이지
+                </button>
+              )}
+              <button
+                type="button"
+                className={styles.accountDropdownItem}
+                onClick={handleSignOut}
+              >
+                <IoLogOutOutline size={16} />
+                로그아웃
+              </button>
+            </div>
           )}
-        </div>
-        <div className={styles.userInfo}>
-          <span className={styles.userName}>{user?.name ?? user?.email}</span>
-          <span className={styles.userRole}>
-            {activeShop ? (
-              <>
-                {effectiveRole === 'OWNER' && <span className={styles.ownerStar}>★</span>}
-                {roleLabel[effectiveRole]}
-              </>
-            ) : (
-              roleLabel[effectiveRole]
-            )}
-          </span>
         </div>
       </div>
     </header>

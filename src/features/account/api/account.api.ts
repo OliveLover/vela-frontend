@@ -1,0 +1,43 @@
+import apiClient from '../../../api/client.ts'
+import type { AvatarPreset, ChangePasswordInput, UpdateUserMeInput, UserMe } from '../types.ts'
+
+interface ApiResponse<T> {
+  success: boolean
+  data: T
+  error: null | { code: string; message: string }
+}
+
+export async function getMe(): Promise<UserMe> {
+  const { data } = await apiClient.get<ApiResponse<UserMe>>('/users/me')
+  return data.data
+}
+
+export async function updateMe(req: UpdateUserMeInput): Promise<UserMe> {
+  const { data } = await apiClient.patch<ApiResponse<UserMe>>('/users/me', req)
+  return data.data
+}
+
+export async function changePassword(req: ChangePasswordInput): Promise<void> {
+  await apiClient.patch('/users/me/password', req)
+}
+
+export async function getAvatarPresets(): Promise<AvatarPreset[]> {
+  const { data } = await apiClient.get<ApiResponse<AvatarPreset[]>>('/users/me/avatar-presets')
+  return data.data
+}
+
+export async function selectAvatarPreset(key: string): Promise<UserMe> {
+  const { data } = await apiClient.patch<ApiResponse<UserMe>>('/users/me/avatar', { key })
+  return data.data
+}
+
+export async function uploadAvatar(file: File): Promise<UserMe> {
+  const formData = new FormData()
+  formData.append('file', file)
+  const { data } = await apiClient.post<ApiResponse<UserMe>>(
+    '/users/me/avatar',
+    formData,
+    { headers: { 'Content-Type': undefined } }
+  )
+  return data.data
+}

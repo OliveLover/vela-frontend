@@ -2,6 +2,16 @@
   display: flex;
   flex-direction: column;
   gap: 20px;
+  /* 헤더(64px) + content 상하 패딩(24px*2)을 뺀 나머지를 화면 높이에 맞춤 — 하단 카드들이
+     이 안에서 flex: 1로 남는 공간을 채우고, 넘치는 목록은 카드 내부 스크롤로 처리 */
+  height: calc(100vh - 112px);
+}
+
+.pageLoader {
+  min-height: calc(100vh - 160px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
 .pageHeader {
@@ -241,6 +251,21 @@
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   gap: 12px;
+  flex: 1;
+  min-height: 0;
+}
+
+/* 하단 카드: 헤더는 고정, 목록만 카드 내부에서 스크롤 */
+.bottomCard {
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.cardScrollArea {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
 }
 
 /* ─── 스태프 공통 아바타 ─────────────────────── */
@@ -310,48 +335,6 @@
   background: var(--color-primary);
   border-radius: 3px;
   transition: width 0.4s ease;
-}
-
-/* ─── 오늘 휴무 ──────────────────────────────── */
-.offList {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-.offItem {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-
-.offAvatar {
-  width: 36px;
-  height: 36px;
-  border-radius: 50%;
-  background: var(--color-bg-secondary);
-  color: var(--color-text-secondary);
-  font-size: 14px;
-  font-weight: 700;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-}
-
-.offName {
-  flex: 1;
-  font-size: 14px;
-  font-weight: 500;
-  color: var(--color-text-primary);
-}
-
-.offBadge {
-  padding: 3px 10px;
-  background: var(--color-bg-secondary);
-  border-radius: 20px;
-  font-size: 12px;
-  font-weight: 500;
-  color: var(--color-text-secondary);
 }
 
 /* ─── 미수금 고객 ────────────────────────────── */
@@ -460,6 +443,19 @@
   }
   .bottomGrid {
     grid-template-columns: 1fr;
+    flex: initial;
+  }
+  /* 태블릿/모바일에서는 세로로 쌓이는 레이아웃이라 화면높이 고정+내부스크롤 대신
+     자연스러운 페이지 스크롤로 되돌림 */
+  .page {
+    height: auto;
+  }
+  .bottomCard {
+    height: auto;
+    overflow: visible;
+  }
+  .cardScrollArea {
+    overflow: visible;
   }
 }
 

@@ -1,17 +1,18 @@
 import { useEffect, useRef, useState } from 'react'
 import { MdClose, MdPictureAsPdf, MdUpload } from 'react-icons/md'
-import { useSettings, useUpdateSettings } from '../../../features/settings/api/useSettings.ts'
+import {
+  useDeleteBusinessDocument,
+  useSettings,
+  useUpdateBusinessInfo,
+  useUpdateSettings,
+  useUploadBusinessDocument,
+} from '../../../features/settings/api/useSettings.ts'
 import Spinner from '../../../components/ui/loader/Spinner.tsx'
+import { toast } from '../../../store/toastStore.ts'
 import { useAuthStore } from '../../../store/authStore.ts'
 import styles from './SettingsPage.module.css'
 
-interface BusinessInfo {
-  registration_number: string
-  owner_name: string
-  address: string
-  document: File | null
-  documentUrl?: string
-}
+const ALLOWED_DOCUMENT_TYPES = ['image/jpeg', 'image/png', 'application/pdf']
 
 export default function SettingsPage() {
   const { user } = useAuthStore()
@@ -19,6 +20,9 @@ export default function SettingsPage() {
 
   const { data: settings, isLoading } = useSettings(userId)
   const updateMut = useUpdateSettings(userId)
+  const updateBusinessMut = useUpdateBusinessInfo(userId)
+  const uploadDocumentMut = useUploadBusinessDocument(userId)
+  const deleteDocumentMut = useDeleteBusinessDocument(userId)
 
   const [shopEditing, setShopEditing] = useState(false)
   const [businessEditing, setBusinessEditing] = useState(false)
@@ -26,29 +30,25 @@ export default function SettingsPage() {
   const [name, setName] = useState('')
   const [phone, setPhone] = useState('')
   const [address, setAddress] = useState('')
-  const [slotInterval, setSlotInterval] = useState(30)
 
-  const [businessInfo, setBusinessInfo] = useState<BusinessInfo>({
-    registration_number: '',
-    owner_name: '',
-    address: '',
-    document: null,
-  })
+  const [registrationNumber, setRegistrationNumber] = useState('')
+  const [ownerName, setOwnerName] = useState('')
+  const [businessAddress, setBusinessAddress] = useState('')
   const fileInputRef = useRef<HTMLInputElement>(null)
-  const [documentPreview, setDocumentPreview] = useState<string | null>(null)
-  const [documentType, setDocumentType] = useState<'image' | 'pdf' | null>(null)
 
   useEffect(() => {
     if (!settings) return
     setName(settings.name)
     setPhone(settings.phone)
     setAddress(settings.address)
-    setSlotInterval(settings.slot_interval)
+    setRegistrationNumber(settings.business_registration_number ?? '')
+    setOwnerName(settings.business_owner_name ?? '')
+    setBusinessAddress(settings.business_address ?? '')
   }, [settings])
 
   const handleShopSave = () => {
     updateMut.mutate(
-      { name, phone, address, slot_interval: slotInterval },
+      { name, phone, address },
       { onSuccess: () => setShopEditing(false) }
     )
   }
@@ -58,31 +58,43 @@ export default function SettingsPage() {
       setName(settings.name)
       setPhone(settings.phone)
       setAddress(settings.address)
-      setSlotInterval(settings.slot_interval)
     }
     setShopEditing(false)
   }
 
+  const handleBusinessSave = () => {
+    updateBusinessMut.mutate(
+      {
+        business_registration_number: registrationNumber || undefined,
+        business_owner_name: ownerName || undefined,
+        business_address: businessAddress || undefined,
+      },
+      { onSuccess: () => setBusinessEditing(false) }
+    )
+  }
+
+  const handleBusinessCancel = () => {
+    if (settings) {
+      setRegistrationNumber(settings.business_registration_number ?? '')
+      setOwnerName(settings.business_owner_name ?? '')
+      setBusinessAddress(settings.business_address ?? '')
+    }
+    setBusinessEditing(false)
+  }
+
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0]
+    e.target.value = ''
     if (!file) return
-    setBusinessInfo((prev) => ({ ...prev, document: file }))
-    if (file.type === 'application/pdf') {
-      setDocumentType('pdf')
-      setDocumentPreview(null)
-    } else {
-      setDocumentType('image')
-      const reader = new FileReader()
-      reader.onload = (ev) => setDocumentPreview(ev.target?.result as string)
-      reader.readAsDataURL(file)
+    if (!ALLOWED_DOCUMENT_TYPES.includes(file.type)) {
+      toast.error('jpg, png, pdf 형식의 파일만 올릴 수 있어요')
+      return
     }
+    uploadDocumentMut.mutate(file)
   }
 
   const handleRemoveDocument = () => {
-    setBusinessInfo((prev) => ({ ...prev, document: null, documentUrl: undefined }))
-    setDocumentPreview(null)
-    setDocumentType(null)
-    if (fileInputRef.current) fileInputRef.current.value = ''
+    deleteDocumentMut.mutate()
   }
 
   if (isLoading) {
@@ -151,25 +163,6 @@ export default function SettingsPage() {
               )}
             </div>
           </div>
-
-          <div className={styles.fieldGroup}>
-            <h3 className={styles.fieldGroupTitle}>예약 슬롯 간격</h3>
-            <div className={styles.field}>
-              <label className={styles.label}>예약 단위 시간</label>
-              <div className={styles.slotChips}>
-                {[10, 30, 60].map((v) => (
-                  <button
-                    key={v}
-                    className={`${styles.slotChip} ${slotInterval === v ? styles.slotChipActive : ''}`}
-                    onClick={() => shopEditing && setSlotInterval(v)}
-                    disabled={!shopEditing}
-                  >
-                    {v}분
-                  </button>
-                ))}
-              </div>
-            </div>
-          </div>
         </div>
       </div>
 
@@ -179,8 +172,14 @@ export default function SettingsPage() {
           <span className={styles.sectionTitle}>사업자 정보</span>
           {businessEditing ? (
             <div className={styles.editActions}>
-              <button className={styles.cancelBtn} onClick={() => setBusinessEditing(false)}>취소</button>
-              <button className={styles.saveBtn} onClick={() => setBusinessEditing(false)}>저장</button>
+              <button className={styles.cancelBtn} onClick={handleBusinessCancel}>취소</button>
+              <button
+                className={styles.saveBtn}
+                onClick={handleBusinessSave}
+                disabled={updateBusinessMut.isPending}
+              >
+                {updateBusinessMut.isPending ? '저장 중...' : '저장'}
+              </button>
             </div>
           ) : (
             <button className={styles.editBtn} onClick={() => setBusinessEditing(true)}>수정</button>
@@ -196,11 +195,11 @@ export default function SettingsPage() {
                   <input
                     className={styles.input}
                     placeholder="000-00-00000"
-                    value={businessInfo.registration_number}
-                    onChange={(e) => setBusinessInfo({ ...businessInfo, registration_number: e.target.value })}
+                    value={registrationNumber}
+                    onChange={(e) => setRegistrationNumber(e.target.value)}
                   />
                 ) : (
-                  <p className={styles.value}>{businessInfo.registration_number || '-'}</p>
+                  <p className={styles.value}>{settings?.business_registration_number || '-'}</p>
                 )}
               </div>
               <div className={styles.field}>
@@ -209,11 +208,11 @@ export default function SettingsPage() {
                   <input
                     className={styles.input}
                     placeholder="홍길동"
-                    value={businessInfo.owner_name}
-                    onChange={(e) => setBusinessInfo({ ...businessInfo, owner_name: e.target.value })}
+                    value={ownerName}
+                    onChange={(e) => setOwnerName(e.target.value)}
                   />
                 ) : (
-                  <p className={styles.value}>{businessInfo.owner_name || '-'}</p>
+                  <p className={styles.value}>{settings?.business_owner_name || '-'}</p>
                 )}
               </div>
             </div>
@@ -223,11 +222,11 @@ export default function SettingsPage() {
                 <input
                   className={styles.input}
                   placeholder="사업장 주소를 입력하세요"
-                  value={businessInfo.address}
-                  onChange={(e) => setBusinessInfo({ ...businessInfo, address: e.target.value })}
+                  value={businessAddress}
+                  onChange={(e) => setBusinessAddress(e.target.value)}
                 />
               ) : (
-                <p className={styles.value}>{businessInfo.address || '-'}</p>
+                <p className={styles.value}>{settings?.business_address || '-'}</p>
               )}
             </div>
           </div>
@@ -236,27 +235,31 @@ export default function SettingsPage() {
             <h3 className={styles.fieldGroupTitle}>사업자등록증</h3>
             <p className={styles.fieldDesc}>이미지(JPG, PNG) 또는 PDF 파일을 업로드하세요</p>
 
-            {(documentPreview || businessInfo.documentUrl || businessInfo.document) && (
+            {settings?.business_document_url && (
               <div className={styles.documentPreview}>
-                {documentType === 'image' && documentPreview ? (
-                  <img src={documentPreview} alt="사업자등록증" className={styles.documentImage} />
+                {settings.business_document_type === 'image' ? (
+                  <img src={settings.business_document_url} alt="사업자등록증" className={styles.documentImage} />
                 ) : (
                   <div className={styles.pdfPreview}>
                     <MdPictureAsPdf size={40} className={styles.pdfIcon} />
-                    <span className={styles.pdfName}>
-                      {businessInfo.document?.name ?? '사업자등록증.pdf'}
-                    </span>
+                    <a href={settings.business_document_url} target="_blank" rel="noreferrer" className={styles.pdfName}>
+                      사업자등록증.pdf
+                    </a>
                   </div>
                 )}
                 {businessEditing && (
-                  <button className={styles.documentRemove} onClick={handleRemoveDocument}>
+                  <button
+                    className={styles.documentRemove}
+                    onClick={handleRemoveDocument}
+                    disabled={deleteDocumentMut.isPending}
+                  >
                     <MdClose size={16} />
                   </button>
                 )}
               </div>
             )}
 
-            {businessEditing && !businessInfo.document && !businessInfo.documentUrl && (
+            {businessEditing && !settings?.business_document_url && (
               <>
                 <input
                   ref={fileInputRef}
@@ -265,9 +268,13 @@ export default function SettingsPage() {
                   className={styles.fileInput}
                   onChange={handleFileChange}
                 />
-                <button className={styles.uploadBtn} onClick={() => fileInputRef.current?.click()}>
+                <button
+                  className={styles.uploadBtn}
+                  onClick={() => fileInputRef.current?.click()}
+                  disabled={uploadDocumentMut.isPending}
+                >
                   <MdUpload size={18} />
-                  파일 업로드
+                  {uploadDocumentMut.isPending ? '업로드 중...' : '파일 업로드'}
                 </button>
               </>
             )}

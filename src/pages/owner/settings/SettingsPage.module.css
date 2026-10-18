@@ -278,32 +278,6 @@
   color: var(--color-text-secondary);
 }
 
-/* ─── 슬롯 간격 칩 ──────────────────────────── */
-.slotChips {
-  display: flex;
-  gap: 8px;
-}
-
-.slotChip {
-  padding: 8px 20px;
-  border-radius: 20px;
-  border: 0.5px solid var(--color-border);
-  background: var(--color-bg-secondary);
-  color: var(--color-text-secondary);
-  font-size: 14px;
-  font-weight: 500;
-  cursor: pointer;
-  transition: all 0.15s;
-}
-.slotChip:disabled {
-  cursor: default;
-}
-.slotChipActive {
-  background: var(--color-primary);
-  border-color: var(--color-primary);
-  color: #fff;
-}
-
 /* ─── 요일 칩 ────────────────────────────────── */
 .dayChips {
   display: flex;

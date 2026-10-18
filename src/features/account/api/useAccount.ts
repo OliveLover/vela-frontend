@@ -1,0 +1,85 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { qk } from '../../../api/queryKeys.ts'
+import type { ApiError } from '../../../api/client.ts'
+import { useAuthStore } from '../../../store/authStore.ts'
+import { toast } from '../../../store/toastStore.ts'
+import type { ChangePasswordInput, UpdateUserMeInput, UserMe } from '../types.ts'
+import { changePassword, getAvatarPresets, getMe, selectAvatarPreset, updateMe, uploadAvatar } from './account.api.ts'
+
+function apiMsg(err: unknown, fallback: string): string {
+  const e = err as ApiError | undefined
+  return e?.message ? `${fallback}: ${e.message}` : fallback
+}
+
+export function useMe(enabled: boolean) {
+  return useQuery({
+    queryKey: qk.me(),
+    queryFn: getMe,
+    enabled,
+  })
+}
+
+export function useUpdateMe() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (req: UpdateUserMeInput) => updateMe(req),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: qk.me() })
+      toast.success('내 정보가 저장됐어요')
+    },
+    onError: (err) => toast.error(apiMsg(err, '저장에 실패했어요')),
+  })
+}
+
+export function useChangePassword() {
+  return useMutation({
+    mutationFn: (req: ChangePasswordInput) => changePassword(req),
+    onSuccess: () => toast.success('비밀번호가 변경됐어요'),
+    onError: (err) => toast.error(apiMsg(err, '비밀번호 변경에 실패했어요')),
+  })
+}
+
+export function useAvatarPresets(enabled: boolean) {
+  return useQuery({
+    queryKey: qk.avatarPresets(),
+    queryFn: getAvatarPresets,
+    enabled,
+  })
+}
+
+// 헤더/사이드바가 authStore에 저장된 user.picture를 직접 읽어서 그리기 때문에, 프로필 사진을
+// 바꾸면 쿼리 캐시뿐 아니라 authStore도 같이 갱신해야 새로고침 없이 바로 반영됨
+function useSyncPictureToAuthStore() {
+  const { user, setAuth } = useAuthStore()
+  return (me: UserMe) => {
+    if (user) setAuth({ ...user, picture: me.picture_url })
+  }
+}
+
+export function useSelectAvatarPreset() {
+  const qc = useQueryClient()
+  const syncAuthStore = useSyncPictureToAuthStore()
+  return useMutation({
+    mutationFn: (key: string) => selectAvatarPreset(key),
+    onSuccess: (me) => {
+      qc.invalidateQueries({ queryKey: qk.me() })
+      syncAuthStore(me)
+      toast.success('프로필 사진이 변경됐어요')
+    },
+    onError: (err) => toast.error(apiMsg(err, '프로필 사진 변경에 실패했어요')),
+  })
+}
+
+export function useUploadAvatar() {
+  const qc = useQueryClient()
+  const syncAuthStore = useSyncPictureToAuthStore()
+  return useMutation({
+    mutationFn: (file: File) => uploadAvatar(file),
+    onSuccess: (me) => {
+      qc.invalidateQueries({ queryKey: qk.me() })
+      syncAuthStore(me)
+      toast.success('프로필 사진이 변경됐어요')
+    },
+    onError: (err) => toast.error(apiMsg(err, '프로필 사진 업로드에 실패했어요')),
+  })
+}

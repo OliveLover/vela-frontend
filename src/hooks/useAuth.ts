@@ -12,6 +12,7 @@ interface LoginResponseData {
   shop_name: string
   access_token: string
   refresh_token: string
+  picture_url?: string
 }
 
 export const useAuth = () => {
@@ -54,6 +55,7 @@ export const useAuth = () => {
       email: data.email,
       name: data.name,
       role: 'USER',
+      picture: data.picture_url,
       shops: { [data.shop_id]: shopMembership },
     })
 
