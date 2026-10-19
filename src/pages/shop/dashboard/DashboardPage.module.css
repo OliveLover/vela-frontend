@@ -2,6 +2,16 @@
   display: flex;
   flex-direction: column;
   gap: 20px;
+  /* 헤더(64px) + content 상하 패딩(24px*2)을 뺀 나머지를 화면 높이에 맞춤 — 하단 카드들이
+     이 안에서 flex: 1로 남는 공간을 채우고, 넘치는 목록은 카드 내부 스크롤로 처리 */
+  height: calc(100vh - 112px);
+}
+
+.pageLoader {
+  min-height: calc(100vh - 160px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
 .pageHeader {
@@ -21,49 +31,6 @@
   color: var(--color-text-secondary);
 }
 
-/* ─── 요약 카드 ──────────────────────────────── */
-.summaryGrid {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 12px;
-}
-
-.summaryCard {
-  background: var(--color-bg);
-  border: 0.5px solid var(--color-border);
-  border-radius: 14px;
-  padding: 16px;
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-
-.summaryIcon {
-  width: 44px;
-  height: 44px;
-  border-radius: 12px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-}
-
-.summaryInfo {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-}
-.summaryLabel {
-  font-size: 12px;
-  color: var(--color-text-secondary);
-}
-.summaryValue {
-  font-size: 18px;
-  font-weight: 700;
-  color: var(--color-text-primary);
-}
-
 /* ─── 섹션 ───────────────────────────────────── */
 .section {
   background: var(--color-bg);
@@ -73,6 +40,10 @@
   display: flex;
   flex-direction: column;
   gap: 14px;
+  /* 헤더는 고정, 목록만 카드 내부에서 스크롤(.cardScrollArea) */
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
 }
 
 .sectionHeader {
@@ -90,119 +61,10 @@
   color: var(--color-text-secondary);
 }
 
-/* ─── 진행률 ─────────────────────────────────── */
-.progressBar {
-  height: 8px;
-  background: var(--color-bg-secondary);
-  border-radius: 4px;
-  overflow: hidden;
-}
-.progressFill {
-  height: 100%;
-  background: var(--color-primary);
-  border-radius: 4px;
-  transition: width 0.4s ease;
-}
-.progressDetail {
-  display: flex;
-  justify-content: space-between;
-  font-size: 12px;
-  color: var(--color-text-secondary);
-}
-
-/* ─── 상태 칩 ────────────────────────────────── */
-.statusChips {
-  display: flex;
-  gap: 8px;
-  flex-wrap: wrap;
-}
-
-.statusChip {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  padding: 6px 10px;
-  background: var(--color-bg-secondary);
-  border-radius: 20px;
-  border: 0.5px solid var(--color-border);
-}
-
-.chipDot {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  flex-shrink: 0;
-}
-.chipLabel {
-  font-size: 12px;
-  color: var(--color-text-secondary);
-}
-.chipCount {
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--color-text-primary);
-}
-.chipUnpaid {
-  color: #d97706;
-}
-.chipNoshow {
-  color: #ef4444;
-}
-
-/* ─── 스태프 그리드 ──────────────────────────── */
-.staffGrid {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 10px;
-}
-
-.staffCard {
-  background: var(--color-bg-secondary);
-  border-radius: 10px;
-  padding: 12px;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.staffAvatar {
-  width: 32px;
-  height: 32px;
-  border-radius: 50%;
-  background: var(--color-primary-light);
-  color: var(--color-primary);
-  font-size: 13px;
-  font-weight: 700;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.staffInfo {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-.staffName {
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--color-text-primary);
-}
-.staffMeta {
-  font-size: 12px;
-  color: var(--color-text-secondary);
-}
-
-.staffMiniBar {
-  height: 4px;
-  background: var(--color-border);
-  border-radius: 2px;
-  overflow: hidden;
-}
-.staffMiniFill {
-  height: 100%;
-  background: var(--color-primary);
-  border-radius: 2px;
+.cardScrollArea {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
 }
 
 /* ─── 하단 그리드 ────────────────────────────── */
@@ -210,6 +72,8 @@
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 12px;
+  flex: 1;
+  min-height: 0;
 }
 
 /* ─── 예약 목록 ──────────────────────────────── */
@@ -277,21 +141,18 @@
 @media (max-width: 1279px) {
   .bottomGrid {
     grid-template-columns: 1fr;
+    flex: initial;
   }
-  .staffGrid {
-    grid-template-columns: repeat(2, 1fr);
+  /* 태블릿/모바일에서는 세로로 쌓이는 레이아웃이라 화면높이 고정+내부스크롤 대신
+     자연스러운 페이지 스크롤로 되돌림 */
+  .page {
+    height: auto;
   }
-}
-
-@media (max-width: 767px) {
-  .summaryGrid {
-    grid-template-columns: repeat(2, 1fr);
-    gap: 8px;
+  .section {
+    height: auto;
+    overflow: visible;
   }
-  .staffGrid {
-    grid-template-columns: repeat(2, 1fr);
-  }
-  .statusChips {
-    gap: 6px;
+  .cardScrollArea {
+    overflow: visible;
   }
 }

@@ -1,6 +1,7 @@
 export interface ShopSettings {
   shop_id: string
   name: string
+  slug: string
   phone: string
   address: string
   business_registration_number?: string

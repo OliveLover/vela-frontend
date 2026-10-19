@@ -18,10 +18,11 @@ interface LoginResponseData {
 export const useAuth = () => {
   const { setAuth, clearAuth } = useAuthStore()
 
-  const signIn = async (email: string, password: string): Promise<LoginResponseData> => {
+  const signIn = async (email: string, password: string, shopSlug?: string): Promise<LoginResponseData> => {
     const res = await apiClient.post<{ data: LoginResponseData }>('/auth/login', {
       email,
       password,
+      shop_slug: shopSlug,
     })
     const data = res.data.data
 

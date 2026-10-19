@@ -321,7 +321,7 @@ export const router = createBrowserRouter([
   {
     path: '/shop/memberships/overview',
     element: (
-      <PrivateRoute roles={['MANAGER']}>
+      <PrivateRoute roles={['MANAGER', 'STAFF']}>
         <AppLayout>
           <MembershipOverviewPage />
         </AppLayout>
@@ -341,7 +341,7 @@ export const router = createBrowserRouter([
   {
     path: '/shop/subscriptions/overview',
     element: (
-      <PrivateRoute roles={['MANAGER']}>
+      <PrivateRoute roles={['MANAGER', 'STAFF']}>
         <AppLayout>
           <SubscriptionOverviewPage />
         </AppLayout>
@@ -351,7 +351,7 @@ export const router = createBrowserRouter([
   {
     path: '/shop/payments/checkout',
     element: (
-      <PrivateRoute roles={['MANAGER']}>
+      <PrivateRoute roles={['MANAGER', 'STAFF']}>
         <AppLayout>
           <CheckoutPage />
         </AppLayout>
@@ -361,7 +361,7 @@ export const router = createBrowserRouter([
   {
     path: '/shop/payments/history',
     element: (
-      <PrivateRoute roles={['MANAGER']}>
+      <PrivateRoute roles={['MANAGER', 'STAFF']}>
         <AppLayout>
           <PaymentHistoryPage />
         </AppLayout>
@@ -374,6 +374,16 @@ export const router = createBrowserRouter([
       <PrivateRoute roles={['MANAGER']}>
         <AppLayout>
           <StaffPage />
+        </AppLayout>
+      </PrivateRoute>
+    ),
+  },
+  {
+    path: '/shop/my-page',
+    element: (
+      <PrivateRoute roles={['MANAGER', 'STAFF']}>
+        <AppLayout>
+          <MyPagePage />
         </AppLayout>
       </PrivateRoute>
     ),

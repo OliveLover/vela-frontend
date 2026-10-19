@@ -7,11 +7,20 @@ import waveBg from '../../assets/login_bg_wave_gradation.png'
 import winterBg from '../../assets/login_bg_winter.jpg'
 import styles from './LoginPage.module.css'
 
+const REMEMBERED_EMAIL_KEY = 'vela_remembered_email'
+const REMEMBERED_SHOP_SLUG_KEY = 'vela_remembered_shop_slug'
+
 function LoginPage() {
   const navigate = useNavigate()
   const { signIn } = useAuth()
-  const [email, setEmail] = useState('')
+  const [isStaff, setIsStaff] = useState(() => !!localStorage.getItem(REMEMBERED_SHOP_SLUG_KEY))
+  const [slugVisible, setSlugVisible] = useState(isStaff)
+  const [email, setEmail] = useState(() => localStorage.getItem(REMEMBERED_EMAIL_KEY) ?? '')
   const [password, setPassword] = useState('')
+  const [shopSlug, setShopSlug] = useState(() => localStorage.getItem(REMEMBERED_SHOP_SLUG_KEY) ?? '')
+  const [rememberMe, setRememberMe] = useState(
+    () => !!(localStorage.getItem(REMEMBERED_EMAIL_KEY) || localStorage.getItem(REMEMBERED_SHOP_SLUG_KEY))
+  )
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
 
@@ -19,16 +28,33 @@ function LoginPage() {
     if (e.key === 'Enter') handleLogin()
   }
 
+  const switchTab = (staff: boolean) => {
+    setIsStaff(staff)
+    setError('')
+    // 직원 탭으로 갈 땐 바로 마운트해서 들어오는 애니메이션 재생. 사장님 탭으로 돌아갈 땐 여기서
+    // 바로 안 지우고 나가는 애니메이션이 끝난 뒤(onAnimationEnd)에 지움 — 그래야 두 방향 다 스무스함
+    if (staff) setSlugVisible(true)
+  }
+
   const handleLogin = async () => {
-    if (!email || !password) {
-      setError('이메일과 비밀번호를 입력해주세요.')
+    if (!email || !password || (isStaff && !shopSlug)) {
+      setError(isStaff ? '이메일, 비밀번호, 매장 코드를 입력해주세요.' : '이메일과 비밀번호를 입력해주세요.')
       return
     }
     try {
       setLoading(true)
       setError('')
 
-      const result = await signIn(email, password)
+      const result = await signIn(email, password, isStaff ? shopSlug : undefined)
+
+      if (rememberMe) {
+        localStorage.setItem(REMEMBERED_EMAIL_KEY, email)
+        if (isStaff) localStorage.setItem(REMEMBERED_SHOP_SLUG_KEY, shopSlug)
+        else localStorage.removeItem(REMEMBERED_SHOP_SLUG_KEY)
+      } else {
+        localStorage.removeItem(REMEMBERED_EMAIL_KEY)
+        localStorage.removeItem(REMEMBERED_SHOP_SLUG_KEY)
+      }
 
       navigate(result.role === 'OWNER' ? '/owner/dashboard' : '/shop/dashboard', {
         replace: true,
@@ -76,6 +102,23 @@ function LoginPage() {
         {cardTop}
 
         <div className={styles.cardBottom}>
+          <div className={styles.tabs}>
+            <div className={`${styles.tabIndicator} ${isStaff ? styles.tabIndicatorStaff : ''}`} />
+            <button
+              type="button"
+              className={`${styles.tab} ${!isStaff ? styles.tabActive : ''}`}
+              onClick={() => switchTab(false)}
+            >
+              사장님
+            </button>
+            <button
+              type="button"
+              className={`${styles.tab} ${isStaff ? styles.tabActive : ''}`}
+              onClick={() => switchTab(true)}
+            >
+              직원
+            </button>
+          </div>
           <input
             className={styles.input}
             type="email"
@@ -93,6 +136,31 @@ function LoginPage() {
             onChange={(e) => setPassword(e.target.value)}
             onKeyDown={handleKeyDown}
           />
+          {slugVisible && (
+            <div
+              className={`${styles.slugWrap} ${isStaff ? styles.fieldIn : styles.fieldOut}`}
+              onAnimationEnd={() => { if (!isStaff) setSlugVisible(false) }}
+            >
+              <div className={styles.slugInner}>
+                <input
+                  className={styles.input}
+                  type="text"
+                  placeholder="매장 코드"
+                  value={shopSlug}
+                  onChange={(e) => setShopSlug(e.target.value)}
+                  onKeyDown={handleKeyDown}
+                />
+              </div>
+            </div>
+          )}
+          <label className={styles.rememberRow}>
+            <input
+              type="checkbox"
+              checked={rememberMe}
+              onChange={(e) => setRememberMe(e.target.checked)}
+            />
+            아이디{isStaff ? '·매장 코드' : ''} 저장
+          </label>
           {error && <p className={styles.error}>{error}</p>}
           <button className={styles.loginBtn} onClick={handleLogin} disabled={loading}>
             {loading ? <Spinner size={18} /> : '로그인'}

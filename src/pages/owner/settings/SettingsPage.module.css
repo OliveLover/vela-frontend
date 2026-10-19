@@ -181,6 +181,30 @@
   padding: 2px 0;
 }
 
+.slugRow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.copyBtn {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 10px;
+  border: 0.5px solid var(--color-border);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--color-text-secondary);
+  font-size: 12px;
+  cursor: pointer;
+  transition: border-color 0.15s, color 0.15s;
+}
+.copyBtn:hover {
+  border-color: var(--color-primary);
+  color: var(--color-primary);
+}
+
 .input {
   padding: 9px 12px;
   border: 0.5px solid var(--color-border);

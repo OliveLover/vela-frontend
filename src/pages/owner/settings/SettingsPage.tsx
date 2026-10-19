@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { MdClose, MdPictureAsPdf, MdUpload } from 'react-icons/md'
+import { MdClose, MdContentCopy, MdPictureAsPdf, MdUpload } from 'react-icons/md'
 import {
   useDeleteBusinessDocument,
   useSettings,
@@ -97,6 +97,12 @@ export default function SettingsPage() {
     deleteDocumentMut.mutate()
   }
 
+  const handleCopySlug = () => {
+    if (!settings?.slug) return
+    navigator.clipboard.writeText(settings.slug)
+    toast.success('매장 코드를 복사했어요')
+  }
+
   if (isLoading) {
     return (
       <div className={styles.pageLoader}>
@@ -153,6 +159,19 @@ export default function SettingsPage() {
                   <p className={styles.value}>{phone || '-'}</p>
                 )}
               </div>
+            </div>
+            <div className={styles.field}>
+              <label className={styles.label}>매장 코드</label>
+              <div className={styles.slugRow}>
+                <p className={styles.value}>{settings?.slug ?? '-'}</p>
+                {settings?.slug && (
+                  <button type="button" className={styles.copyBtn} onClick={handleCopySlug}>
+                    <MdContentCopy size={14} />
+                    복사
+                  </button>
+                )}
+              </div>
+              <p className={styles.fieldDesc}>직원이 로그인할 때 "직원" 탭에서 입력하는 코드예요. 직원에게 전달해주세요.</p>
             </div>
             <div className={styles.field}>
               <label className={styles.label}>주소</label>

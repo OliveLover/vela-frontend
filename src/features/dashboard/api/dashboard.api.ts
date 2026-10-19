@@ -1,5 +1,5 @@
 import apiClient from '../../../api/client.ts'
-import type { Dashboard } from '../types.ts'
+import type { Dashboard, StaffDashboard } from '../types.ts'
 
 interface ApiResponse<T> {
   success: boolean
@@ -9,5 +9,10 @@ interface ApiResponse<T> {
 
 export async function getDashboard(): Promise<Dashboard> {
   const { data } = await apiClient.get<ApiResponse<Dashboard>>('/dashboard')
+  return data.data
+}
+
+export async function getStaffDashboard(): Promise<StaffDashboard> {
+  const { data } = await apiClient.get<ApiResponse<StaffDashboard>>('/dashboard/staff')
   return data.data
 }

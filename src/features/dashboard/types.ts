@@ -22,6 +22,28 @@ export interface UnpaidCustomer {
   unpaid_count: number
 }
 
+export interface StaffTodayBooking {
+  booking_id: string
+  customer_name: string
+  service_name: string | null
+  start_time: string
+  end_time: string
+  status: string
+}
+
+export interface StaffTodayConsultation {
+  consultation_id: string
+  customer_name: string
+  start_time: string
+  end_time: string
+  status: string
+}
+
+export interface StaffDashboard {
+  today_bookings: StaffTodayBooking[]
+  today_consultations: StaffTodayConsultation[]
+}
+
 export interface Dashboard {
   today_booking_count: number
   today_booking_count_yesterday: number

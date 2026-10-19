@@ -171,11 +171,14 @@ function Header() {
 
           {accountMenuOpen && (
             <div className={styles.accountDropdown}>
-              {effectiveRole === 'OWNER' && (
+              {(effectiveRole === 'OWNER' || effectiveRole === 'MANAGER' || effectiveRole === 'STAFF') && (
                 <button
                   type="button"
                   className={styles.accountDropdownItem}
-                  onClick={() => { setAccountMenuOpen(false); navigate('/owner/my-page') }}
+                  onClick={() => {
+                    setAccountMenuOpen(false)
+                    navigate(effectiveRole === 'OWNER' ? '/owner/my-page' : '/shop/my-page')
+                  }}
                 >
                   <MdPerson size={16} />
                   마이페이지

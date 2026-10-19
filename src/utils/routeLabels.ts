@@ -23,4 +23,18 @@ export const routeLabels: Record<string, string> = {
   '/owner/settings': '매장 설정',
   '/owner/subscription': '구독 관리',
   '/owner/my-page': '마이페이지',
+  // Manager / Staff
+  '/shop/dashboard': '대시보드',
+  '/shop/bookings': '예약 관리',
+  '/shop/bookings/history': '예약 이력',
+  '/shop/customers': '고객 관리',
+  '/shop/services': '서비스 관리',
+  '/shop/memberships': '회원권 관리',
+  '/shop/memberships/overview': '회원권 이력',
+  '/shop/subscription-plans': '정기구독 관리',
+  '/shop/subscriptions/overview': '정기구독 이력',
+  '/shop/payments/checkout': '수납 처리',
+  '/shop/payments/history': '수납 이력',
+  '/shop/staff': '스태프 관리',
+  '/shop/my-page': '마이페이지',
 }

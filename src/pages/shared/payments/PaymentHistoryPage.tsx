@@ -44,6 +44,7 @@ export default function PaymentHistoryPage() {
   const { user } = useAuthStore()
   const userId = user?.userId ?? ''
   const shopId = (user ? getActiveShop(user)?.shop_id : undefined) ?? ''
+  const role = user ? getActiveShop(user)?.role : undefined
   const isMobile = useIsMobile(1279)
   const isTrulyMobile = useIsMobile(767)
   const { sidebarOpen } = useUIStore()
@@ -63,7 +64,10 @@ export default function PaymentHistoryPage() {
   const { data: bookings = [], isLoading: bookingsLoading, isFetching: bookingsFetching } = usePaymentHistoryAll(shopId)
   const { data: memberships = [], isLoading: membershipsLoading, isFetching: membershipsFetching } = useAllCustomerMemberships(userId)
   const { data: subscriptions = [], isLoading: subscriptionsLoading, isFetching: subscriptionsFetching } = useAllCustomerSubscriptions(userId)
-  const { data: creditTopUps = [], isLoading: creditLoading, isFetching: creditFetching } = useAllCreditTopUps(userId)
+  // 선결제 충전 집계는 OWNER/MANAGER만 조회 가능(매장 전체 입금 흐름이라 민감 정보로 취급) —
+  // STAFF는 이 쿼리 자체를 끄고 빈 배열로 둠(불필요한 403 방지, 대시보드와 같은 원칙)
+  const { data: creditTopUps = [], isLoading: creditLoading, isFetching: creditFetching } =
+    useAllCreditTopUps(role === 'STAFF' ? '' : userId)
 
   const isLoading = bookingsLoading || membershipsLoading || subscriptionsLoading || creditLoading
   const isFetching = bookingsFetching || membershipsFetching || subscriptionsFetching || creditFetching

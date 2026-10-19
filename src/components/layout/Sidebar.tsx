@@ -151,6 +151,39 @@ const menuByRole: Record<MenuRole, MenuItem[]> = {
     { label: '대시보드', icon: <MdDashboard />, path: '/shop/dashboard' },
     { label: '예약', icon: <MdCalendarMonth />, path: '/shop/bookings' },
     { label: '고객 관리', icon: <MdPeople />, path: '/shop/customers' },
+    {
+      label: '회원권',
+      icon: <MdLoyalty />,
+      path: '#staff-membership',
+      children: [
+        { label: '회원권 이력', icon: <MdFactCheck />, path: '/shop/memberships/overview' },
+      ],
+    },
+    {
+      label: '정기구독',
+      icon: <MdAutorenew />,
+      path: '#staff-subscription',
+      children: [
+        { label: '정기구독 이력', icon: <MdFactCheck />, path: '/shop/subscriptions/overview' },
+      ],
+    },
+    {
+      label: '수납',
+      icon: <MdPointOfSale />,
+      path: '#staff-payment',
+      children: [
+        { label: '수납 처리', icon: <MdPointOfSale />, path: '/shop/payments/checkout' },
+        { label: '수납 이력', icon: <MdReceiptLong />, path: '/shop/payments/history' },
+      ],
+    },
+    {
+      label: '관리',
+      icon: <MdSettings />,
+      path: '#staff-settings',
+      children: [
+        { label: '마이페이지', icon: <MdPerson />, path: '/shop/my-page' },
+      ],
+    },
   ],
 }
 
@@ -364,7 +397,7 @@ function Sidebar({ drawerOpen, onDrawerChange }: SidebarProps) {
             )}
           </div>
 
-          <div className={styles.userInfo} onClick={handleSignOut}>
+          <div className={styles.userInfo}>
             <div className={styles.avatar}>
               {user?.picture ? (
                 <img src={user.picture} className={styles.avatarImg} alt="" />
@@ -392,10 +425,14 @@ function Sidebar({ drawerOpen, onDrawerChange }: SidebarProps) {
               </div>
             )}
             {sidebarOpen && (
-              <IoLogOutOutline
-                className={styles.logoutIcon}
-                style={{ marginLeft: 'auto' }}
-              />
+              <button
+                type="button"
+                className={styles.logoutBtn}
+                onClick={handleSignOut}
+                aria-label="로그아웃"
+              >
+                <IoLogOutOutline className={styles.logoutIcon} />
+              </button>
             )}
           </div>
         </div>

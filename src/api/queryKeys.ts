@@ -2,6 +2,7 @@ export const qk = {
   me: () => ['me'] as const,
   avatarPresets: () => ['account', 'avatar-presets'] as const,
   dashboard: (userId: string) => ['dashboard', userId] as const,
+  staffDashboard: (userId: string) => ['dashboard', 'staff', userId] as const,
 
   bookings: {
     all: (shopId: string) => ['bookings', shopId] as const,
