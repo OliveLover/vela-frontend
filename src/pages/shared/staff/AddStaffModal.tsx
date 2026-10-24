@@ -41,7 +41,7 @@ export default function AddStaffModal({ isOpen, onClose, userId }: AddStaffModal
     setError('')
     setEmailStatus('checking')
     try {
-      const res = await apiClient.get<{ data: { exists: boolean } }>('/auth/check-email', {
+      const res = await apiClient.get<{ data: { exists: boolean } }>('/staff/check-email', {
         params: { email },
       })
       setEmailStatus(res.data.data.exists ? 'taken' : 'available')

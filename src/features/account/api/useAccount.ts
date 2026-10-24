@@ -3,8 +3,18 @@ import { qk } from '../../../api/queryKeys.ts'
 import type { ApiError } from '../../../api/client.ts'
 import { useAuthStore } from '../../../store/authStore.ts'
 import { toast } from '../../../store/toastStore.ts'
-import type { ChangePasswordInput, UpdateUserMeInput, UserMe } from '../types.ts'
-import { changePassword, getAvatarPresets, getMe, selectAvatarPreset, updateMe, uploadAvatar } from './account.api.ts'
+import type { ChangePasswordInput, UpdateStaffMeInput, UpdateUserMeInput, UserMe } from '../types.ts'
+import {
+  changePassword,
+  changeStaffPassword,
+  getAvatarPresets,
+  getMe,
+  getStaffMe,
+  selectAvatarPreset,
+  updateMe,
+  updateStaffMe,
+  uploadAvatar,
+} from './account.api.ts'
 
 function apiMsg(err: unknown, fallback: string): string {
   const e = err as ApiError | undefined
@@ -34,6 +44,36 @@ export function useUpdateMe() {
 export function useChangePassword() {
   return useMutation({
     mutationFn: (req: ChangePasswordInput) => changePassword(req),
+    onSuccess: () => toast.success('비밀번호가 변경됐어요'),
+    onError: (err) => toast.error(apiMsg(err, '비밀번호 변경에 실패했어요')),
+  })
+}
+
+// 직원(MANAGER/STAFF) 자기 정보 — User가 아니라 ShopUser 자신의 계정이라 /staff/me로 따로
+// 조회/수정(2026-10-24 User/ShopUser 분리). OWNER는 그대로 useMe/useUpdateMe/useChangePassword 사용
+export function useStaffMe(enabled: boolean) {
+  return useQuery({
+    queryKey: qk.staffMe(),
+    queryFn: getStaffMe,
+    enabled,
+  })
+}
+
+export function useUpdateStaffMe() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (req: UpdateStaffMeInput) => updateStaffMe(req),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: qk.staffMe() })
+      toast.success('내 정보가 저장됐어요')
+    },
+    onError: (err) => toast.error(apiMsg(err, '저장에 실패했어요')),
+  })
+}
+
+export function useChangeStaffPassword() {
+  return useMutation({
+    mutationFn: (req: ChangePasswordInput) => changeStaffPassword(req),
     onSuccess: () => toast.success('비밀번호가 변경됐어요'),
     onError: (err) => toast.error(apiMsg(err, '비밀번호 변경에 실패했어요')),
   })

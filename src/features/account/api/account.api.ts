@@ -1,5 +1,5 @@
 import apiClient from '../../../api/client.ts'
-import type { AvatarPreset, ChangePasswordInput, UpdateUserMeInput, UserMe } from '../types.ts'
+import type { AvatarPreset, ChangePasswordInput, StaffMe, UpdateStaffMeInput, UpdateUserMeInput, UserMe } from '../types.ts'
 
 interface ApiResponse<T> {
   success: boolean
@@ -29,6 +29,20 @@ export async function getAvatarPresets(): Promise<AvatarPreset[]> {
 export async function selectAvatarPreset(key: string): Promise<UserMe> {
   const { data } = await apiClient.patch<ApiResponse<UserMe>>('/users/me/avatar', { key })
   return data.data
+}
+
+export async function getStaffMe(): Promise<StaffMe> {
+  const { data } = await apiClient.get<ApiResponse<StaffMe>>('/staff/me')
+  return data.data
+}
+
+export async function updateStaffMe(req: UpdateStaffMeInput): Promise<StaffMe> {
+  const { data } = await apiClient.patch<ApiResponse<StaffMe>>('/staff/me', req)
+  return data.data
+}
+
+export async function changeStaffPassword(req: ChangePasswordInput): Promise<void> {
+  await apiClient.patch('/staff/me/password', req)
 }
 
 export async function uploadAvatar(file: File): Promise<UserMe> {

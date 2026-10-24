@@ -24,3 +24,18 @@ export interface ChangePasswordInput {
   current_password: string
   new_password: string
 }
+
+// 직원(MANAGER/STAFF) 자기 정보 — 2026-10-24부터 User가 아니라 ShopUser 자신의 계정이라
+// /staff/me로 따로 조회/수정함. 아바타 개념이 없어서 picture_url이 없음
+export interface StaffMe {
+  shop_user_id: string
+  email: string
+  name: string
+  phone?: string
+  role: 'OWNER' | 'MANAGER' | 'STAFF'
+}
+
+export interface UpdateStaffMeInput {
+  name: string
+  phone?: string
+}

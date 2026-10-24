@@ -4,7 +4,9 @@ import { useAuthStore } from '../store/authStore.ts'
 import type { ShopMembership, ShopRole } from '../types/auth.ts'
 
 interface LoginResponseData {
-  user_id: string
+  shop_user_id: string
+  // 사장님 세션에서만 채워짐(/users/me 같은 User 전용 기능에서만 씀) — 직원 세션은 항상 null
+  user_id: string | null
   name: string
   email: string
   role: ShopRole
@@ -52,7 +54,9 @@ export const useAuth = () => {
     }
 
     setAuth({
-      userId: data.user_id,
+      // 캐시 키 네임스페이스로만 쓰이는 값이라 user_id(사장님만 있음)가 아니라 항상 존재하는
+      // shop_user_id를 그대로 씀(2026-10-24 User/ShopUser 분리)
+      userId: data.shop_user_id,
       email: data.email,
       name: data.name,
       role: 'USER',

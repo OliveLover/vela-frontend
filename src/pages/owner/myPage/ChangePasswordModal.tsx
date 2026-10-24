@@ -1,16 +1,20 @@
 import { useState } from 'react'
 import Modal from '../../../components/ui/modal/Modal.tsx'
-import { useChangePassword } from '../../../features/account/api/useAccount.ts'
+import { useChangePassword, useChangeStaffPassword } from '../../../features/account/api/useAccount.ts'
 import { toast } from '../../../store/toastStore.ts'
 import styles from './ChangePasswordModal.module.css'
 
 interface ChangePasswordModalProps {
   isOpen: boolean
   onClose: () => void
+  // OWNER는 /users/me/password, MANAGER·STAFF는 /staff/me/password(2026-10-24 User/ShopUser 분리)
+  scope: 'owner' | 'staff'
 }
 
-export default function ChangePasswordModal({ isOpen, onClose }: ChangePasswordModalProps) {
-  const passwordMut = useChangePassword()
+export default function ChangePasswordModal({ isOpen, onClose, scope }: ChangePasswordModalProps) {
+  const ownerMut = useChangePassword()
+  const staffMut = useChangeStaffPassword()
+  const passwordMut = scope === 'owner' ? ownerMut : staffMut
 
   const [currentPassword, setCurrentPassword] = useState('')
   const [newPassword, setNewPassword] = useState('')

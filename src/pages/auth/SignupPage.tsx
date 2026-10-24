@@ -9,6 +9,7 @@ import styles from './SignupPage.module.css'
 import VelaConstellation from './VelaConstellation.tsx'
 
 interface SignupResponseData {
+  shop_user_id: string
   user_id: string
   email: string
   name: string
@@ -129,7 +130,9 @@ export default function SignupPage() {
       // authStore.User.role은 옛 플랫폼 권한(SUPER_ADMIN/ADMIN/USER) 개념 —
       // Spring 백엔드엔 없는 값이라 일반 유저로 두고, 실제 OWNER 여부는 shops 맵으로 판단
       setAuth({
-        userId: data.user_id,
+        // 캐시 키 네임스페이스로만 쓰이는 값 — 항상 존재하는 shop_user_id를 그대로 씀
+        // (2026-10-24 User/ShopUser 분리)
+        userId: data.shop_user_id,
         email: data.email,
         name: data.name,
         role: 'USER',
