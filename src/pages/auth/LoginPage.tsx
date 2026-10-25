@@ -45,7 +45,7 @@ function LoginPage() {
       setLoading(true)
       setError('')
 
-      const result = await signIn(email, password, isStaff ? shopSlug : undefined)
+      const result = await signIn(email, password, isStaff, isStaff ? shopSlug : undefined)
 
       if (rememberMe) {
         localStorage.setItem(REMEMBERED_EMAIL_KEY, email)

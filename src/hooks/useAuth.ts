@@ -20,10 +20,13 @@ interface LoginResponseData {
 export const useAuth = () => {
   const { setAuth, clearAuth } = useAuthStore()
 
-  const signIn = async (email: string, password: string, shopSlug?: string): Promise<LoginResponseData> => {
+  // asStaff를 명시적으로 받아서 그대로 백엔드에 전달 — shopSlug 유무로 의도를 추론하지 않음
+  // (2026-10-25: 직원 탭인데 매장코드를 안 적은 요청이 사장님 로그인으로 새버리던 모호함 수정)
+  const signIn = async (email: string, password: string, asStaff: boolean, shopSlug?: string): Promise<LoginResponseData> => {
     const res = await apiClient.post<{ data: LoginResponseData }>('/auth/login', {
       email,
       password,
+      as_staff: asStaff,
       shop_slug: shopSlug,
     })
     const data = res.data.data
