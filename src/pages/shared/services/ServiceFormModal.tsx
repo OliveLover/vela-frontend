@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import Modal from '../../../components/ui/modal/Modal.tsx'
 import type { Service, ServiceInput } from '../../../features/services/types.ts'
 import styles from './ServiceFormModal.module.css'
@@ -34,7 +34,11 @@ export default function ServiceFormModal({
 }: ServiceFormModalProps) {
   const [form, setForm] = useState(defaultForm)
 
-  useEffect(() => {
+  const [prevService, setPrevService] = useState(service)
+  const [prevIsOpen, setPrevIsOpen] = useState(isOpen)
+  if (service !== prevService || isOpen !== prevIsOpen) {
+    setPrevService(service)
+    setPrevIsOpen(isOpen)
     if (service) {
       setForm({
         name: service.name,
@@ -45,7 +49,7 @@ export default function ServiceFormModal({
     } else {
       setForm(defaultForm)
     }
-  }, [service, isOpen])
+  }
 
   return (
     <Modal

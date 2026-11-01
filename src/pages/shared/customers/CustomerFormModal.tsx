@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { MdSearch } from 'react-icons/md'
 import Calendar from '../../../components/ui/calendar/Calendar.tsx'
 import Modal from '../../../components/ui/modal/Modal.tsx'
@@ -302,7 +302,13 @@ export default function CustomerFormModal({
     ([date, items]) => ({ date, count: items.length })
   )
 
-  useEffect(() => {
+  const [prevCustomer, setPrevCustomer] = useState(customer)
+  const [prevIsOpen, setPrevIsOpen] = useState(isOpen)
+  const [prevInitialName, setPrevInitialName] = useState(initialName)
+  if (customer !== prevCustomer || isOpen !== prevIsOpen || initialName !== prevInitialName) {
+    setPrevCustomer(customer)
+    setPrevIsOpen(isOpen)
+    setPrevInitialName(initialName)
     if (customer) {
       setForm({
         name: customer.name,
@@ -324,7 +330,7 @@ export default function CustomerFormModal({
     setSubscriptionSearch('')
     setSubscriptionFilters(new Set())
     setSubscriptionPage(0)
-  }, [customer, isOpen, initialName])
+  }
 
   const handleDateClick = (date: string) => {
     if (bookingsByDate[date]) {

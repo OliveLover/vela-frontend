@@ -11,22 +11,24 @@ if (savedTheme) {
   useThemeStore.getState().setTheme(savedTheme)
 }
 
+// 토큰이 없거나(비로그인) 아직 안 만료됐으면 추가 네트워크 호출 없이 바로 준비 완료 — 만료된
+// 경우에만 아래 effect가 refreshTokens()를 기다려야 해서 false로 시작함
+function isReadyWithoutRefresh(): boolean {
+  const idToken = getIdToken()
+  return !idToken || !isTokenExpired(idToken)
+}
+
 function App() {
-  const [ready, setReady] = useState(false)
+  const [ready, setReady] = useState(isReadyWithoutRefresh)
   const { clearAuth } = useAuthStore()
 
   useEffect(() => {
     const idToken = getIdToken()
     if (!idToken) {
       clearAuth()
-      setReady(true)
       return
     }
-    if (!isTokenExpired(idToken)) {
-      // persist된 authStore를 그대로 신뢰 (토큰 자체가 유효하므로)
-      setReady(true)
-      return
-    }
+    if (!isTokenExpired(idToken)) return // persist된 authStore를 그대로 신뢰 (토큰 자체가 유효하므로)
     // 액세스 토큰 만료 → 갱신 시도
     refreshTokens()
       .then(() => setReady(true))
@@ -34,7 +36,7 @@ function App() {
         clearAuth()
         setReady(true)
       })
-  }, [])
+  }, [clearAuth])
 
   if (!ready) return null // 세션 확인 전까지 렌더링 블락
 

@@ -132,7 +132,7 @@ export default function SubscriptionOverviewPage() {
   const [itemType, setItemType] = useState<SubscriptionItemType | undefined>()
   const [subscriptionName, setSubscriptionName] = useState<string | undefined>()
   const [filterModalOpen, setFilterModalOpen] = useState(false)
-  const [mobileSearchInput, setMobileSearchInput] = useState('')
+  const [mobileSearchInput, setMobileSearchInput] = useState(search ?? '')
   const [mobileExpanded, setMobileExpanded] = useState(false)
   const [receiptModalOpen, setReceiptModalOpen] = useState(false)
   const [selectedRow, setSelectedRow] = useState<PaymentHistoryRow | null>(null)
@@ -146,6 +146,14 @@ export default function SubscriptionOverviewPage() {
 
   const { data: subscriptions = [], isLoading, isFetching } = useAllCustomerSubscriptions(userId)
 
+  // 외부에서(필터 초기화 등) search가 바뀌면 모바일 입력칸도 맞춰 보여줌 — 사용자가 직접 타이핑할
+  // 땐 debounce된 핸들러만 거치므로 아래 비교에 안 걸림
+  const [prevSearch, setPrevSearch] = useState(search)
+  if (search !== prevSearch) {
+    setPrevSearch(search)
+    setMobileSearchInput(search ?? '')
+  }
+
   useEffect(() => {
     if (!mobileExpanded) return
     const handler = (e: MouseEvent) => {
@@ -155,28 +163,6 @@ export default function SubscriptionOverviewPage() {
     document.addEventListener('mousedown', handler)
     return () => document.removeEventListener('mousedown', handler)
   }, [mobileExpanded])
-
-  useEffect(() => {
-    setMobileSearchInput(search ?? '')
-  }, [search])
-
-  useEffect(() => {
-    const handler = (e: KeyboardEvent) => {
-      const tag = (e.target as HTMLElement).tagName
-      const isTyping =
-        tag === 'INPUT' || tag === 'TEXTAREA' || (e.target as HTMLElement).isContentEditable
-      if ((e.ctrlKey || e.metaKey) && e.key === 'f') {
-        e.preventDefault()
-        if (!isMobile) setFilterModalOpen(true)
-        return
-      }
-      if (e.key === 'Backspace' && !filterModalOpen && !isTyping) {
-        resetFilter()
-      }
-    }
-    window.addEventListener('keydown', handler)
-    return () => window.removeEventListener('keydown', handler)
-  }, [filterModalOpen, isMobile])
 
   const handleMobileSearchChange = (value: string) => {
     setMobileSearchInput(value)
@@ -196,6 +182,24 @@ export default function SubscriptionOverviewPage() {
     setMobileSearchInput('')
     setPage(0)
   }
+
+  useEffect(() => {
+    const handler = (e: KeyboardEvent) => {
+      const tag = (e.target as HTMLElement).tagName
+      const isTyping =
+        tag === 'INPUT' || tag === 'TEXTAREA' || (e.target as HTMLElement).isContentEditable
+      if ((e.ctrlKey || e.metaKey) && e.key === 'f') {
+        e.preventDefault()
+        if (!isMobile) setFilterModalOpen(true)
+        return
+      }
+      if (e.key === 'Backspace' && !filterModalOpen && !isTyping) {
+        resetFilter()
+      }
+    }
+    window.addEventListener('keydown', handler)
+    return () => window.removeEventListener('keydown', handler)
+  }, [filterModalOpen, isMobile])
 
   const hasFilter = search !== undefined || status !== undefined || cycle !== undefined
     || itemType !== undefined || subscriptionName !== undefined

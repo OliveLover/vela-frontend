@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
 import { MdClose, MdContentCopy, MdPictureAsPdf, MdUpload } from 'react-icons/md'
 import {
   useDeleteBusinessDocument,
@@ -36,15 +36,18 @@ export default function SettingsPage() {
   const [businessAddress, setBusinessAddress] = useState('')
   const fileInputRef = useRef<HTMLInputElement>(null)
 
-  useEffect(() => {
-    if (!settings) return
-    setName(settings.name)
-    setPhone(settings.phone)
-    setAddress(settings.address)
-    setRegistrationNumber(settings.business_registration_number ?? '')
-    setOwnerName(settings.business_owner_name ?? '')
-    setBusinessAddress(settings.business_address ?? '')
-  }, [settings])
+  const [prevSettings, setPrevSettings] = useState(settings)
+  if (settings !== prevSettings) {
+    setPrevSettings(settings)
+    if (settings) {
+      setName(settings.name)
+      setPhone(settings.phone)
+      setAddress(settings.address)
+      setRegistrationNumber(settings.business_registration_number ?? '')
+      setOwnerName(settings.business_owner_name ?? '')
+      setBusinessAddress(settings.business_address ?? '')
+    }
+  }
 
   const handleShopSave = () => {
     updateMut.mutate(

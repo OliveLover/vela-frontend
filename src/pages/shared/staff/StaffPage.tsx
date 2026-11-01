@@ -54,7 +54,7 @@ export default function StaffPage() {
   const [role, setRole] = useState<Extract<ShopRole, 'MANAGER' | 'STAFF'> | undefined>()
   const [isActive, setIsActive] = useState<boolean | undefined>()
   const [filterModalOpen, setFilterModalOpen] = useState(false)
-  const [mobileSearchInput, setMobileSearchInput] = useState('')
+  const [mobileSearchInput, setMobileSearchInput] = useState(search ?? '')
   const [mobileExpanded, setMobileExpanded] = useState(false)
   const mobileFilterRef = useRef<HTMLDivElement>(null)
   const mobileDebounceRef = useRef<ReturnType<typeof setTimeout> | null>(null)
@@ -64,6 +64,14 @@ export default function StaffPage() {
   const [selectedStaff, setSelectedStaff] = useState<StaffMember | null>(null)
   const [pendingDelete, setPendingDelete] = useState<{ role: string; phone: string } | null>(null)
 
+  // 외부에서(필터 초기화 등) search가 바뀌면 모바일 입력칸도 맞춰 보여줌 — 사용자가 직접 타이핑할
+  // 땐 debounce된 핸들러만 거치므로 아래 비교에 안 걸림
+  const [prevSearch, setPrevSearch] = useState(search)
+  if (search !== prevSearch) {
+    setPrevSearch(search)
+    setMobileSearchInput(search ?? '')
+  }
+
   useEffect(() => {
     if (!mobileExpanded) return
     const handler = (e: MouseEvent) => {
@@ -72,10 +80,6 @@ export default function StaffPage() {
     document.addEventListener('mousedown', handler)
     return () => document.removeEventListener('mousedown', handler)
   }, [mobileExpanded])
-
-  useEffect(() => {
-    setMobileSearchInput(search ?? '')
-  }, [search])
 
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {

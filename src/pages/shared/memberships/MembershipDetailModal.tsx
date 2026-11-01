@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import Modal from '../../../components/ui/modal/Modal.tsx'
 import StatusBadge from '../../../components/ui/badge/StatusBadge.tsx'
 import type { CustomerMembershipOverview, MembershipType } from '../../../features/memberships/types.ts'
@@ -48,13 +48,17 @@ export default function MembershipDetailModal({
   const [dateValue, setDateValue] = useState('')
   const [remainingInput, setRemainingInput] = useState('0')
 
-  useEffect(() => {
+  const [prevMembership, setPrevMembership] = useState(membership)
+  const [prevIsOpen, setPrevIsOpen] = useState(isOpen)
+  if (membership !== prevMembership || isOpen !== prevIsOpen) {
+    setPrevMembership(membership)
+    setPrevIsOpen(isOpen)
     if (membership) {
       setUnlimited(!membership.expires_at)
       setDateValue(toDateInputValue(membership.expires_at))
       setRemainingInput(String(getRemainingValue(membership)))
     }
-  }, [membership, isOpen])
+  }
 
   if (!membership) return null
 

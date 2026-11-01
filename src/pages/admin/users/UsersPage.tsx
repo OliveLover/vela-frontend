@@ -57,12 +57,20 @@ export default function UsersPage() {
   const [role, setRole] = useState<string | undefined>(saved?.role)
   const [isActive, setIsActive] = useState<boolean | undefined>(saved?.isActive)
   const [filterModalOpen, setFilterModalOpen] = useState(false)
-  const [mobileSearchInput, setMobileSearchInput] = useState('')
+  const [mobileSearchInput, setMobileSearchInput] = useState(search ?? '')
   const [mobileExpanded, setMobileExpanded] = useState(false)
   const mobileFilterRef = useRef<HTMLDivElement>(null)
 
   const [detailUser, setDetailUser] = useState<User | null>(null)
   const [modalOpen, setModalOpen] = useState(false)
+
+  // 외부에서(필터 초기화, 뒤로가기 복원 등) search가 바뀌면 모바일 입력칸도 맞춰 보여줌 —
+  // 사용자가 직접 타이핑할 땐 debounce된 핸들러만 거치므로 아래 비교에 안 걸림
+  const [prevSearch, setPrevSearch] = useState(search)
+  if (search !== prevSearch) {
+    setPrevSearch(search)
+    setMobileSearchInput(search ?? '')
+  }
 
   useEffect(() => {
     savePageState(location.pathname, { page, search, role, isActive })
@@ -77,10 +85,6 @@ export default function UsersPage() {
     document.addEventListener('mousedown', handler)
     return () => document.removeEventListener('mousedown', handler)
   }, [mobileExpanded])
-
-  useEffect(() => {
-    setMobileSearchInput(search ?? '')
-  }, [search])
 
   const handleMobileSearchChange = (value: string) => {
     setMobileSearchInput(value)

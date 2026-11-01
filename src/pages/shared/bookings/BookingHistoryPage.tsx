@@ -70,12 +70,20 @@ export default function BookingHistoryPage() {
   const [staffName, setStaffName] = useState<string | undefined>()
   const [customerBirthDate, setCustomerBirthDate] = useState<string | undefined>()
   const [filterModalOpen, setFilterModalOpen] = useState(false)
-  const [mobileSearchInput, setMobileSearchInput] = useState('')
+  const [mobileSearchInput, setMobileSearchInput] = useState(search ?? '')
   const [mobileExpanded, setMobileExpanded] = useState(false)
   const mobileFilterRef = useRef<HTMLDivElement>(null)
   const mobileDebounceRef = useRef<ReturnType<typeof setTimeout> | null>(null)
 
   const { data: bookings = [], isLoading, isFetching } = useBookingHistory(shopId)
+
+  // 외부에서(필터 초기화 등) search가 바뀌면 모바일 입력칸도 맞춰 보여줌 — 사용자가 직접 타이핑할
+  // 땐 debounce된 핸들러만 거치므로 아래 비교에 안 걸림
+  const [prevSearch, setPrevSearch] = useState(search)
+  if (search !== prevSearch) {
+    setPrevSearch(search)
+    setMobileSearchInput(search ?? '')
+  }
 
   useEffect(() => {
     if (!mobileExpanded) return
@@ -86,28 +94,6 @@ export default function BookingHistoryPage() {
     document.addEventListener('mousedown', handler)
     return () => document.removeEventListener('mousedown', handler)
   }, [mobileExpanded])
-
-  useEffect(() => {
-    setMobileSearchInput(search ?? '')
-  }, [search])
-
-  useEffect(() => {
-    const handler = (e: KeyboardEvent) => {
-      const tag = (e.target as HTMLElement).tagName
-      const isTyping =
-        tag === 'INPUT' || tag === 'TEXTAREA' || (e.target as HTMLElement).isContentEditable
-      if ((e.ctrlKey || e.metaKey) && e.key === 'f') {
-        e.preventDefault()
-        if (!isMobile) setFilterModalOpen(true)
-        return
-      }
-      if (e.key === 'Backspace' && !filterModalOpen && !isTyping) {
-        resetFilter()
-      }
-    }
-    window.addEventListener('keydown', handler)
-    return () => window.removeEventListener('keydown', handler)
-  }, [filterModalOpen, isMobile])
 
   const handleMobileSearchChange = (value: string) => {
     setMobileSearchInput(value)
@@ -127,6 +113,24 @@ export default function BookingHistoryPage() {
     setMobileSearchInput('')
     setPage(0)
   }
+
+  useEffect(() => {
+    const handler = (e: KeyboardEvent) => {
+      const tag = (e.target as HTMLElement).tagName
+      const isTyping =
+        tag === 'INPUT' || tag === 'TEXTAREA' || (e.target as HTMLElement).isContentEditable
+      if ((e.ctrlKey || e.metaKey) && e.key === 'f') {
+        e.preventDefault()
+        if (!isMobile) setFilterModalOpen(true)
+        return
+      }
+      if (e.key === 'Backspace' && !filterModalOpen && !isTyping) {
+        resetFilter()
+      }
+    }
+    window.addEventListener('keydown', handler)
+    return () => window.removeEventListener('keydown', handler)
+  }, [filterModalOpen, isMobile])
 
   const hasFilter =
     search !== undefined ||

@@ -125,7 +125,7 @@ function CalendarModal({
     }
     document.addEventListener('keydown', handler)
     return () => document.removeEventListener('keydown', handler)
-  }, [isOpen])
+  }, [isOpen, onClose])
 
   if (!isOpen) return null
 

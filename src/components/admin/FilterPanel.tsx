@@ -49,8 +49,15 @@ export default function FilterPanel({
   const [inputValue, setInputValue] = useState(searchValue ?? '')
   const [openBubbleIdx, setOpenBubbleIdx] = useState<number | null>(null)
   const [pos, setPos] = useState<{ x: number; y: number } | null>(null)
+  const [panelWidth, setPanelWidth] = useState(() => Math.min(PANEL_W, window.innerWidth - 32))
 
-  useEffect(() => {
+  // 패널이 열리거나(isOpen) 열린 채로 검색값이 외부에서 바뀌면 위치/입력창을 다시 맞춤 — effect
+  // 대신 렌더링 중 비교(React 공식 "Adjusting state when a prop changes" 패턴)로 처리
+  const [prevIsOpen, setPrevIsOpen] = useState(isOpen)
+  const [prevSearchValue, setPrevSearchValue] = useState(searchValue)
+  if (isOpen !== prevIsOpen || searchValue !== prevSearchValue) {
+    setPrevIsOpen(isOpen)
+    setPrevSearchValue(searchValue)
     if (isOpen) {
       const w = Math.min(PANEL_W, window.innerWidth - 32)
       setPos({
@@ -58,11 +65,16 @@ export default function FilterPanel({
         y: window.innerHeight * 0.18,
       })
       setInputValue(searchValue ?? '')
-      setTimeout(() => inputRef.current?.focus(), 0)
     } else {
       setPos(null)
     }
-  }, [isOpen, searchValue])
+  }
+
+  useEffect(() => {
+    if (!isOpen) return
+    const timer = setTimeout(() => inputRef.current?.focus(), 0)
+    return () => clearTimeout(timer)
+  }, [isOpen])
 
   // 위 effect는 검색창(PANEL_W) 너비만 기준으로 중앙에 놓는데, 버블이 많아지면 버블 묶음까지
   // 합친 실제 전체 너비가 더 넓어져서 전체가 한쪽(오른쪽)으로 쏠려 보임 — 버블이 실제로 DOM에
@@ -71,6 +83,7 @@ export default function FilterPanel({
   useLayoutEffect(() => {
     if (!isOpen || !pos) return
     const panelW = panelRef.current?.offsetWidth ?? 0
+    if (panelW > 0) setPanelWidth(panelW)
     const bubblesW = bubbles.length > 0 ? (bubblesRef.current?.offsetWidth ?? 0) : 0
     const gap = bubblesW > 0 ? FILTER_GAP : 0
     const totalW = panelW + gap + bubblesW
@@ -146,8 +159,6 @@ export default function FilterPanel({
       onSearchChange(value.trim() || undefined)
     }, 300)
   }
-
-  const panelWidth = panelRef.current?.offsetWidth ?? Math.min(PANEL_W, window.innerWidth - 32)
 
   if (!isOpen || !pos) return null
 

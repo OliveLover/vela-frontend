@@ -7,6 +7,7 @@ import {
   CartesianGrid,
   ResponsiveContainer,
   Tooltip,
+  type TooltipContentProps,
   XAxis,
   YAxis,
 } from 'recharts'
@@ -118,14 +119,14 @@ function formatPriceFull(amount: number) {
 }
 
 // 커스텀 툴팁
-function CustomTooltip({ active, payload, label }: any) {
+function CustomTooltip({ active, payload, label }: TooltipContentProps) {
   if (!active || !payload?.length) return null
   return (
     <div className={styles.chartTooltip}>
       <span className={styles.chartTooltipLabel}>{label}</span>
-      {payload.map((p: any, i: number) => (
+      {payload.map((p, i) => (
         <span key={i} className={styles.chartTooltipValue}>
-          {p.name === 'amount' ? formatPriceFull(p.value) : `${p.value}건`}
+          {p.name === 'amount' ? formatPriceFull(Number(p.value)) : `${p.value}건`}
         </span>
       ))}
     </div>
@@ -262,7 +263,7 @@ export default function StatsPage() {
                 tickLine={false}
                 width={60}
               />
-              <Tooltip content={<CustomTooltip />} />
+              <Tooltip content={CustomTooltip} />
               <Area
                 type="monotone"
                 dataKey="amount"
@@ -302,7 +303,7 @@ export default function StatsPage() {
                     tickLine={false}
                     width={60}
                   />
-                  <Tooltip content={<CustomTooltip />} />
+                  <Tooltip content={CustomTooltip} />
                   <Bar
                     dataKey="amount"
                     fill="var(--color-primary)"
@@ -346,14 +347,14 @@ export default function StatsPage() {
                   axisLine={false}
                   tickLine={false}
                 />
-                <Tooltip content={<CustomTooltip />} />
+                <Tooltip content={CustomTooltip} />
                 <Bar
                   dataKey="count"
                   fill="var(--color-primary)"
                   radius={[4, 4, 0, 0]}
                   label={false}
                   // 일요일(0건)은 연하게
-                  // @ts-ignore
+                  // @ts-expect-error - recharts Bar에는 없는 prop이지만 커스텀 렌더링에 씀
                   cells={dayOfWeekData.map((d, i) => (
                     <rect
                       key={i}
@@ -402,7 +403,7 @@ export default function StatsPage() {
                   axisLine={false}
                   tickLine={false}
                 />
-                <Tooltip content={<CustomTooltip />} />
+                <Tooltip content={CustomTooltip} />
                 <Bar
                   dataKey="count"
                   fill="var(--color-primary)"

@@ -39,7 +39,7 @@ function Lightbox({ photos, initialIndex, onClose }: LightboxProps) {
     }
     document.addEventListener('keydown', handler)
     return () => document.removeEventListener('keydown', handler)
-  }, [currentIndex])
+  }, [currentIndex, onClose, photos.length])
 
   return createPortal(
     <div className={styles.lightboxOverlay} onClick={onClose}>

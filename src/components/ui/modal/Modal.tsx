@@ -47,6 +47,13 @@ function Modal({
     return () => document.removeEventListener('keydown', handler)
   }, [isOpen, onClose])
 
+  // 모달이 열릴 때 드래그로 옮겨둔 위치를 초기화 — effect 대신 렌더링 중 비교로 처리
+  const [prevIsOpen, setPrevIsOpen] = useState(isOpen)
+  if (isOpen !== prevIsOpen) {
+    setPrevIsOpen(isOpen)
+    if (isOpen) setPos(null)
+  }
+
   useEffect(() => {
     if (isOpen) {
       // 스크롤바가 사라지는 만큼 오른쪽 여백/고정요소를 보정해서 배경이 옆으로 밀리는 걸 방지
@@ -56,7 +63,6 @@ function Modal({
         document.body.style.paddingRight = `${scrollbarWidth}px`
         document.documentElement.style.setProperty('--scrollbar-width', `${scrollbarWidth}px`)
       }
-      setPos(null)
       // 모달을 연 버튼에 포커스 링이 남아있는 것처럼 보이는 걸 방지하기 위해 포커스를 모달로 옮김
       const previouslyFocused = document.activeElement as HTMLElement | null
       modalRef.current?.focus()

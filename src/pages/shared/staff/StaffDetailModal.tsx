@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import Modal from '../../../components/ui/modal/Modal.tsx'
 import StatusBadge from '../../../components/ui/badge/StatusBadge.tsx'
 import type { StaffMember } from '../../../features/staff/types.ts'
@@ -25,14 +25,18 @@ export default function StaffDetailModal({
   const [phone, setPhone] = useState('')
   const [active, setActive] = useState(true)
 
-  useEffect(() => {
+  const [prevStaff, setPrevStaff] = useState(staff)
+  const [prevIsOpen, setPrevIsOpen] = useState(isOpen)
+  if (staff !== prevStaff || isOpen !== prevIsOpen) {
+    setPrevStaff(staff)
+    setPrevIsOpen(isOpen)
     if (staff) {
       setName(staff.name)
       setRole(staff.role)
       setPhone(staff.phone ? formatPhoneNumber(staff.phone) : '')
       setActive(staff.is_active)
     }
-  }, [staff, isOpen])
+  }
 
   if (!staff) return null
 

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { BsLayoutSidebar, BsMoonStars, BsSun } from 'react-icons/bs'
 import { IoLogOutOutline } from 'react-icons/io5'
@@ -188,35 +188,38 @@ const menuByRole: Record<MenuRole, MenuItem[]> = {
 }
 
 interface FlyoutPortalProps {
-  anchorRef: React.RefObject<HTMLButtonElement | null>
+  // ref 대신 열 당시의 버튼 엘리먼트를 그냥 값으로 받음 — 렌더링 중 ref.current를 읽지 않기 위함
+  anchorEl: HTMLButtonElement | null
   children: React.ReactNode
   onClose: () => void
 }
 
-function FlyoutPortal({ anchorRef, children, onClose }: FlyoutPortalProps) {
-  // 초기값을 {0,0}으로 두고 effect에서 재계산하면, 화면에 (0,0)으로 한 프레임 그려졌다가
-  // 제 위치로 튀는 깜빡임이 생김 — 마운트 시점에 이미 anchorRef는 채워져 있으니 최초 렌더부터
-  // 바로 계산하고, 혹시 모를 레이아웃 변동 대비로 useLayoutEffect(페인트 전에 동기 실행)로 보정
-  const [pos, setPos] = useState(() => {
-    const rect = anchorRef.current?.getBoundingClientRect()
-    return rect ? { top: rect.top, left: rect.right + 4 } : { top: 0, left: 0 }
-  })
+function computeFlyoutPos(anchorEl: HTMLButtonElement | null) {
+  if (!anchorEl) return { top: 0, left: 0 }
+  const rect = anchorEl.getBoundingClientRect()
+  return { top: rect.top, left: rect.right + 4 }
+}
 
-  useLayoutEffect(() => {
-    if (!anchorRef.current) return
-    const rect = anchorRef.current.getBoundingClientRect()
-    setPos({ top: rect.top, left: rect.right + 4 })
-  }, [anchorRef])
+function FlyoutPortal({ anchorEl, children, onClose }: FlyoutPortalProps) {
+  const [pos, setPos] = useState(() => computeFlyoutPos(anchorEl))
+
+  // anchorEl이 바뀌면(열릴 때 등) 위치를 다시 계산 — effect 대신 렌더링 중 비교로 처리해
+  // 화면에 (0,0)으로 한 프레임 그려졌다가 튀는 깜빡임 없이 바로 제 위치에 그려짐
+  const [prevAnchorEl, setPrevAnchorEl] = useState(anchorEl)
+  if (anchorEl !== prevAnchorEl) {
+    setPrevAnchorEl(anchorEl)
+    setPos(computeFlyoutPos(anchorEl))
+  }
 
   useEffect(() => {
     const handler = (e: MouseEvent) => {
-      if (anchorRef.current && !anchorRef.current.contains(e.target as Node)) {
+      if (anchorEl && !anchorEl.contains(e.target as Node)) {
         onClose()
       }
     }
     document.addEventListener('click', handler)
     return () => document.removeEventListener('click', handler)
-  }, [anchorRef, onClose])
+  }, [anchorEl, onClose])
 
   return createPortal(
     <div
@@ -241,11 +244,8 @@ function Sidebar({ drawerOpen, onDrawerChange }: SidebarProps) {
   const { sidebarOpen, toggleSidebar, clearPinnedTabs } = useUIStore()
   const { theme, toggleTheme } = useThemeStore()
   const [openFlyout, setOpenFlyout] = useState<string | null>(null)
+  const [openFlyoutAnchorEl, setOpenFlyoutAnchorEl] = useState<HTMLButtonElement | null>(null)
   const { signOut } = useAuth()
-
-  const menuRefs = useRef<
-    Record<string, React.RefObject<HTMLButtonElement | null>>
-  >({})
 
   const effectiveRole: MenuRole = (() => {
     if (!user) return 'STAFF'
@@ -262,13 +262,10 @@ function Sidebar({ drawerOpen, onDrawerChange }: SidebarProps) {
     VISIBLE_MENU_LABELS.has(m.label)
   )
 
-  menus.forEach((menu) => {
-    if (!menuRefs.current[menu.path]) {
-      menuRefs.current[menu.path] = { current: null }
-    }
-  })
-
-  const closeFlyout = useCallback(() => setOpenFlyout(null), [])
+  const closeFlyout = useCallback(() => {
+    setOpenFlyout(null)
+    setOpenFlyoutAnchorEl(null)
+  }, [])
 
   const handleSignOut = () => {
     clearPinnedTabs()
@@ -323,20 +320,19 @@ function Sidebar({ drawerOpen, onDrawerChange }: SidebarProps) {
               (hasChildren && menu.children!.some((c) => location.pathname === c.path))
             const isOpen = openFlyout === menu.path
 
-            if (!menuRefs.current[menu.path]) {
-              menuRefs.current[menu.path] = { current: null }
-            }
-
             return (
               <div key={menu.path} className={styles.menuItem}>
                 <button
-                  ref={(el) => {
-                    menuRefs.current[menu.path] = { current: el }
-                  }}
                   className={`${styles.menuBtn} ${isActive || isOpen ? styles.active : ''}`}
-                  onClick={() => {
+                  onClick={(e) => {
                     if (hasChildren) {
-                      setOpenFlyout(isOpen ? null : menu.path)
+                      if (isOpen) {
+                        setOpenFlyout(null)
+                        setOpenFlyoutAnchorEl(null)
+                      } else {
+                        setOpenFlyout(menu.path)
+                        setOpenFlyoutAnchorEl(e.currentTarget)
+                      }
                     } else {
                       handleNavigate(menu.path)
                     }
@@ -357,7 +353,7 @@ function Sidebar({ drawerOpen, onDrawerChange }: SidebarProps) {
 
                 {hasChildren && isOpen && (
                   <FlyoutPortal
-                    anchorRef={menuRefs.current[menu.path]}
+                    anchorEl={openFlyoutAnchorEl}
                     onClose={closeFlyout}
                   >
                     {menu.children!.map((child) => (

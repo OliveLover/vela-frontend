@@ -35,6 +35,7 @@ const STATUS_VARIANT: Record<BookingStatus, 'success' | 'danger' | 'warning' | '
   unpaid: 'warning',
   cancelled: 'neutral',
   noshow: 'danger',
+  refunded: 'danger',
 }
 
 function toShortDate(date?: string) {

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
 import {
   useAvatarPresets,
   useMe,
@@ -45,11 +45,14 @@ export default function MyPagePage() {
   const [phone, setPhone] = useState('')
   const [passwordModalOpen, setPasswordModalOpen] = useState(false)
 
-  useEffect(() => {
-    if (!me) return
-    setName(me.name)
-    setPhone(me.phone ? formatPhoneNumber(me.phone) : '')
-  }, [me])
+  const [prevMe, setPrevMe] = useState(me)
+  if (me !== prevMe) {
+    setPrevMe(me)
+    if (me) {
+      setName(me.name)
+      setPhone(me.phone ? formatPhoneNumber(me.phone) : '')
+    }
+  }
 
   const handleInfoCancel = () => {
     if (me) {

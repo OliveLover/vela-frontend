@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { MdAdd, MdCalendarMonth, MdCalendarViewWeek, MdClose, MdSearch } from 'react-icons/md'
 import Modal from '../../../components/ui/modal/Modal.tsx'
 import SearchSelectField from '../../../components/ui/searchSelect/SearchSelectField.tsx'
@@ -79,7 +79,11 @@ export default function SubscriptionPlanFormModal({
     setCandidateRolloverCap(0)
   }
 
-  useEffect(() => {
+  const [prevPlan, setPrevPlan] = useState(plan)
+  const [prevIsOpen, setPrevIsOpen] = useState(isOpen)
+  if (plan !== prevPlan || isOpen !== prevIsOpen) {
+    setPrevPlan(plan)
+    setPrevIsOpen(isOpen)
     if (plan) {
       setForm({
         name: plan.name,
@@ -102,7 +106,7 @@ export default function SubscriptionPlanFormModal({
       setForm(defaultForm)
     }
     resetCandidate()
-  }, [plan, isOpen])
+  }
 
   // 이미 추가된 서비스는 검색 후보에서 빼서 같은 서비스가 중복으로 쌓이지 않게 함
   const addedServiceIds = new Set(form.items.map((i) => i.service_id))

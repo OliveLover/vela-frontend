@@ -45,9 +45,17 @@ export default function ShopsPage() {
   const [name, setName] = useState<string | undefined>(saved?.name)
   const [isActive, setIsActive] = useState<boolean | undefined>(saved?.isActive)
   const [filterModalOpen, setFilterModalOpen] = useState(false)
-  const [mobileNameInput, setMobileNameInput] = useState('')
+  const [mobileNameInput, setMobileNameInput] = useState(name ?? '')
   const [mobileExpanded, setMobileExpanded] = useState(false)
   const mobileFilterRef = useRef<HTMLDivElement>(null)
+
+  // 외부에서(필터 초기화, 뒤로가기 복원 등) name이 바뀌면 모바일 입력칸도 맞춰 보여줌 — 사용자가
+  // 직접 타이핑할 땐 debounce된 handleMobileNameChange만 거치므로 아래 비교에 안 걸림
+  const [prevName, setPrevName] = useState(name)
+  if (name !== prevName) {
+    setPrevName(name)
+    setMobileNameInput(name ?? '')
+  }
 
   useEffect(() => {
     if (!mobileExpanded) return
@@ -58,10 +66,6 @@ export default function ShopsPage() {
     document.addEventListener('mousedown', handler)
     return () => document.removeEventListener('mousedown', handler)
   }, [mobileExpanded])
-
-  useEffect(() => {
-    setMobileNameInput(name ?? '')
-  }, [name])
 
   const handleMobileNameChange = (value: string) => {
     setMobileNameInput(value)
@@ -77,6 +81,8 @@ export default function ShopsPage() {
   const items = data?.items ?? []
   const total = data?.total ?? 0
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE))
+
+  const [detailModalOpen, setDetailModalOpen] = useState(false)
 
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {
@@ -141,7 +147,6 @@ export default function ShopsPage() {
   }
 
   const updateMut = useUpdateShop()
-  const [detailModalOpen, setDetailModalOpen] = useState(false)
   const [selectedShop, setSelectedShop] = useState<Shop | null>(null)
 
   const colDefs = useMemo<ColDef<Shop>[]>(() => [

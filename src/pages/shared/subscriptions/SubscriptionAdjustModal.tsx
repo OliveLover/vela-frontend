@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import Modal from '../../../components/ui/modal/Modal.tsx'
 import StatusBadge from '../../../components/ui/badge/StatusBadge.tsx'
 import type { CustomerSubscription, SubscriptionItemType } from '../../../features/subscriptions/types.ts'
@@ -87,14 +87,18 @@ export default function SubscriptionAdjustModal({
   const [dateValue, setDateValue] = useState('')
   const [itemInputs, setItemInputs] = useState<Record<string, string>>({})
 
-  useEffect(() => {
+  const [prevSubscription, setPrevSubscription] = useState(subscription)
+  const [prevIsOpen, setPrevIsOpen] = useState(isOpen)
+  if (subscription !== prevSubscription || isOpen !== prevIsOpen) {
+    setPrevSubscription(subscription)
+    setPrevIsOpen(isOpen)
     if (subscription) {
       setDateValue(toDateInputValue(subscription.expires_at))
       setItemInputs(
         Object.fromEntries(subscription.items.map((i) => [i.item_id, String(getRemaining(i))]))
       )
     }
-  }, [subscription, isOpen])
+  }
 
   if (!subscription) return null
 

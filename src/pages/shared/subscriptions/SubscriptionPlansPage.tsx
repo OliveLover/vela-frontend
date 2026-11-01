@@ -73,7 +73,7 @@ export default function SubscriptionPlansPage() {
   const [search, setSearch] = useState<string | undefined>()
   const [isActive, setIsActive] = useState<boolean | undefined>()
   const [filterModalOpen, setFilterModalOpen] = useState(false)
-  const [mobileSearchInput, setMobileSearchInput] = useState('')
+  const [mobileSearchInput, setMobileSearchInput] = useState(search ?? '')
   const [mobileExpanded, setMobileExpanded] = useState(false)
   const mobileFilterRef = useRef<HTMLDivElement>(null)
   const mobileDebounceRef = useRef<ReturnType<typeof setTimeout> | null>(null)
@@ -90,6 +90,14 @@ export default function SubscriptionPlansPage() {
   const [editingPlan, setEditingPlan] = useState<SubscriptionPlan | null>(null)
   const [deletingPlan, setDeletingPlan] = useState<SubscriptionPlan | null>(null)
 
+  // 외부에서(필터 초기화 등) search가 바뀌면 모바일 입력칸도 맞춰 보여줌 — 사용자가 직접 타이핑할
+  // 땐 debounce된 핸들러만 거치므로 아래 비교에 안 걸림
+  const [prevSearch, setPrevSearch] = useState(search)
+  if (search !== prevSearch) {
+    setPrevSearch(search)
+    setMobileSearchInput(search ?? '')
+  }
+
   useEffect(() => {
     if (!mobileExpanded) return
     const handler = (e: MouseEvent) => {
@@ -100,9 +108,21 @@ export default function SubscriptionPlansPage() {
     return () => document.removeEventListener('mousedown', handler)
   }, [mobileExpanded])
 
-  useEffect(() => {
-    setMobileSearchInput(search ?? '')
-  }, [search])
+  const handleMobileSearchChange = (value: string) => {
+    setMobileSearchInput(value)
+    if (mobileDebounceRef.current) clearTimeout(mobileDebounceRef.current)
+    mobileDebounceRef.current = setTimeout(() => {
+      setSearch(value.trim() || undefined)
+      setPage(0)
+    }, 300)
+  }
+
+  const resetFilter = () => {
+    setSearch(undefined)
+    setIsActive(undefined)
+    setMobileSearchInput('')
+    setPage(0)
+  }
 
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {
@@ -122,22 +142,6 @@ export default function SubscriptionPlansPage() {
     window.addEventListener('keydown', handler)
     return () => window.removeEventListener('keydown', handler)
   }, [filterModalOpen, formModalOpen, deleteModalOpen, isMobile])
-
-  const handleMobileSearchChange = (value: string) => {
-    setMobileSearchInput(value)
-    if (mobileDebounceRef.current) clearTimeout(mobileDebounceRef.current)
-    mobileDebounceRef.current = setTimeout(() => {
-      setSearch(value.trim() || undefined)
-      setPage(0)
-    }, 300)
-  }
-
-  const resetFilter = () => {
-    setSearch(undefined)
-    setIsActive(undefined)
-    setMobileSearchInput('')
-    setPage(0)
-  }
 
   const hasFilter = search !== undefined || isActive !== undefined
 

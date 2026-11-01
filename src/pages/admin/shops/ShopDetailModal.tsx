@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import Modal from '../../../components/ui/modal/Modal.tsx'
 import type { Shop } from '../../../features/admin/shops/types.ts'
 import styles from './ShopDetailModal.module.css'
@@ -21,12 +21,14 @@ export default function ShopDetailModal({
   const [activeTab, setActiveTab] = useState<Tab>('basic')
   const [form, setForm] = useState<Partial<Shop>>({})
 
-  useEffect(() => {
-    if (shop) {
-      setForm({ ...shop })
-    }
+  const [prevShop, setPrevShop] = useState(shop)
+  const [prevIsOpen, setPrevIsOpen] = useState(isOpen)
+  if (shop !== prevShop || isOpen !== prevIsOpen) {
+    setPrevShop(shop)
+    setPrevIsOpen(isOpen)
+    if (shop) setForm({ ...shop })
     setActiveTab('basic')
-  }, [shop, isOpen])
+  }
 
   const handleSubmit = () => {
     onSave(form)

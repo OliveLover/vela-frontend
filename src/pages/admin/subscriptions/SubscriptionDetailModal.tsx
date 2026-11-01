@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import Modal from '../../../components/ui/modal/Modal.tsx'
 import Spinner from '../../../components/ui/loader/Spinner.tsx'
 import { usePlans } from '../../../features/admin/plans/api/usePlans.ts'
@@ -56,7 +56,11 @@ export default function SubscriptionDetailModal({ isOpen, onClose, subscription,
 
   const updateMut = useUpdateSubscription()
 
-  useEffect(() => {
+  const [prevSubscription, setPrevSubscription] = useState(subscription)
+  const [prevIsOpen, setPrevIsOpen] = useState(isOpen)
+  if (subscription !== prevSubscription || isOpen !== prevIsOpen) {
+    setPrevSubscription(subscription)
+    setPrevIsOpen(isOpen)
     if (subscription) {
       setForm({
         plan_id: subscription.plan_id,
@@ -68,7 +72,7 @@ export default function SubscriptionDetailModal({ isOpen, onClose, subscription,
       })
     }
     setActiveTab('info')
-  }, [subscription, isOpen])
+  }
 
   const handleSave = () => {
     if (!subscription) return

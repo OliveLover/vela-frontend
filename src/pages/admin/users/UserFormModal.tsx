@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import Modal from '../../../components/ui/modal/Modal.tsx'
 import type { User } from '../../../features/admin/users/types.ts'
 import { useUpdateUserRole, useUpdateUserStatus } from '../../../features/admin/users/api/useUsers.ts'
@@ -25,12 +25,16 @@ export default function UserFormModal({ isOpen, onClose, user }: UserFormModalPr
   const updateRole = useUpdateUserRole()
   const updateStatus = useUpdateUserStatus()
 
-  useEffect(() => {
+  const [prevUser, setPrevUser] = useState(user)
+  const [prevIsOpen, setPrevIsOpen] = useState(isOpen)
+  if (user !== prevUser || isOpen !== prevIsOpen) {
+    setPrevUser(user)
+    setPrevIsOpen(isOpen)
     if (user) {
       setRole(user.role)
       setIsActive(user.is_active)
     }
-  }, [user, isOpen])
+  }
 
   const handleSave = async () => {
     if (!user) return

@@ -57,9 +57,17 @@ export default function PlansPage() {
   const [name, setName] = useState<string | undefined>(saved?.name)
   const [isActive, setIsActive] = useState<boolean | undefined>(saved?.isActive)
   const [filterModalOpen, setFilterModalOpen] = useState(false)
-  const [mobileNameInput, setMobileNameInput] = useState('')
+  const [mobileNameInput, setMobileNameInput] = useState(name ?? '')
   const [mobileExpanded, setMobileExpanded] = useState(false)
   const mobileFilterRef = useRef<HTMLDivElement>(null)
+
+  // 외부에서(필터 초기화, 뒤로가기 복원 등) name이 바뀌면 모바일 입력칸도 맞춰 보여줌 — 사용자가
+  // 직접 타이핑할 땐 debounce된 handleMobileNameChange만 거치므로 아래 비교에 안 걸림
+  const [prevName, setPrevName] = useState(name)
+  if (name !== prevName) {
+    setPrevName(name)
+    setMobileNameInput(name ?? '')
+  }
 
   useEffect(() => {
     if (!mobileExpanded) return
@@ -70,10 +78,6 @@ export default function PlansPage() {
     document.addEventListener('mousedown', handler)
     return () => document.removeEventListener('mousedown', handler)
   }, [mobileExpanded])
-
-  useEffect(() => {
-    setMobileNameInput(name ?? '')
-  }, [name])
 
   const handleMobileNameChange = (value: string) => {
     setMobileNameInput(value)
@@ -89,6 +93,9 @@ export default function PlansPage() {
   const items = data?.items ?? []
   const total = data?.total ?? 0
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE))
+
+  const [formModalOpen, setFormModalOpen] = useState(false)
+  const [deleteModalOpen, setDeleteModalOpen] = useState(false)
 
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {
@@ -144,8 +151,6 @@ export default function PlansPage() {
   const updateMut = useUpdatePlan()
   const deleteMut = useDeletePlan()
   const [selectedIds, setSelectedIds] = useState<string[]>([])
-  const [formModalOpen, setFormModalOpen] = useState(false)
-  const [deleteModalOpen, setDeleteModalOpen] = useState(false)
   const [editingPlan, setEditingPlan] = useState<Plan | null>(null)
   const [deletingPlan, setDeletingPlan] = useState<Plan | null>(null)
 

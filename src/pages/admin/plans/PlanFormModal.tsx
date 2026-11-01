@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import Modal from '../../../components/ui/modal/Modal.tsx'
 import type { Plan, PlanInput } from '../../../features/admin/plans/types.ts'
 import styles from './PlanFormModal.module.css'
@@ -72,9 +72,15 @@ export default function PlanFormModal({
 }: PlanFormModalProps) {
   const [form, setForm] = useState<FormState>(defaultForm)
 
-  useEffect(() => {
+  // 모달이 열리거나 대상 plan이 바뀔 때 폼을 다시 채움 — effect 대신 렌더링 중 비교(React 공식
+  // "Adjusting state when a prop changes" 패턴)로 처리해 불필요한 추가 렌더를 피함
+  const [prevPlan, setPrevPlan] = useState(plan)
+  const [prevIsOpen, setPrevIsOpen] = useState(isOpen)
+  if (plan !== prevPlan || isOpen !== prevIsOpen) {
+    setPrevPlan(plan)
+    setPrevIsOpen(isOpen)
     setForm(plan ? toFormState(plan) : defaultForm)
-  }, [plan, isOpen])
+  }
 
   const set = (key: keyof FormState, value: string | boolean) =>
     setForm((prev) => ({ ...prev, [key]: value }))

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import Modal from '../../../components/ui/modal/Modal.tsx'
 import SearchSelectField from '../../../components/ui/searchSelect/SearchSelectField.tsx'
 import type { MembershipPlan, MembershipPlanInput, MembershipType } from '../../../features/memberships/types.ts'
@@ -50,7 +50,11 @@ export default function MembershipPlanFormModal({
 
   const [form, setForm] = useState<MembershipPlanInput>(defaultForm)
 
-  useEffect(() => {
+  const [prevPlan, setPrevPlan] = useState(plan)
+  const [prevIsOpen, setPrevIsOpen] = useState(isOpen)
+  if (plan !== prevPlan || isOpen !== prevIsOpen) {
+    setPrevPlan(plan)
+    setPrevIsOpen(isOpen)
     if (plan) {
       setForm({
         name: plan.name,
@@ -65,7 +69,7 @@ export default function MembershipPlanFormModal({
     } else {
       setForm(defaultForm)
     }
-  }, [plan, isOpen])
+  }
 
   const handleTypeChange = (type: MembershipType) => {
     setForm({

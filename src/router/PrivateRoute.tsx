@@ -1,5 +1,5 @@
 import { Navigate } from 'react-router-dom'
-import { useAuthStore, getActiveShop } from '../store/authStore.ts'
+import { useAuthStore, getActiveShop, type User } from '../store/authStore.ts'
 import type { Role, ShopRole } from '../types/auth.ts'
 
 type AccessRole = Role | ShopRole
@@ -11,9 +11,9 @@ interface PrivateRouteProps {
 
 const PLATFORM_ROLES: string[] = ['SUPER_ADMIN', 'ADMIN', 'USER']
 
-function getDefaultPath(user: { role: Role; shops: Record<string, any> }): string {
+function getDefaultPath(user: User): string {
   if (user.role === 'SUPER_ADMIN' || user.role === 'ADMIN') return '/admin/dashboard'
-  const activeShop = getActiveShop(user as any)
+  const activeShop = getActiveShop(user)
   if (!activeShop) return '/login'
   if (activeShop.role === 'OWNER') return '/owner/dashboard'
   return '/shop/dashboard'
