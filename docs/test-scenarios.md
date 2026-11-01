@@ -63,6 +63,37 @@ JWT의 `exp` 클레임을 보고 만료 여부를 판단하는 순수 함수. �
   — 가장 중요한 케이스)*
 - [x] `hasShopRole(user, shopId, role)` — 그 매장에서의 role과 정확히 일치할 때만 true
 
+### `src/lib/auth.test.ts` — `refreshTokens()`
+
+`fetch`를 `vi.stubGlobal`로 가짜로 바꿔서 테스트 — 실제 네트워크 호출 없이 `refreshPromise` 공유
+로직(동시 호출 시 중복 요청 방지)까지 검증.
+
+- [x] 정상 응답이면 `access_token`/`refresh_token`을 `localStorage`에 저장하고 새
+  `access_token`을 반환
+- [x] 응답이 실패(`!res.ok`)면 `clearTokens()`를 호출하고 에러를 던진다
+- [x] 저장된 refresh_token이 없으면 `fetch` 자체를 안 하고 바로 에러를 던진다
+- [x] **동시에 여러 번 호출해도 실제 `fetch`는 1번만 나간다** *(`refreshPromise` 공유 로직 —
+  실제 코드의 `if (refreshPromise) return refreshPromise` 줄을 잠깐 무력화해서 이 테스트만
+  정확히 실패하는 것까지 확인(red) 후 원복(green) — `refreshPromise`를 공유 안 하면 로테이션된
+  refresh_token이 중복 사용돼 `REFRESH_TOKEN_REUSED`로 세션이 통째로 날아가는 버그가 생김)*
+- [x] 이전 호출이 끝난 뒤 새로 호출하면 `fetch`가 다시 나간다 *(공유 Promise가 매번 리셋됨)*
+
+### `src/api/client.test.ts`
+
+axios 인터셉터(`apiClient.interceptors.request/response.handlers[0]`)를 실제 네트워크 없이 직접
+호출해서 로직만 단위 테스트 — `../lib/auth.ts`는 전부 Mock으로 바꿔치기.
+
+- [x] `/auth/login` 같은 공개 경로(`PUBLIC_AUTH_PATHS`)는 토큰 체크 없이 그대로 통과한다
+- [x] 토큰이 있고 안 만료됐으면 그 토큰을 그대로 Authorization에 붙인다
+- [x] 토큰이 만료됐으면 보내기 전에 `refreshTokens()`를 먼저 호출한다
+- [x] 만료된 토큰인데 refresh마저 실패하면 Authorization 없이 그냥 요청을 보낸다
+- [x] 401이면 refresh 후 원래 요청을 1회 재시도한다 *(실제 코드의 401 분기 조건을 잠깐
+  `false &&`로 무력화해서 이 2개 테스트만 정확히 실패하는 것까지 확인(red) 후 원복(green))*
+- [x] 이미 한 번 재시도한 요청(`_retry=true`)이면 또 재시도하지 않는다
+- [x] `/auth/reissue` 같은 공개 경로는 401이어도 재시도 로직을 안 탄다
+- [x] 재시도용 refresh마저 실패하면 토큰을 지우고 로그인 페이지로 보낸다
+- [x] 401이 아닌 에러는 재시도 없이 그대로 reject한다
+
 ### `src/pages/shared/payments/paymentHistory.test.ts`
 
 - [x] `formatAmount(1234567)` → `"1,234,567원"` 같은 천단위 콤마 포맷, `formatAmount(0)` → `"-"`
@@ -83,29 +114,8 @@ JWT의 `exp` 클레임을 보고 만료 여부를 판단하는 순수 함수. �
 
 ## 다음에 테스트할 것 (우선순위순)
 
-전부 아직 사람이 직접 클릭해서 확인하는 중인 로직들. **순수 함수(1순위, 완료) → 비동기 로직
-(Mock 필요) → 컴포넌트(화면 렌더링 필요)** 순으로 난이도가 올라갑니다.
-
-### 2순위 — 비동기 로직 (fetch/API Mock 필요)
-
-#### `src/lib/auth.ts`의 `refreshTokens()`
-
-- [ ] 정상 응답이면 `access_token`/`refresh_token`을 `localStorage`에 저장하고 새
-  `access_token`을 반환
-- [ ] 응답이 실패(`!res.ok`)면 `clearTokens()`를 호출하고 에러를 던진다
-- [ ] **동시에 여러 번 호출해도 실제 `fetch`는 1번만 나간다** *(`refreshPromise` 공유 로직 —
-  `fetch`를 mock으로 떠서 `toHaveBeenCalledTimes(1)`로 확인. 안 그러면 로테이션된
-  refresh_token이 중복 사용돼 `REFRESH_TOKEN_REUSED`로 세션이 통째로 날아가는 버그가 생김)*
-- [ ] 저장된 refresh_token이 없으면 `fetch` 자체를 안 하고 바로 에러를 던진다
-
-#### `src/api/client.ts`의 인터셉터
-
-- [ ] 요청 전 `accessToken`이 만료 상태면 보내기 전에 `refreshTokens()`를 먼저 호출한다
-- [ ] 401 응답을 받으면 `refreshTokens()` 호출 후 원래 요청을 **1회만** 재시도한다
-- [ ] 재시도한 요청마저 401이면(= refresh도 실패) 무한루프 안 돌고 `clearTokens()` +
-  `/login`으로 보낸다 *(`_retry` 플래그가 제대로 막아주는지)*
-- [ ] `/auth/login`/`/auth/signup`/`/auth/reissue`(`PUBLIC_AUTH_PATHS`)는 401이 나도 재시도
-  로직을 안 탄다
+**순수 함수(1순위, 완료) → 비동기 로직(2순위, 완료) → 컴포넌트(3순위, 화면 렌더링 필요)** 순으로
+난이도가 올라갑니다.
 
 ### 3순위 — 컴포넌트 (React Testing Library, 화면 렌더링 필요)
 
