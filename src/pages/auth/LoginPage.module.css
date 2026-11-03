@@ -75,7 +75,7 @@
   position: relative;
   display: flex;
   background: var(--color-gray-100);
-  border-radius: 8px;
+  border-radius: 999px;
   padding: 3px;
   margin-bottom: 4px;
 }
@@ -87,7 +87,7 @@
   width: calc(50% - 3px);
   height: calc(100% - 6px);
   background: white;
-  border-radius: 6px;
+  border-radius: 999px;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
   transition: transform 0.25s cubic-bezier(0.4, 0, 0.2, 1);
 }
@@ -99,16 +99,24 @@
 .tab {
   position: relative;
   z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
   flex: 1;
   padding: 8px;
   border: none;
-  border-radius: 6px;
+  border-radius: 999px;
   background: transparent;
   color: var(--color-gray-500);
   font-size: 13px;
   font-weight: 600;
   cursor: pointer;
   transition: color 0.2s;
+}
+
+.tabIcon {
+  flex-shrink: 0;
 }
 
 .tabActive {

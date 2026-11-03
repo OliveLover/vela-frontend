@@ -17,6 +17,8 @@ interface SearchSelectFieldProps {
   error?: string
   /** false면 검색 입력 없이 클릭으로만 고르는 선택지 목록으로 동작 (예: 성별처럼 종류가 고정된 값) */
   searchable?: boolean
+  /** 드롭다운 목록의 각 옵션을 커스텀하게 그리고 싶을 때(예: 역할 뱃지). 없으면 이름을 그대로 텍스트로 표시 */
+  renderOption?: (option: SearchSelectOption) => React.ReactNode
 }
 
 // 검색 입력 + 포털 드롭다운으로 값을 고르는 공용 필드. 예약 폼의 고객명 검색과 동일한 UX/디자인.
@@ -28,6 +30,7 @@ export default function SearchSelectField({
   placeholder,
   error,
   searchable = true,
+  renderOption,
 }: SearchSelectFieldProps) {
   const selected = options.find((o) => o.id === value)
   const [search, setSearch] = useState('')
@@ -75,7 +78,7 @@ export default function SearchSelectField({
     return options.filter((o) => o.name.toLowerCase().includes(q))
   }, [options, search, searchable])
 
-  const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+  const handleKeyDown = (e: React.KeyboardEvent) => {
     // 드롭다운이 열려있을 때 Esc는 그 드롭다운만 닫아야지, 상위 모달의 Esc 핸들러까지 같이 먹혀서
     // 모달 자체가 닫히면 안 됨 — stopPropagation으로 버블링을 막음(닫혀있을 땐 그대로 버블시켜서
     // 모달이 정상적으로 Esc에 반응하게 둠)
@@ -109,35 +112,50 @@ export default function SearchSelectField({
     <div className={styles.field}>
       {label && <label className={styles.label}>{label}</label>}
       <div className={styles.wrap} ref={wrapRef}>
-        <input
-          className={`${styles.input} ${error ? styles.inputError : ''} ${!searchable ? styles.readOnlyInput : ''}`}
-          type="text"
-          placeholder={placeholder}
-          value={displayValue}
-          readOnly={!searchable}
-          onChange={
-            searchable
-              ? (e) => {
-                  setSearch(e.target.value)
-                  // 옵션을 고르면(마우스다운에서 preventDefault해서) 입력창이 포커스를 유지한 채
-                  // open만 false가 되는데, 그 상태에서 블러 없이 바로 또 수정하면 open이 그대로
-                  // false라 displayValue가 계속 selected?.name만 가리켜서 입력이 화면에 안 보이고
-                  // 드롭다운도 안 열리는 버그가 있었음 — 편집 중엔 항상 열어서 search값을 보여줌
-                  setOpen(true)
-                  if (value) onSelect('')
-                  setHighlightedIndex(0)
-                }
-              : undefined
-          }
-          onFocus={() => {
-            if (searchable) setSearch(selected?.name ?? '')
-            setOpen(true)
-            setHighlightedIndex(0)
-          }}
-          onMouseDown={!searchable ? () => { setOpen((v) => !v); setHighlightedIndex(0) } : undefined}
-          onKeyDown={handleKeyDown}
-          autoComplete="off"
-        />
+        {!searchable && renderOption && selected ? (
+          // 선택된 값도 옵션과 같은 커스텀 렌더(예: 역할 뱃지)로 보여줌 — input은 자식 엘리먼트를
+          // 못 담아서 이 경우만 포커스/키보드 동작은 그대로 유지한 div로 바꿔치기
+          <div
+            className={`${styles.input} ${styles.readOnlyInput} ${styles.selectedDisplay} ${error ? styles.inputError : ''}`}
+            tabIndex={0}
+            role="button"
+            onFocus={() => { setOpen(true); setHighlightedIndex(0) }}
+            onMouseDown={() => { setOpen((v) => !v); setHighlightedIndex(0) }}
+            onKeyDown={handleKeyDown}
+          >
+            {renderOption(selected)}
+          </div>
+        ) : (
+          <input
+            className={`${styles.input} ${error ? styles.inputError : ''} ${!searchable ? styles.readOnlyInput : ''}`}
+            type="text"
+            placeholder={placeholder}
+            value={displayValue}
+            readOnly={!searchable}
+            onChange={
+              searchable
+                ? (e) => {
+                    setSearch(e.target.value)
+                    // 옵션을 고르면(마우스다운에서 preventDefault해서) 입력창이 포커스를 유지한 채
+                    // open만 false가 되는데, 그 상태에서 블러 없이 바로 또 수정하면 open이 그대로
+                    // false라 displayValue가 계속 selected?.name만 가리켜서 입력이 화면에 안 보이고
+                    // 드롭다운도 안 열리는 버그가 있었음 — 편집 중엔 항상 열어서 search값을 보여줌
+                    setOpen(true)
+                    if (value) onSelect('')
+                    setHighlightedIndex(0)
+                  }
+                : undefined
+            }
+            onFocus={() => {
+              if (searchable) setSearch(selected?.name ?? '')
+              setOpen(true)
+              setHighlightedIndex(0)
+            }}
+            onMouseDown={!searchable ? () => { setOpen((v) => !v); setHighlightedIndex(0) } : undefined}
+            onKeyDown={handleKeyDown}
+            autoComplete="off"
+          />
+        )}
         {!searchable && <MdKeyboardArrowDown size={18} className={styles.chevron} />}
         {open && filtered.length > 0 && pos && createPortal(
           <div
@@ -159,7 +177,7 @@ export default function SearchSelectField({
                   setOpen(false)
                 }}
               >
-                <span className={styles.optionName}>{o.name}</span>
+                {renderOption ? renderOption(o) : <span className={styles.optionName}>{o.name}</span>}
               </button>
             ))}
           </div>,

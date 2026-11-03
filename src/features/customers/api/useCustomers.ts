@@ -54,15 +54,13 @@ export function useUpdateCustomer(userId: string) {
   })
 }
 
+// 성공/실패 토스트는 호출부(단건이면 "삭제됐어요" 1번, 여러 건이면 요약 1번)에서 직접 띄움 —
+// 안 그러면 여러 건 선택 삭제 시 똑같은 토스트가 건수만큼 쌓여서 화면을 뒤덮음
 export function useDeleteCustomer(userId: string) {
   const qc = useQueryClient()
   return useMutation({
     mutationFn: (id: string) => deleteCustomer(id),
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: qk.customers.all(userId) })
-      toast.success('고객이 삭제됐어요')
-    },
-    onError: (err) => toast.error(apiMsg(err, '삭제에 실패했어요')),
+    onSuccess: () => qc.invalidateQueries({ queryKey: qk.customers.all(userId) }),
   })
 }
 

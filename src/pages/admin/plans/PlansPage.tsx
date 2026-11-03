@@ -245,15 +245,22 @@ export default function PlansPage() {
   }
 
   const handleDeleteConfirm = () => {
-    const callbacks = {
-      onSuccess: () => toast.success('삭제됐어요'),
-      onError: (err: unknown) => toast.error((err as ApiError).message ?? '삭제에 실패했어요'),
-    }
     if (deletingPlan) {
-      deleteMut.mutate(deletingPlan.id, callbacks)
+      deleteMut.mutate(deletingPlan.id, {
+        onSuccess: () => toast.success('삭제됐어요'),
+        onError: (err: unknown) => toast.error((err as ApiError).message ?? '삭제에 실패했어요'),
+      })
     } else {
-      selectedIds.forEach((id) => deleteMut.mutate(id, callbacks))
+      const ids = selectedIds
       setSelectedIds([])
+      Promise.allSettled(ids.map((id) => deleteMut.mutateAsync(id))).then((results) => {
+        const failed = results.filter((r) => r.status === 'rejected').length
+        if (failed === 0) {
+          toast.success(`${ids.length}개 삭제됐어요`)
+        } else {
+          toast.error(`${ids.length - failed}개 삭제됐고, ${failed}개는 실패했어요`)
+        }
+      })
     }
     setDeleteModalOpen(false)
   }

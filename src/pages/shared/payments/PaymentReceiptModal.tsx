@@ -313,7 +313,7 @@ export default function PaymentReceiptModal({ isOpen, onClose, row, shopId, onSe
             <span className={styles.infoValue}>{row.customerName}</span>
           </div>
           <div className={styles.infoRow}>
-            <span className={styles.infoLabel}>전화번호</span>
+            <span className={styles.infoLabel}>연락처</span>
             <span className={styles.infoValue}>{row.customerPhone}</span>
           </div>
           <div className={styles.infoRow}>
@@ -368,7 +368,7 @@ export default function PaymentReceiptModal({ isOpen, onClose, row, shopId, onSe
             <span className={styles.infoValue}>{row.customerName}</span>
           </div>
           <div className={styles.infoRow}>
-            <span className={styles.infoLabel}>전화번호</span>
+            <span className={styles.infoLabel}>연락처</span>
             <span className={styles.infoValue}>{row.customerPhone}</span>
           </div>
           <div className={styles.infoRow}>

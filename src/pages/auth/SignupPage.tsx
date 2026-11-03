@@ -239,7 +239,7 @@ export default function SignupPage() {
         </div>
 
         <div className={styles.field}>
-          <span className={styles.label}>전화번호 (선택)</span>
+          <span className={styles.label}>연락처 (선택)</span>
           <div className={styles.inputRow}>
             <span className={styles.inputMarker}>✦</span>
             <input

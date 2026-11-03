@@ -44,7 +44,8 @@ export function useUpdateMe() {
 export function useChangePassword() {
   return useMutation({
     mutationFn: (req: ChangePasswordInput) => changePassword(req),
-    onSuccess: () => toast.success('비밀번호가 변경됐어요'),
+    // 성공 메시지는 토스트 대신 ChangePasswordModal이 자체적으로 "확인" 버튼이 있는 안내로
+    // 보여줌(로그아웃까지 이어지는 흐름이라 토스트로 갑자기 튕기면 당황스러움) — 여기선 실패만 처리
     onError: (err) => toast.error(apiMsg(err, '비밀번호 변경에 실패했어요')),
   })
 }
@@ -74,7 +75,8 @@ export function useUpdateStaffMe() {
 export function useChangeStaffPassword() {
   return useMutation({
     mutationFn: (req: ChangePasswordInput) => changeStaffPassword(req),
-    onSuccess: () => toast.success('비밀번호가 변경됐어요'),
+    // 성공 메시지는 토스트 대신 ChangePasswordModal이 자체적으로 "확인" 버튼이 있는 안내로
+    // 보여줌(로그아웃까지 이어지는 흐름이라 토스트로 갑자기 튕기면 당황스러움) — 여기선 실패만 처리
     onError: (err) => toast.error(apiMsg(err, '비밀번호 변경에 실패했어요')),
   })
 }

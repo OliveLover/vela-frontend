@@ -12,6 +12,12 @@ interface CalendarProps {
   events?: CalendarEvent[]
   onDateClick?: (date: string) => void
   selectedDate?: string | null
+  /** 연/월 빠른 선택의 연도 범위(기본은 올해 ±5년) — 생년월일처럼 먼 과거까지 골라야 할 때 사용 */
+  minYear?: number
+  maxYear?: number
+  /** 처음 열렸을 때 보여줄 연/월(기본은 오늘) — 이미 선택된 날짜가 있으면 그 달부터 보여주기 위함 */
+  initialYear?: number
+  initialMonth?: number
 }
 
 const WEEKDAYS = ['일', '월', '화', '수', '목', '금', '토']
@@ -46,10 +52,14 @@ export default function Calendar({
   events = [],
   onDateClick,
   selectedDate,
+  minYear,
+  maxYear,
+  initialYear,
+  initialMonth,
 }: CalendarProps) {
   const today = new Date()
-  const [currentYear, setCurrentYear] = useState(today.getFullYear())
-  const [currentMonth, setCurrentMonth] = useState(today.getMonth())
+  const [currentYear, setCurrentYear] = useState(initialYear ?? today.getFullYear())
+  const [currentMonth, setCurrentMonth] = useState(initialMonth ?? today.getMonth())
   const [showPicker, setShowPicker] = useState(false)
   const pickerRef = useRef<HTMLDivElement>(null)
 
@@ -135,9 +145,11 @@ export default function Calendar({
     })
   }
 
+  const yearRangeStart = minYear ?? today.getFullYear() - 5
+  const yearRangeEnd = maxYear ?? today.getFullYear() + 5
   const yearRange = Array.from(
-    { length: 11 },
-    (_, i) => today.getFullYear() - 5 + i
+    { length: yearRangeEnd - yearRangeStart + 1 },
+    (_, i) => yearRangeStart + i
   )
 
   return (

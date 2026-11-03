@@ -266,7 +266,10 @@ export default function MembershipPlansPage() {
 
   const handleDeleteConfirm = () => {
     if (deletingPlan) {
-      deleteMut.mutate(deletingPlan.plan_id)
+      deleteMut.mutate(deletingPlan.plan_id, {
+        onSuccess: () => toast.success('회원권 상품이 삭제됐어요'),
+        onError: () => toast.error('삭제에 실패했어요'),
+      })
     } else {
       // 선택한 것 중 활성 상품이 하나라도 있으면 전체를 막음 (일부만 삭제되는 혼란 방지)
       const hasActive = selectedIds.some(
@@ -277,8 +280,16 @@ export default function MembershipPlansPage() {
         setDeleteModalOpen(false)
         return
       }
-      selectedIds.forEach((id) => deleteMut.mutate(id))
+      const ids = selectedIds
       setSelectedIds([])
+      Promise.allSettled(ids.map((id) => deleteMut.mutateAsync(id))).then((results) => {
+        const failed = results.filter((r) => r.status === 'rejected').length
+        if (failed === 0) {
+          toast.success(`${ids.length}개 삭제됐어요`)
+        } else {
+          toast.error(`${ids.length - failed}개 삭제됐고, ${failed}개는 실패했어요`)
+        }
+      })
     }
     setDeleteModalOpen(false)
   }

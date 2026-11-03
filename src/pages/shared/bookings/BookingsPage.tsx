@@ -1,14 +1,13 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useLocation } from 'react-router-dom'
-import { createPortal } from 'react-dom'
 import {
   MdAdd,
   MdChevronLeft,
   MdChevronRight,
-  MdClose,
   MdKeyboardArrowDown,
 } from 'react-icons/md'
 import Calendar from '../../../components/ui/calendar/Calendar.tsx'
+import CalendarModal from '../../../components/ui/calendar/CalendarModal.tsx'
 import SearchSelectField from '../../../components/ui/searchSelect/SearchSelectField.tsx'
 import {
   useBookings,
@@ -50,7 +49,6 @@ import ConsultationFormModal from './ConsultationFormModal.tsx'
 import Spinner from '../../../components/ui/loader/Spinner.tsx'
 import styles from './BookingsPage.module.css'
 import PaymentModal from './PaymentModal.tsx'
-import { useBookingSocket } from '../../../features/bookings/useBookingSocket.ts'
 
 type MobileTab = 'today' | 'upcoming' | 'all'
 
@@ -107,50 +105,6 @@ function getMonthRange(dateStr: string): [string, string] {
   return [first.toISOString().split('T')[0], last.toISOString().split('T')[0]]
 }
 
-function CalendarModal({
-  isOpen,
-  onClose,
-  onDateSelect,
-  events,
-}: {
-  isOpen: boolean
-  onClose: () => void
-  onDateSelect: (date: string) => void
-  events: { date: string; count: number }[]
-}) {
-  useEffect(() => {
-    if (!isOpen) return
-    const handler = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose()
-    }
-    document.addEventListener('keydown', handler)
-    return () => document.removeEventListener('keydown', handler)
-  }, [isOpen, onClose])
-
-  if (!isOpen) return null
-
-  return createPortal(
-    <div className={styles.calModalOverlay} onClick={onClose}>
-      <div className={styles.calModal} onClick={(e) => e.stopPropagation()}>
-        <div className={styles.calModalHeader}>
-          <span className={styles.calModalTitle}>날짜 선택</span>
-          <button className={styles.calModalClose} onClick={onClose}>
-            <MdClose size={20} />
-          </button>
-        </div>
-        <Calendar
-          events={events}
-          onDateClick={(date) => {
-            onDateSelect(date)
-            onClose()
-          }}
-        />
-      </div>
-    </div>,
-    document.body
-  )
-}
-
 type BookingsPageState = { selectedDate: string }
 
 export default function BookingsPage() {
@@ -161,7 +115,6 @@ export default function BookingsPage() {
   const { user } = useAuthStore()
   const userId = user?.userId ?? ''
   const shopId = (user ? getActiveShop(user)?.shop_id : undefined) ?? ''
-  useBookingSocket(shopId || undefined)
 
   const { data: staffList = [] } = useBookableStaff(userId)
   const activeStaff = useMemo(() => staffList.filter((s) => s.is_active), [staffList])

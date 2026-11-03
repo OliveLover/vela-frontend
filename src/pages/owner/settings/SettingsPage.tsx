@@ -155,7 +155,7 @@ export default function SettingsPage() {
                 )}
               </div>
               <div className={styles.field}>
-                <label className={styles.label}>전화번호</label>
+                <label className={styles.label}>연락처</label>
                 {shopEditing ? (
                   <input className={styles.input} value={phone} onChange={(e) => setPhone(e.target.value)} />
                 ) : (

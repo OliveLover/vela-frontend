@@ -72,6 +72,10 @@
   color: var(--color-text-secondary);
 }
 
+.required {
+  color: var(--color-danger);
+}
+
 .input {
   padding: 10px 12px;
   border: 0.5px solid var(--color-border);
@@ -298,6 +302,11 @@
 
 .saveBtn:hover {
   background: var(--color-primary-hover);
+}
+
+.saveBtn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
 }
 
 .tabLoader {

@@ -93,7 +93,7 @@ export default function MembershipDetailModal({
             <span className={styles.infoValue}>{membership.customer_name}</span>
           </div>
           <div className={styles.infoRow}>
-            <span className={styles.infoLabel}>전화번호</span>
+            <span className={styles.infoLabel}>연락처</span>
             <span className={styles.infoValue}>{membership.customer_phone}</span>
           </div>
           <div className={styles.infoRow}>

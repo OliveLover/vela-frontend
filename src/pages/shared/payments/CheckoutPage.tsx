@@ -298,7 +298,7 @@ export default function CheckoutPage() {
                 <span className={styles.summaryName}>{selectedCustomer.name}</span>
               </div>
               <div className={styles.summaryRow}>
-                <span className={styles.summaryLabel}>전화번호</span>
+                <span className={styles.summaryLabel}>연락처</span>
                 <span className={styles.summaryMeta}>{selectedCustomer.phone}</span>
               </div>
               {(selectedCustomer.birth_date || selectedCustomer.gender) && (
@@ -624,7 +624,7 @@ export default function CheckoutPage() {
   )
 }
 
-// 선택 후엔 이름만 보여주되(전화번호가 같이 붙어있으면 지저분함), 검색은 이름/전화번호 둘 다로
+// 선택 후엔 이름만 보여주되(연락처가 같이 붙어있으면 지저분함), 검색은 이름/연락처 둘 다로
 // 되게 하려고 범용 SearchSelectField 대신 직접 만듦 — 예약 폼 고객 검색이랑 같은 패턴(키보드 네비 포함)
 function CustomerSearchField({ customerList, onSelect }: { customerList: Customer[]; onSelect: (c: Customer) => void }) {
   const [search, setSearch] = useState('')
@@ -683,11 +683,11 @@ function CustomerSearchField({ customerList, onSelect }: { customerList: Custome
         <input
           className={styles.input}
           type="text"
-          placeholder="이름 또는 전화번호로 검색"
+          placeholder="이름 또는 연락처로 검색"
           value={search}
           onChange={(e) => {
             const raw = e.target.value
-            // 숫자(와 하이픈)만 입력 중이면 전화번호 포맷으로 자동 변환 — 저장된 고객 전화번호도
+            // 숫자(와 하이픈)만 입력 중이면 연락처 포맷으로 자동 변환 — 저장된 고객 연락처도
             // 하이픈 포맷이라 그래야 검색이 매칭됨. 이름 검색(한글 등)은 그대로 둠
             const next = /^[0-9-]+$/.test(raw) ? formatPhoneNumber(raw) : raw
             setSearch(next)

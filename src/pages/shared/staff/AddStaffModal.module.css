@@ -22,6 +22,10 @@
   color: var(--color-text-secondary);
 }
 
+.required {
+  color: var(--color-danger);
+}
+
 .input {
   padding: 10px 12px;
   border: 1.5px solid var(--color-border);

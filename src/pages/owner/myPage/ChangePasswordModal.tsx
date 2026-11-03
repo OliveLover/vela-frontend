@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import Modal from '../../../components/ui/modal/Modal.tsx'
 import { useChangePassword, useChangeStaffPassword } from '../../../features/account/api/useAccount.ts'
+import { useAuth } from '../../../hooks/useAuth.ts'
 import { toast } from '../../../store/toastStore.ts'
 import styles from './ChangePasswordModal.module.css'
 
@@ -15,15 +16,20 @@ export default function ChangePasswordModal({ isOpen, onClose, scope }: ChangePa
   const ownerMut = useChangePassword()
   const staffMut = useChangeStaffPassword()
   const passwordMut = scope === 'owner' ? ownerMut : staffMut
+  const { signOut } = useAuth()
 
   const [currentPassword, setCurrentPassword] = useState('')
   const [newPassword, setNewPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
+  // 비밀번호 변경 성공 후 "다시 로그인해주세요" 안내로 전환된 상태 — 토스트로 갑자기 튕기면
+  // 당황스러우니, 모달 안에서 확인 누를 때까지 기다렸다가 로그아웃함
+  const [succeeded, setSucceeded] = useState(false)
 
   const handleClose = () => {
     setCurrentPassword('')
     setNewPassword('')
     setConfirmPassword('')
+    setSucceeded(false)
     onClose()
   }
 
@@ -38,7 +44,30 @@ export default function ChangePasswordModal({ isOpen, onClose, scope }: ChangePa
     }
     passwordMut.mutate(
       { current_password: currentPassword, new_password: newPassword },
-      { onSuccess: handleClose }
+      { onSuccess: () => setSucceeded(true) }
+    )
+  }
+
+  // 비밀번호 변경 시 서버가 이 계정의 모든 refresh token을 무효화하므로(탈취된 세션 방지),
+  // 확인을 누르면 지금 세션도 같이 끊고 로그인 화면으로 보냄
+  const handleConfirmSucceeded = async () => {
+    handleClose()
+    await signOut()
+  }
+
+  if (succeeded) {
+    return (
+      <Modal
+        isOpen={isOpen}
+        onClose={handleConfirmSucceeded}
+        title="비밀번호 변경"
+        size="sm"
+        footer={
+          <button className={styles.confirmBtn} onClick={handleConfirmSucceeded}>확인</button>
+        }
+      >
+        <p className={styles.successMessage}>비밀번호가 변경되었습니다. 다시 로그인해주세요.</p>
+      </Modal>
     )
   }
 

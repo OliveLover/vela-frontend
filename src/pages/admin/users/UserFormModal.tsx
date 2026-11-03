@@ -80,7 +80,7 @@ export default function UserFormModal({ isOpen, onClose, user }: UserFormModalPr
             <input className={styles.input} type="text" value={user?.name ?? ''} disabled />
           </div>
           <div className={styles.field}>
-            <label className={styles.label}>전화번호</label>
+            <label className={styles.label}>연락처</label>
             <input className={styles.input} type="text" value={user?.phone ?? '-'} disabled />
           </div>
         </div>

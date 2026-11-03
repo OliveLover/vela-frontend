@@ -192,7 +192,7 @@ export default function PaymentHistoryPage() {
       valueFormatter: (p) => p.value || '-',
     },
     { field: 'customerName', headerName: '고객명', width: 110 },
-    { field: 'customerPhone', headerName: '전화번호', width: 130 },
+    { field: 'customerPhone', headerName: '연락처', width: 130 },
     { field: 'timeLabel', headerName: '일시', width: 190, flex: 1 },
     {
       headerName: '카드',
@@ -286,7 +286,7 @@ export default function PaymentHistoryPage() {
             <MdSearch size={18} className={styles.mobileFilterIcon} />
             <input
               className={styles.mobileFilterInput}
-              placeholder="고객명 또는 전화번호로 검색..."
+              placeholder="고객명 또는 연락처로 검색..."
               value={mobileSearchInput}
               onChange={(e) => handleMobileSearchChange(e.target.value)}
             />
@@ -377,7 +377,7 @@ export default function PaymentHistoryPage() {
             </div>
             <div className={styles.cardBody}>
               <div className={styles.cardRow}>
-                <span className={styles.cardLabel}>전화번호</span>
+                <span className={styles.cardLabel}>연락처</span>
                 <span className={styles.cardValue}>{r.customerPhone}</span>
               </div>
               <div className={styles.cardRow}>
@@ -425,7 +425,7 @@ export default function PaymentHistoryPage() {
         <FilterPanel
           isOpen={filterModalOpen}
           onClose={() => setFilterModalOpen(false)}
-          searchPlaceholder="고객명 또는 전화번호로 검색..."
+          searchPlaceholder="고객명 또는 연락처로 검색..."
           searchValue={search}
           onSearchChange={(v) => { setSearch(v); setPage(0) }}
           bubbles={[

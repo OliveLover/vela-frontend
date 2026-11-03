@@ -283,7 +283,7 @@ export default function ConsultationFormModal({
         <input
           className={`${styles.input} ${errors.customer_name ? styles.inputError : ''}`}
           type="text"
-          placeholder="이름 또는 전화번호로 검색"
+          placeholder="이름 또는 연락처로 검색"
           value={customerSearch}
           onChange={(e) => {
             const raw = e.target.value

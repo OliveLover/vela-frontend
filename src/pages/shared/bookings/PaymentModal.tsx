@@ -829,7 +829,7 @@ export default function PaymentModal({ isOpen, onClose, bookings, onConfirm, onS
               <span className={styles.infoValue}>{customerInfo?.birth_date ? toShortDate(customerInfo.birth_date) : '-'}</span>
             </div>
             <div className={styles.infoRow}>
-              <span className={styles.infoLabel}>전화번호</span>
+              <span className={styles.infoLabel}>연락처</span>
               <span className={styles.infoValue}>{customerInfo?.phone ?? '-'}</span>
             </div>
             <div className={styles.infoRow}>

@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { MdGroups, MdPerson } from 'react-icons/md'
 import Spinner from '../../components/ui/loader/Spinner.tsx'
 import { useAuth } from '../../hooks/useAuth.ts'
 import type { ApiError } from '../../api/client.ts'
@@ -109,6 +110,7 @@ function LoginPage() {
               className={`${styles.tab} ${!isStaff ? styles.tabActive : ''}`}
               onClick={() => switchTab(false)}
             >
+              <MdPerson size={15} className={styles.tabIcon} />
               사장님
             </button>
             <button
@@ -116,6 +118,7 @@ function LoginPage() {
               className={`${styles.tab} ${isStaff ? styles.tabActive : ''}`}
               onClick={() => switchTab(true)}
             >
+              <MdGroups size={15} className={styles.tabIcon} />
               직원
             </button>
           </div>

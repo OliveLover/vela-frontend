@@ -1,9 +1,15 @@
 import { useState } from 'react'
 import Modal from '../../../components/ui/modal/Modal.tsx'
 import StatusBadge from '../../../components/ui/badge/StatusBadge.tsx'
+import SearchSelectField from '../../../components/ui/searchSelect/SearchSelectField.tsx'
 import type { StaffMember } from '../../../features/staff/types.ts'
 import { formatPhoneNumber } from '../../../utils/format.ts'
 import styles from './StaffDetailModal.module.css'
+
+const ROLE_OPTIONS = [
+  { id: 'MANAGER', name: 'Manager' },
+  { id: 'STAFF', name: 'Staff' },
+]
 
 interface StaffDetailModalProps {
   isOpen: boolean
@@ -73,7 +79,7 @@ export default function StaffDetailModal({
     >
       <div className={styles.form}>
         <div className={styles.field}>
-          <label className={styles.label}>이름</label>
+          <label className={styles.label}>이름 <span className={styles.required}>*</span></label>
           <input
             className={styles.input}
             type="text"
@@ -95,17 +101,18 @@ export default function StaffDetailModal({
             onChange={(e) => setPhone(formatPhoneNumber(e.target.value))}
           />
         </div>
-        <div className={styles.field}>
-          <label className={styles.label}>역할</label>
-          <select
-            className={styles.input}
-            value={role}
-            onChange={(e) => setRole(e.target.value)}
-          >
-            <option value="MANAGER">Manager</option>
-            <option value="STAFF">Staff</option>
-          </select>
-        </div>
+        <SearchSelectField
+          label="역할"
+          searchable={false}
+          value={role}
+          options={ROLE_OPTIONS}
+          onSelect={setRole}
+          renderOption={(o) => (
+            <span className={`${styles.roleBadge} ${o.id === 'MANAGER' ? styles.roleBadgeManager : styles.roleBadgeStaff}`}>
+              {o.name}
+            </span>
+          )}
+        />
         <div className={styles.field}>
           <label className={styles.label}>상태</label>
           <div className={styles.toggleRow}>

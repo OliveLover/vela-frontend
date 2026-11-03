@@ -114,7 +114,7 @@ export default function AddStaffModal({ isOpen, onClose, userId }: AddStaffModal
         </p>
 
         <div className={styles.field}>
-          <label className={styles.label}>이메일</label>
+          <label className={styles.label}>이메일 <span className={styles.required}>*</span></label>
           <div className={styles.emailRow}>
             <input
               className={styles.input}
@@ -146,7 +146,7 @@ export default function AddStaffModal({ isOpen, onClose, userId }: AddStaffModal
         </div>
 
         <div className={styles.field}>
-          <label className={styles.label}>비밀번호</label>
+          <label className={styles.label}>비밀번호 <span className={styles.required}>*</span></label>
           <input
             className={styles.input}
             type="password"
@@ -157,7 +157,7 @@ export default function AddStaffModal({ isOpen, onClose, userId }: AddStaffModal
         </div>
 
         <div className={styles.field}>
-          <label className={styles.label}>이름</label>
+          <label className={styles.label}>이름 <span className={styles.required}>*</span></label>
           <input
             className={styles.input}
             type="text"
@@ -168,7 +168,7 @@ export default function AddStaffModal({ isOpen, onClose, userId }: AddStaffModal
         </div>
 
         <div className={styles.field}>
-          <label className={styles.label}>전화번호 (선택)</label>
+          <label className={styles.label}>연락처 (선택)</label>
           <input
             className={styles.input}
             type="tel"

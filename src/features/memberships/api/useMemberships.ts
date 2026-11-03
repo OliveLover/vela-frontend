@@ -52,17 +52,13 @@ export function useUpdateMembershipPlan(userId: string) {
   })
 }
 
+// 성공/실패 토스트는 호출부(단건이면 "삭제됐어요" 1번, 여러 건이면 요약 1번)에서 직접 띄움 —
+// 안 그러면 여러 건 선택 삭제 시 똑같은 토스트가 건수만큼 쌓여서 화면을 뒤덮음
 export function useDeleteMembershipPlan(userId: string) {
   const qc = useQueryClient()
   return useMutation<void, ApiError, string>({
     mutationFn: (id: string) => deleteMembershipPlan(id),
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: qk.membershipPlans.all(userId) })
-      toast.success('회원권 상품이 삭제됐어요')
-    },
-    onError: (apiErr) => {
-      toast.error(apiErr.message ?? '삭제에 실패했어요')
-    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: qk.membershipPlans.all(userId) }),
   })
 }
 

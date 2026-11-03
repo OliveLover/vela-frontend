@@ -92,7 +92,14 @@ export default function MembershipPlanFormModal({
           <button className={styles.cancelBtn} onClick={onClose}>
             취소
           </button>
-          <button className={styles.saveBtn} onClick={() => onSave(form)}>
+          <button
+            className={styles.saveBtn}
+            onClick={() => onSave(form)}
+            disabled={
+              !form.name.trim() ||
+              (form.type === 'AMOUNT' ? !form.granted_amount : !form.granted_count || !form.service_id)
+            }
+          >
             저장
           </button>
         </>
@@ -100,7 +107,7 @@ export default function MembershipPlanFormModal({
     >
       <div className={styles.form}>
         <div className={styles.field}>
-          <label className={styles.label}>회원권 이름</label>
+          <label className={styles.label}>회원권 이름 <span className={styles.required}>*</span></label>
           <input
             className={styles.input}
             type="text"
@@ -142,7 +149,7 @@ export default function MembershipPlanFormModal({
 
         {form.type === 'COUNT' && (
           <SearchSelectField
-            label="연결 서비스"
+            label="연결 서비스 *"
             placeholder="시술명으로 검색"
             value={form.service_id}
             options={activeServices.map((s) => ({ id: s.service_id, name: s.name }))}
@@ -164,7 +171,7 @@ export default function MembershipPlanFormModal({
           </div>
           {form.type === 'AMOUNT' ? (
             <div className={styles.field}>
-              <label className={styles.label}>충전 금액 (원)</label>
+              <label className={styles.label}>충전 금액 (원) <span className={styles.required}>*</span></label>
               <input
                 className={styles.input}
                 type="text"
@@ -176,7 +183,7 @@ export default function MembershipPlanFormModal({
             </div>
           ) : (
             <div className={styles.field}>
-              <label className={styles.label}>충전 횟수</label>
+              <label className={styles.label}>충전 횟수 <span className={styles.required}>*</span></label>
               <input
                 className={styles.input}
                 type="text"

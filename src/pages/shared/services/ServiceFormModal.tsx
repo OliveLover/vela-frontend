@@ -67,7 +67,11 @@ export default function ServiceFormModal({
             <button className={styles.cancelBtn} onClick={onClose}>
               취소
             </button>
-            <button className={styles.saveBtn} onClick={() => onSave(form)}>
+            <button
+              className={styles.saveBtn}
+              onClick={() => onSave(form)}
+              disabled={!form.name.trim()}
+            >
               저장
             </button>
           </>
@@ -76,7 +80,7 @@ export default function ServiceFormModal({
     >
       <div className={styles.form}>
         <div className={styles.field}>
-          <label className={styles.label}>서비스명</label>
+          <label className={styles.label}>서비스명 <span className={styles.required}>*</span></label>
           <input
             className={styles.input}
             type="text"

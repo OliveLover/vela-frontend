@@ -590,12 +590,12 @@ export default function BookingFormModal({
         <input
           className={`${styles.input} ${errors.customer_name ? styles.inputError : ''}`}
           type="text"
-          placeholder="이름 또는 전화번호로 검색"
+          placeholder="이름 또는 연락처로 검색"
           value={customerSearch}
           onChange={(e) => {
             const raw = e.target.value
-            // 숫자(와 하이픈)만 입력 중이면 전화번호 포맷으로 자동 변환 — 저장된 고객
-            // 전화번호도 하이픈 포맷이라 그래야 검색이 매칭됨. 이름 검색은 그대로 둠
+            // 숫자(와 하이픈)만 입력 중이면 연락처 포맷으로 자동 변환 — 저장된 고객
+            // 연락처도 하이픈 포맷이라 그래야 검색이 매칭됨. 이름 검색은 그대로 둠
             const val = /^[0-9-]+$/.test(raw) ? formatPhoneNumber(raw) : raw
             setCustomerSearch(val)
             setForm({ ...form, customer_name: val, customer_id: undefined })

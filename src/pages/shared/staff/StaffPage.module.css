@@ -127,7 +127,8 @@
 }
 
 .roleBadgeStaff {
-  background: var(--color-bg-secondary);
+  /* --color-bg-secondary가 라이트 모드에선 흰 배경과 같은 색이라 거의 안 보였음 — 회색 칩으로 */
+  background: var(--color-gray-100);
   color: var(--color-text-secondary);
 }
 

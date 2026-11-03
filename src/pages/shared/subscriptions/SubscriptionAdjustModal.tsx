@@ -147,7 +147,7 @@ export default function SubscriptionAdjustModal({
           )}
           {subscription.customer_phone && (
             <div className={styles.infoRow}>
-              <span className={styles.infoLabel}>전화번호</span>
+              <span className={styles.infoLabel}>연락처</span>
               <span className={styles.infoValue}>{subscription.customer_phone}</span>
             </div>
           )}

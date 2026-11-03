@@ -203,7 +203,7 @@ export default function SubscriptionPlanFormModal({
       <div className={styles.layout}>
         <div className={styles.form}>
           <div className={styles.field}>
-            <label className={styles.label}>구독 이름</label>
+            <label className={styles.label}>구독 이름 <span className={styles.required}>*</span></label>
             <input
               className={styles.input}
               type="text"

@@ -154,7 +154,7 @@ export default function UsersPage() {
     { field: 'email', headerName: '이메일', flex: 2 },
     {
       field: 'phone',
-      headerName: '전화번호',
+      headerName: '연락처',
       flex: 1,
       valueFormatter: (p) => p.value || '-',
     },
@@ -254,7 +254,7 @@ export default function UsersPage() {
             <MdSearch size={18} className={styles.mobileFilterIcon} />
             <input
               className={styles.mobileFilterInput}
-              placeholder="이름, 이메일, 전화번호로 검색..."
+              placeholder="이름, 이메일, 연락처로 검색..."
               value={mobileSearchInput}
               onChange={(e) => handleMobileSearchChange(e.target.value)}
             />
@@ -380,7 +380,7 @@ export default function UsersPage() {
                 <span className={styles.cardValue}>{user.email}</span>
               </div>
               <div className={styles.cardRow}>
-                <span className={styles.cardLabel}>전화번호</span>
+                <span className={styles.cardLabel}>연락처</span>
                 <span className={styles.cardValue}>{user.phone || '-'}</span>
               </div>
               <div className={styles.cardRow}>
@@ -408,7 +408,7 @@ export default function UsersPage() {
         <FilterPanel
           isOpen={filterModalOpen}
           onClose={() => setFilterModalOpen(false)}
-          searchPlaceholder="이름, 이메일, 전화번호로 검색..."
+          searchPlaceholder="이름, 이메일, 연락처로 검색..."
           searchValue={search}
           onSearchChange={(v) => { setSearch(v); setPage(0) }}
           bubbles={[

@@ -244,7 +244,7 @@ export default function SubscriptionOverviewPage() {
       valueGetter: (p) => (p.node?.rowIndex ?? 0) + 1 + page * PAGE_SIZE,
     },
     { field: 'customer_name', headerName: '고객명', width: 110 },
-    { field: 'customer_phone', headerName: '전화번호', width: 130 },
+    { field: 'customer_phone', headerName: '연락처', width: 130 },
     { field: 'name', headerName: '구독명', flex: 2 },
     { field: 'service_name', headerName: '서비스', flex: 2 },
     {
@@ -340,7 +340,7 @@ export default function SubscriptionOverviewPage() {
             <MdSearch size={18} className={styles.mobileFilterIcon} />
             <input
               className={styles.mobileFilterInput}
-              placeholder="고객명 또는 전화번호로 검색..."
+              placeholder="고객명 또는 연락처로 검색..."
               value={mobileSearchInput}
               onChange={(e) => handleMobileSearchChange(e.target.value)}
             />
@@ -461,7 +461,7 @@ export default function SubscriptionOverviewPage() {
               </div>
               <div className={styles.cardBody}>
                 <div className={styles.cardRow}>
-                  <span className={styles.cardLabel}>전화번호</span>
+                  <span className={styles.cardLabel}>연락처</span>
                   <span className={styles.cardValue}>{s.customer_phone}</span>
                 </div>
                 <div className={styles.cardRow}>
@@ -502,7 +502,7 @@ export default function SubscriptionOverviewPage() {
         <FilterPanel
           isOpen={filterModalOpen}
           onClose={() => setFilterModalOpen(false)}
-          searchPlaceholder="고객명 또는 전화번호로 검색..."
+          searchPlaceholder="고객명 또는 연락처로 검색..."
           searchValue={search}
           onSearchChange={(v) => { setSearch(v); setPage(0) }}
           bubbles={[

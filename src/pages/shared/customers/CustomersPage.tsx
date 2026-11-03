@@ -20,6 +20,7 @@ import type {
 } from '../../../features/customers/types.ts'
 import { getActiveShop, useAuthStore } from '../../../store/authStore.ts'
 import { useIsMobile } from '../../../hooks/useIsMobile.ts'
+import { toast } from '../../../store/toastStore.ts'
 import { useUIStore } from '../../../store/uiStore.ts'
 import CustomerDeleteModal from './CustomerDeleteModal.tsx'
 import CustomerFormModal from './CustomerFormModal.tsx'
@@ -146,7 +147,15 @@ export default function CustomersPage() {
     if (isBlacklisted !== undefined) {
       result = result.filter((c) => c.is_blacklisted === isBlacklisted)
     }
-    return result
+    // 최근 방문일 내림차순 (방문 기록 없는 고객은 맨 아래), 같으면 이름순
+    return [...result].sort((a, b) => {
+      if (a.last_visited_at !== b.last_visited_at) {
+        if (!a.last_visited_at) return 1
+        if (!b.last_visited_at) return -1
+        return b.last_visited_at.localeCompare(a.last_visited_at)
+      }
+      return a.name.localeCompare(b.name, 'ko')
+    })
   }, [customers, search, isBlacklisted])
 
   const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE))
@@ -185,7 +194,7 @@ export default function CustomersPage() {
           <span>-</span>
         ),
     },
-    { field: 'phone', headerName: '전화번호', width: 130 },
+    { field: 'phone', headerName: '연락처', width: 130 },
     {
       field: 'visit_count',
       headerName: '방문',
@@ -316,10 +325,22 @@ export default function CustomersPage() {
 
   const handleDeleteConfirm = () => {
     if (deletingCustomer) {
-      deleteMut.mutate(deletingCustomer.customer_id)
+      deleteMut.mutate(deletingCustomer.customer_id, {
+        onSuccess: () => toast.success('고객이 삭제됐어요'),
+        onError: () => toast.error('삭제에 실패했어요'),
+      })
     } else {
-      selectedIds.forEach((id) => deleteMut.mutate(id))
+      const ids = selectedIds
       setSelectedIds([])
+      // 선택 건수만큼 토스트가 쌓이지 않게, 전부 끝난 뒤 결과 요약 하나만 띄움
+      Promise.allSettled(ids.map((id) => deleteMut.mutateAsync(id))).then((results) => {
+        const failed = results.filter((r) => r.status === 'rejected').length
+        if (failed === 0) {
+          toast.success(`${ids.length}명 삭제됐어요`)
+        } else {
+          toast.error(`${ids.length - failed}명 삭제됐고, ${failed}명은 실패했어요`)
+        }
+      })
     }
     setDeleteModalOpen(false)
   }
@@ -360,7 +381,7 @@ export default function CustomersPage() {
             <MdSearch size={18} className={styles.mobileFilterIcon} />
             <input
               className={styles.mobileFilterInput}
-              placeholder="이름, 전화번호로 검색..."
+              placeholder="이름, 연락처로 검색..."
               value={mobileSearchInput}
               onChange={(e) => handleMobileSearchChange(e.target.value)}
             />
@@ -395,7 +416,7 @@ export default function CustomersPage() {
                     <button
                       key={String(opt.value)}
                       className={`${styles.mobileStatusChip} ${isBlacklisted === opt.value ? styles.mobileStatusChipActive : ''}`}
-                      onClick={() => setIsBlacklisted(opt.value)}
+                      onClick={() => { setIsBlacklisted(opt.value); setPage(0) }}
                     >
                       {opt.label}
                     </button>
@@ -502,7 +523,7 @@ export default function CustomersPage() {
                 </div>
               )}
               <div className={styles.cardRow}>
-                <span className={styles.cardLabel}>전화번호</span>
+                <span className={styles.cardLabel}>연락처</span>
                 <span className={styles.cardValue}>{customer.phone}</span>
               </div>
               <div className={styles.cardRow}>
@@ -555,9 +576,9 @@ export default function CustomersPage() {
         <FilterPanel
           isOpen={filterModalOpen}
           onClose={() => setFilterModalOpen(false)}
-          searchPlaceholder="이름, 전화번호로 검색..."
+          searchPlaceholder="이름, 연락처로 검색..."
           searchValue={search}
-          onSearchChange={(v) => setSearch(v)}
+          onSearchChange={(v) => { setSearch(v); setPage(0) }}
           bubbles={[{
             label: '상태',
             value: isBlacklisted,
@@ -566,7 +587,7 @@ export default function CustomersPage() {
               { label: '정상', value: false },
               { label: '블랙리스트', value: true },
             ],
-            onChange: (v) => setIsBlacklisted(v as boolean | undefined),
+            onChange: (v) => { setIsBlacklisted(v as boolean | undefined); setPage(0) },
           }]}
         />
       )}

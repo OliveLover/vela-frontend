@@ -62,7 +62,7 @@ export default function BookingHistoryPage() {
   const { sidebarOpen } = useUIStore()
 
   const [page, setPage] = useState(0)
-  // 기본 검색은 고객명 또는 전화번호(동명이인이 많아서 가장 자주 쓸 조합) — 서비스명/담당자/
+  // 기본 검색은 고객명 또는 연락처(동명이인이 많아서 가장 자주 쓸 조합) — 서비스명/담당자/
   // 생년월일은 추가 버블로 분리
   const [search, setSearch] = useState<string | undefined>()
   const [status, setStatus] = useState<BookingStatus | undefined>()
@@ -200,7 +200,7 @@ export default function BookingHistoryPage() {
         return <StatusBadge label={genderLabel[g] ?? g} variant={g === 'MALE' ? 'info' : 'danger'} />
       },
     },
-    { field: 'customer_phone', headerName: '전화번호', width: 130 },
+    { field: 'customer_phone', headerName: '연락처', width: 130 },
     { field: 'service_name', headerName: '서비스명', flex: 1 },
     {
       headerName: '직급',
@@ -267,7 +267,7 @@ export default function BookingHistoryPage() {
             <MdSearch size={18} className={styles.mobileFilterIcon} />
             <input
               className={styles.mobileFilterInput}
-              placeholder="고객명 또는 전화번호로 검색..."
+              placeholder="고객명 또는 연락처로 검색..."
               value={mobileSearchInput}
               onChange={(e) => handleMobileSearchChange(e.target.value)}
             />
@@ -395,7 +395,7 @@ export default function BookingHistoryPage() {
                 )}
               </div>
               <div className={styles.cardRow}>
-                <span className={styles.cardLabel}>전화번호</span>
+                <span className={styles.cardLabel}>연락처</span>
                 <span className={styles.cardValue}>{b.customer_phone}</span>
               </div>
               <div className={styles.cardRow}>
@@ -435,7 +435,7 @@ export default function BookingHistoryPage() {
         <FilterPanel
           isOpen={filterModalOpen}
           onClose={() => setFilterModalOpen(false)}
-          searchPlaceholder="고객명 또는 전화번호로 검색..."
+          searchPlaceholder="고객명 또는 연락처로 검색..."
           searchValue={search}
           onSearchChange={(v) => { setSearch(v); setPage(0) }}
           bubbles={[

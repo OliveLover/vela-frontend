@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import { MdSearch } from 'react-icons/md'
 import Calendar from '../../../components/ui/calendar/Calendar.tsx'
+import CalendarField from '../../../components/ui/calendar/CalendarField.tsx'
 import Modal from '../../../components/ui/modal/Modal.tsx'
 import Pagination from '../../../components/ui/pagination/Pagination.tsx'
 import Spinner from '../../../components/ui/loader/Spinner.tsx'
@@ -352,7 +353,11 @@ export default function CustomerFormModal({
               <button className={styles.cancelBtn} onClick={onClose}>
                 취소
               </button>
-              <button className={styles.saveBtn} onClick={() => onSave(form)}>
+              <button
+                className={styles.saveBtn}
+                onClick={() => onSave(form)}
+                disabled={!form.name.trim() || !form.phone.trim()}
+              >
                 저장
               </button>
             </>
@@ -410,21 +415,21 @@ export default function CustomerFormModal({
           <div className={`${styles.form} ${styles.tabPanel}`}>
             <div className={styles.row2}>
               <div className={styles.field}>
-                <label className={styles.label}>이름</label>
+                <label className={styles.label}>이름 <span className={styles.required}>*</span></label>
                 <input
                   className={styles.input}
                   type="text"
-                  placeholder="홍길동"
+                  placeholder="이름을 입력하세요."
                   value={form.name}
                   onChange={(e) => setForm({ ...form, name: e.target.value })}
                 />
               </div>
               <div className={styles.field}>
-                <label className={styles.label}>전화번호</label>
+                <label className={styles.label}>연락처 <span className={styles.required}>*</span></label>
                 <input
                   className={styles.input}
                   type="tel"
-                  placeholder="010-0000-0000"
+                  placeholder="연락처를 입력하세요."
                   value={form.phone}
                   onChange={(e) => setForm({ ...form, phone: formatPhone(e.target.value) })}
                 />
@@ -432,27 +437,13 @@ export default function CustomerFormModal({
             </div>
 
             <div className={styles.row2}>
-              <div className={styles.field}>
-                <label className={styles.label}>생년월일</label>
-                <input
-                  className={styles.input}
-                  type="date"
-                  min="1900-01-01"
-                  max={new Date().toISOString().split('T')[0]}
-                  value={form.birth_date ?? ''}
-                  onChange={(e) => {
-                    const raw = e.target.value
-                    if (!raw) {
-                      setForm({ ...form, birth_date: undefined })
-                      return
-                    }
-                    // 브라우저 연도 입력칸이 4자리 넘게 받아버리는 경우가 있어 앞 4자리로 잘라줌
-                    const [year, month, day] = raw.split('-')
-                    const clamped = year.length > 4 ? `${year.slice(0, 4)}-${month}-${day}` : raw
-                    setForm({ ...form, birth_date: clamped })
-                  }}
-                />
-              </div>
+              <CalendarField
+                label="생년월일"
+                value={form.birth_date}
+                onSelect={(date) => setForm({ ...form, birth_date: date })}
+                minYear={1900}
+                maxYear={new Date().getFullYear()}
+              />
               <SearchSelectField
                 label="성별"
                 searchable={false}

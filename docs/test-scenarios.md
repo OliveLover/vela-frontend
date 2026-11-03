@@ -124,6 +124,21 @@ Library로 실제 렌더링 + `user-event`로 클릭/타이핑).
   확인(red) 후 원복(green)해서 검증)*
 - [x] 직원 탭인데 매장코드가 비어있으면 `signIn` 호출 자체를 안 하고 에러 메시지를 보여준다
 
+### `src/pages/owner/myPage/ChangePasswordModal.test.tsx`
+
+`useAuth`/`useChangePassword`/`useChangeStaffPassword`/`toast`를 전부 mock으로 바꿔치기.
+2026-11-02 추가 — 비밀번호 변경 시 백엔드가 이 계정의 모든 refresh token을 무효화하도록 바꾸면서,
+프론트도 "변경 성공 즉시 토스트로 조용히 닫힘"에서 "모달 안에서 확인을 눌러야 로그아웃"으로
+같이 바뀐 흐름을 커버.
+
+- [x] 새 비밀번호가 8자 미만이면 `mutate`를 호출하지 않고 에러를 보여준다
+- [x] 새 비밀번호와 확인이 다르면 `mutate`를 호출하지 않고 에러를 보여준다
+- [x] `scope=owner`면 `useChangePassword`의 `mutate`가 올바른 인자로 호출된다 (`useChangeStaffPassword`는 호출 안 됨)
+- [x] `scope=staff`면 `useChangeStaffPassword`의 `mutate`가 호출된다
+- [x] **변경 성공 시 바로 로그아웃되지 않고, 모달이 "확인" 화면으로 바뀐 뒤 확인을 눌러야
+  `signOut()`이 호출된다** *(실제 코드의 성공 핸들러를 `handleClose()`로 바꿔서 이 테스트만
+  정확히 실패하는 것까지 확인(red) 후 원복(green)해서 검증)*
+
 ---
 
 ## 다음에 테스트할 것
