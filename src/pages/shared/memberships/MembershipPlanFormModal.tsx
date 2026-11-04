@@ -51,15 +51,16 @@ export default function MembershipPlanFormModal({
   const [form, setForm] = useState<MembershipPlanInput>(defaultForm)
 
   // 지금 연결된 서비스가 비활성/삭제라서 activeServices엔 없어도, 선택값 표시를 위해 옵션에 끼워 넣음
-  // (그대로 저장하면 유지, 다른 활성 서비스로 바꾸면 그게 곧 "복구" 경로가 됨)
+  // (그대로 저장하면 유지, 다른 활성 서비스로 바꾸면 그게 곧 "복구" 경로가 됨). 완전히 삭제된
+  // 서비스는 serviceList에도 안 잡혀서, 그럴 땐 plan.service_name(백엔드가 항상 내려줌)으로 대체
   const serviceOptions = useMemo(() => {
     const options = activeServices.map((s) => ({ id: s.service_id, name: s.name }))
     if (form.service_id && !activeServices.some((s) => s.service_id === form.service_id)) {
-      const linked = serviceList.find((s) => s.service_id === form.service_id)
-      if (linked) options.push({ id: linked.service_id, name: `${linked.name} (종료됨)` })
+      const linkedName = serviceList.find((s) => s.service_id === form.service_id)?.name ?? plan?.service_name
+      if (linkedName) options.push({ id: form.service_id, name: `${linkedName} (종료됨)` })
     }
     return options
-  }, [activeServices, serviceList, form.service_id])
+  }, [activeServices, serviceList, form.service_id, plan])
 
   const [prevPlan, setPrevPlan] = useState(plan)
   const [prevIsOpen, setPrevIsOpen] = useState(isOpen)
@@ -160,8 +161,10 @@ export default function MembershipPlanFormModal({
 
         {plan?.service_inactive && (
           <p className={styles.serviceInactiveBanner}>
-            연결된 서비스가 삭제되었거나 비활성화되어 있어요. 그래서 이 회원권 상품도 자동으로
-            비활성화됐어요 — 다시 팔려면 서비스를 먼저 활성화하거나, 다른 서비스로 바꿔주세요.
+            연결된 서비스가 삭제되었거나 비활성화되어 있어요.
+            <br />
+            회원권 판매를 위해서는 서비스를 먼저 활성화하거나, 다른 서비스로 바꿔주세요.
+            <br />
             (이미 이 회원권을 가진 고객은 계속 쓸 수 있어요.)
           </p>
         )}
