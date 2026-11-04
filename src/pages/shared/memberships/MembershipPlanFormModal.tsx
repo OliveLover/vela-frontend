@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import Modal from '../../../components/ui/modal/Modal.tsx'
 import SearchSelectField from '../../../components/ui/searchSelect/SearchSelectField.tsx'
 import type { MembershipPlan, MembershipPlanInput, MembershipType } from '../../../features/memberships/types.ts'
@@ -50,6 +50,17 @@ export default function MembershipPlanFormModal({
 
   const [form, setForm] = useState<MembershipPlanInput>(defaultForm)
 
+  // 지금 연결된 서비스가 비활성/삭제라서 activeServices엔 없어도, 선택값 표시를 위해 옵션에 끼워 넣음
+  // (그대로 저장하면 유지, 다른 활성 서비스로 바꾸면 그게 곧 "복구" 경로가 됨)
+  const serviceOptions = useMemo(() => {
+    const options = activeServices.map((s) => ({ id: s.service_id, name: s.name }))
+    if (form.service_id && !activeServices.some((s) => s.service_id === form.service_id)) {
+      const linked = serviceList.find((s) => s.service_id === form.service_id)
+      if (linked) options.push({ id: linked.service_id, name: `${linked.name} (종료됨)` })
+    }
+    return options
+  }, [activeServices, serviceList, form.service_id])
+
   const [prevPlan, setPrevPlan] = useState(plan)
   const [prevIsOpen, setPrevIsOpen] = useState(isOpen)
   if (plan !== prevPlan || isOpen !== prevIsOpen) {
@@ -86,7 +97,7 @@ export default function MembershipPlanFormModal({
       isOpen={isOpen}
       onClose={onClose}
       title={plan ? '회원권 상품 상세' : '회원권 상품 추가'}
-      size="sm"
+      size="md"
       footer={
         <>
           <button className={styles.cancelBtn} onClick={onClose}>
@@ -111,7 +122,7 @@ export default function MembershipPlanFormModal({
           <input
             className={styles.input}
             type="text"
-            placeholder="예: 발관리 6회권"
+            placeholder="회원권 이름을 입력하세요."
             value={form.name}
             onChange={(e) => setForm({ ...form, name: e.target.value })}
           />
@@ -147,12 +158,20 @@ export default function MembershipPlanFormModal({
           </span>
         </div>
 
+        {plan?.service_inactive && (
+          <p className={styles.serviceInactiveBanner}>
+            연결된 서비스가 삭제되었거나 비활성화되어 있어요. 그래서 이 회원권 상품도 자동으로
+            비활성화됐어요 — 다시 팔려면 서비스를 먼저 활성화하거나, 다른 서비스로 바꿔주세요.
+            (이미 이 회원권을 가진 고객은 계속 쓸 수 있어요.)
+          </p>
+        )}
+
         {form.type === 'COUNT' && (
           <SearchSelectField
             label="연결 서비스 *"
             placeholder="시술명으로 검색"
             value={form.service_id}
-            options={activeServices.map((s) => ({ id: s.service_id, name: s.name }))}
+            options={serviceOptions}
             onSelect={(id) => setForm({ ...form, service_id: id })}
           />
         )}
@@ -164,7 +183,7 @@ export default function MembershipPlanFormModal({
               className={styles.input}
               type="text"
               inputMode="numeric"
-              placeholder="270,000"
+              placeholder="판매가를 입력하세요."
               value={formatMoney(form.price)}
               onChange={(e) => setForm({ ...form, price: toNumberOrZero(e.target.value) })}
             />
@@ -176,7 +195,7 @@ export default function MembershipPlanFormModal({
                 className={styles.input}
                 type="text"
                 inputMode="numeric"
-                placeholder="500,000"
+                placeholder="충전 금액을 입력하세요."
                 value={formatMoney(form.granted_amount ?? 0)}
                 onChange={(e) => setForm({ ...form, granted_amount: toNumberOrZero(e.target.value) })}
               />
@@ -188,7 +207,7 @@ export default function MembershipPlanFormModal({
                 className={styles.input}
                 type="text"
                 inputMode="numeric"
-                placeholder="6"
+                placeholder="충전 횟수를 입력하세요."
                 value={String(form.granted_count ?? 0)}
                 onChange={(e) => setForm({ ...form, granted_count: toNumberOrZero(e.target.value) })}
               />

@@ -281,33 +281,26 @@ export default function SubscriptionPlansPage() {
     setFormModalOpen(false)
   }
 
+  // 단건(모바일 카드의 개별 삭제)과 다건(체크박스 선택 삭제)을 같은 흐름으로 통일 —
+  // 입력 확인 문구("삭제")와 완료 토스트 문구가 PC/모바일 상관없이 항상 동일하게 나오도록 함
   const handleDeleteConfirm = () => {
-    if (deletingPlan) {
-      deleteMut.mutate(deletingPlan.plan_id, {
-        onSuccess: () => toast.success('구독 상품이 삭제됐어요'),
-        onError: () => toast.error('삭제에 실패했어요'),
-      })
-    } else {
-      // 선택한 것 중 활성 상품이 하나라도 있으면 전체를 막음 (일부만 삭제되는 혼란 방지)
-      const hasActive = selectedIds.some(
-        (id) => plans.find((p) => p.plan_id === id)?.is_active
-      )
-      if (hasActive) {
-        toast.error('선택한 상품 중 활성 상태가 있어요. 먼저 모두 비활성화해주세요.')
-        setDeleteModalOpen(false)
-        return
-      }
-      const ids = selectedIds
-      setSelectedIds([])
-      Promise.allSettled(ids.map((id) => deleteMut.mutateAsync(id))).then((results) => {
-        const failed = results.filter((r) => r.status === 'rejected').length
-        if (failed === 0) {
-          toast.success(`${ids.length}개 삭제됐어요`)
-        } else {
-          toast.error(`${ids.length - failed}개 삭제됐고, ${failed}개는 실패했어요`)
-        }
-      })
+    const ids = deletingPlan ? [deletingPlan.plan_id] : selectedIds
+    // 선택한 것 중 활성 상품이 하나라도 있으면 전체를 막음 (일부만 삭제되는 혼란 방지)
+    const hasActive = ids.some((id) => plans.find((p) => p.plan_id === id)?.is_active)
+    if (hasActive) {
+      toast.error('선택한 상품 중 활성 상태가 있어요. 먼저 모두 비활성화해주세요.')
+      setDeleteModalOpen(false)
+      return
     }
+    setSelectedIds([])
+    Promise.allSettled(ids.map((id) => deleteMut.mutateAsync(id))).then((results) => {
+      const failed = results.filter((r) => r.status === 'rejected').length
+      if (failed === 0) {
+        toast.success(`${ids.length}개 삭제됐어요`)
+      } else {
+        toast.error(`${ids.length - failed}개 삭제됐고, ${failed}개는 실패했어요`)
+      }
+    })
     setDeleteModalOpen(false)
   }
 

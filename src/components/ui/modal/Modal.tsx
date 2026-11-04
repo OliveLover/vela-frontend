@@ -25,7 +25,10 @@ function Modal({
 }: ModalProps) {
   const modalRef = useRef<HTMLDivElement>(null)
   const [pos, setPos] = useState<{ x: number; y: number } | null>(null)
+  const [dragY, setDragY] = useState(0)
+  const [isDragging, setIsDragging] = useState(false)
   const stackIdRef = useRef(Symbol('modal'))
+  const isClosingRef = useRef(false)
 
   useEffect(() => {
     if (!isOpen) return
@@ -51,8 +54,15 @@ function Modal({
   const [prevIsOpen, setPrevIsOpen] = useState(isOpen)
   if (isOpen !== prevIsOpen) {
     setPrevIsOpen(isOpen)
-    if (isOpen) setPos(null)
+    if (isOpen) {
+      setPos(null)
+      setDragY(0)
+    }
   }
+
+  useEffect(() => {
+    if (isOpen) isClosingRef.current = false
+  }, [isOpen])
 
   useEffect(() => {
     if (isOpen) {
@@ -114,6 +124,44 @@ function Modal({
     e.preventDefault()
   }
 
+  // 태블릿/모바일 바텀시트: 상단 핸들을 잡고 아래로 당기면 시트 높이의 25% 이상일 때 닫힘(유튜브 댓글창과 동일한 제스처)
+  const handleSheetDragStart = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (window.innerWidth > 1279) return
+    if (isClosingRef.current) return
+
+    const modal = modalRef.current
+    if (!modal) return
+    const sheetHeight = modal.offsetHeight
+    const startY = e.clientY
+    setIsDragging(true)
+
+    const onPointerMove = (me: PointerEvent) => {
+      setDragY(Math.max(0, me.clientY - startY))
+    }
+
+    const onPointerUp = (me: PointerEvent) => {
+      document.removeEventListener('pointermove', onPointerMove)
+      document.removeEventListener('pointerup', onPointerUp)
+      setIsDragging(false)
+      const delta = Math.max(0, me.clientY - startY)
+      if (delta > sheetHeight * 0.25) {
+        // 중간에 뚝 끊겨 사라지지 않도록, 화면 밖까지 다 미끄러져 내려간 뒤에 onClose 호출
+        isClosingRef.current = true
+        setDragY(sheetHeight + 40)
+        window.setTimeout(() => {
+          isClosingRef.current = false
+          onClose()
+        }, 260)
+      } else {
+        setDragY(0)
+      }
+    }
+
+    document.addEventListener('pointermove', onPointerMove)
+    document.addEventListener('pointerup', onPointerUp)
+    e.preventDefault()
+  }
+
   if (!isOpen) return null
 
   return createPortal(
@@ -122,8 +170,27 @@ function Modal({
         className={`${styles.modal} ${styles[size]}`}
         ref={modalRef}
         tabIndex={-1}
-        style={pos ? { position: 'fixed', left: pos.x, top: pos.y, margin: 0, outline: 'none' } : { outline: 'none' }}
+        style={
+          pos
+            ? {
+                position: 'fixed',
+                left: pos.x,
+                top: pos.y,
+                margin: 0,
+                outline: 'none',
+                transform: dragY ? `translateY(${dragY}px)` : undefined,
+                transition: isDragging ? 'none' : undefined,
+              }
+            : {
+                outline: 'none',
+                transform: dragY ? `translateY(${dragY}px)` : undefined,
+                transition: isDragging ? 'none' : undefined,
+              }
+        }
       >
+        <div className={styles.grabber} onPointerDown={handleSheetDragStart}>
+          <span className={styles.grabberBar} />
+        </div>
         <div className={styles.header} onMouseDown={handleHeaderMouseDown}>
           <h2 className={styles.title}>{title}</h2>
           <button className={styles.closeBtn} onClick={onClose}>

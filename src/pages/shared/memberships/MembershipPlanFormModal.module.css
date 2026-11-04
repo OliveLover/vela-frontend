@@ -3,6 +3,13 @@
   flex-direction: column;
   gap: 16px;
 }
+.serviceInactiveBanner {
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: var(--color-warning-bg);
+  color: var(--color-warning);
+  font-size: 13px;
+}
 .row2 {
   display: grid;
   grid-template-columns: 1fr 1fr;

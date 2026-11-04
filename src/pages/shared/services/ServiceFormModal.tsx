@@ -56,7 +56,7 @@ export default function ServiceFormModal({
       isOpen={isOpen}
       onClose={onClose}
       title={service ? '서비스 상세' : '서비스 추가'}
-      size="sm"
+      size="md"
       footer={
         readOnly ? (
           <button className={styles.cancelBtn} onClick={onClose}>
@@ -84,7 +84,7 @@ export default function ServiceFormModal({
           <input
             className={styles.input}
             type="text"
-            placeholder="예: 커트"
+            placeholder="서비스명을 입력해주세요."
             value={form.name}
             disabled={readOnly}
             onChange={(e) => setForm({ ...form, name: e.target.value })}
@@ -98,7 +98,7 @@ export default function ServiceFormModal({
               className={styles.input}
               type="text"
               inputMode="numeric"
-              placeholder="30,000"
+              placeholder="가격을 입력하세요."
               value={formatMoney(form.price)}
               disabled={readOnly}
               onChange={(e) => {

@@ -449,7 +449,7 @@ export default function CustomerFormModal({
                 searchable={false}
                 value={form.gender ?? ''}
                 options={[
-                  { id: '', name: '선택 안함' },
+                  { id: '', name: '선택' },
                   { id: 'MALE', name: '남성' },
                   { id: 'FEMALE', name: '여성' },
                 ]}

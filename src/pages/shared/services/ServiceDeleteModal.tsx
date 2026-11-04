@@ -19,7 +19,7 @@ export default function ServiceDeleteModal({
   serviceName,
 }: ServiceDeleteModalProps) {
   const [confirmText, setConfirmText] = useState('')
-  const expected = serviceName ?? '삭제'
+  const expected = '삭제'
   const isMatched = confirmText.trim() === expected
 
   const handleClose = () => {

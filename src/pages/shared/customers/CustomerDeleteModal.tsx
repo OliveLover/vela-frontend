@@ -19,7 +19,7 @@ export default function CustomerDeleteModal({
   customerName,
 }: CustomerDeleteModalProps) {
   const [confirmText, setConfirmText] = useState('')
-  const expected = customerName ?? '삭제'
+  const expected = '삭제'
   const isMatched = confirmText.trim() === expected
 
   const handleClose = () => {

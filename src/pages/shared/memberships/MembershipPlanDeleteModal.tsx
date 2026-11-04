@@ -19,7 +19,7 @@ export default function MembershipPlanDeleteModal({
   planName,
 }: MembershipPlanDeleteModalProps) {
   const [confirmText, setConfirmText] = useState('')
-  const expected = planName ?? '삭제'
+  const expected = '삭제'
   const isMatched = confirmText.trim() === expected
 
   const handleClose = () => {

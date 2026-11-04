@@ -14,6 +14,7 @@ import {
 import type { CustomerInput } from '../../../features/customers/types.ts'
 import CustomerFormModal from '../customers/CustomerFormModal.tsx'
 import { useServices } from '../../../features/services/api/useServices.ts'
+import { useCustomerMemberships } from '../../../features/memberships/api/useMemberships.ts'
 import { useBookableStaff } from '../../../features/staff/api/useStaff.ts'
 import { useUpdateBookingGroupNote } from '../../../features/bookings/api/useBookingGroups.ts'
 import type { Booking, BookingFormData, BookingStatus, CreateBookingGroupInput } from '../../../features/bookings/types.ts'
@@ -170,6 +171,32 @@ export default function BookingFormModal({
   )
 
   const [form, setForm] = useState<BookingFormData>(defaultForm)
+
+  // 선택된 고객이 들고 있는, 아직 안 만료되고 잔여 횟수가 남은 횟수형 회원권에 연결된 서비스는
+  // 매장에서 더는 안 팔더라도(비활성/삭제) 그 고객 한정으로 계속 예약을 잡아 소진할 수 있어야 함
+  const { data: customerMemberships = [] } = useCustomerMemberships(form.customer_id)
+  const redeemableLegacyServices = useMemo(() => {
+    const ids = new Set(
+      customerMemberships
+        .filter((m) => m.type === 'COUNT' && !m.is_expired && !m.is_refunded && (m.remaining_count ?? 0) > 0)
+        .map((m) => m.service_id)
+    )
+    return serviceList.filter((s) => !s.is_active && ids.has(s.service_id))
+  }, [customerMemberships, serviceList])
+
+  // 예약에서 실제로 고를 수 있는 서비스 전체(가격/소요시간 조회용) — 활성 서비스 + 위 예외
+  const bookableServices = useMemo(
+    () => [...activeServices, ...redeemableLegacyServices],
+    [activeServices, redeemableLegacyServices]
+  )
+  // 드롭다운 표시용: 위와 같은 목록이지만 예외로 끼워 넣은 것만 "종료됨" 라벨을 붙임
+  const serviceOptions = useMemo(
+    () => [
+      ...activeServices.map((s) => ({ id: s.service_id, name: s.name })),
+      ...redeemableLegacyServices.map((s) => ({ id: s.service_id, name: `${s.name} (종료됨 · 보유 회원권 전용)` })),
+    ],
+    [activeServices, redeemableLegacyServices]
+  )
   // 같은 방문의 다른 서비스로 전환하면서 아직 '저장'을 안 누른 변경사항을 예약 id별로 보관 —
   // 전환해도 잃어버리지 않고, '저장'을 누르면 여기 쌓인 것 전부 + 지금 보이는 것까지 한 번에 반영
   const [editsByBookingId, setEditsByBookingId] = useState<Record<string, BookingFormData>>({})
@@ -358,7 +385,7 @@ export default function BookingFormModal({
   }, [showCustomerDropdown])
 
   const handleServiceChange = (serviceId: string) => {
-    const svc = activeServices.find((s) => s.service_id === serviceId)
+    const svc = bookableServices.find((s) => s.service_id === serviceId)
     setForm({
       ...form,
       service_id: svc?.service_id,
@@ -370,7 +397,7 @@ export default function BookingFormModal({
   }
 
   const handleStartTimeChange = (startTime: string) => {
-    const svc = activeServices.find((s) => s.service_id === form.service_id)
+    const svc = bookableServices.find((s) => s.service_id === form.service_id)
     setForm({
       ...form,
       start_time: startTime,
@@ -415,7 +442,7 @@ export default function BookingFormModal({
   // candidate(아직 목록에 안 쌓인, 입력 중인 한 줄)를 검증해서 VisitRow로 만듦 — "서비스 추가"
   // 버튼과, 한 번도 추가 안 누르고 바로 저장했을 때의 자동 추가 양쪽에서 재사용
   const buildCandidateVisit = (): VisitRow | null => {
-    const service = activeServices.find((s) => s.service_id === candidateServiceId)
+    const service = bookableServices.find((s) => s.service_id === candidateServiceId)
     if (!service) {
       setCandidateError('서비스를 선택해주세요')
       return null
@@ -846,7 +873,7 @@ export default function BookingFormModal({
                 label="서비스"
                 placeholder="시술명으로 검색"
                 value={form.service_id}
-                options={activeServices.map((s) => ({ id: s.service_id, name: s.name }))}
+                options={serviceOptions}
                 onSelect={handleServiceChange}
               />
               <SearchSelectField
@@ -930,7 +957,7 @@ export default function BookingFormModal({
                   label="서비스"
                   placeholder="시술명으로 검색"
                   value={candidateServiceId}
-                  options={activeServices.map((s) => ({ id: s.service_id, name: s.name }))}
+                  options={serviceOptions}
                   onSelect={(id) => { setCandidateServiceId(id); setCandidateError(undefined) }}
                 />
                 <SearchSelectField

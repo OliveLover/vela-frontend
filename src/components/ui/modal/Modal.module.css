@@ -44,6 +44,11 @@
   max-width: 760px;
 }
 
+/* ─── 바텀시트 드래그 핸들 (모바일/태블릿 전용) ─ */
+.grabber {
+  display: none;
+}
+
 /* ─── 헤더 ───────────────────────────────────── */
 .header {
   display: flex;
@@ -124,6 +129,23 @@
     max-height: 88vh;
     border-radius: 20px 20px 0 0;
     animation: slideUpSheet 0.3s cubic-bezier(0.34, 1.1, 0.64, 1);
+    transition: transform 0.25s cubic-bezier(0.34, 1.1, 0.64, 1);
+  }
+
+  .grabber {
+    display: flex;
+    justify-content: center;
+    padding: 10px 0 2px;
+    cursor: grab;
+    touch-action: none;
+    flex-shrink: 0;
+  }
+
+  .grabberBar {
+    width: 36px;
+    height: 4px;
+    border-radius: 2px;
+    background: var(--color-border);
   }
 
   @keyframes slideUpSheet {
@@ -137,11 +159,11 @@
     }
   }
 
-  /* 헤더: 타이틀 가운데, X 오른쪽 고정 */
+  /* 헤더: 타이틀 가운데, X 오른쪽 고정 (위 드래그 핸들이 이미 여백을 차지해서 top padding 줄임) */
   .header {
     position: relative;
     justify-content: center;
-    padding: 20px 24px 16px;
+    padding: 8px 24px 16px;
   }
 
   .title {

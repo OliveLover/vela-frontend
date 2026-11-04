@@ -17,7 +17,7 @@ export default function StaffDeleteModal({
   staffName,
 }: StaffDeleteModalProps) {
   const [confirmText, setConfirmText] = useState('')
-  const expected = staffName ?? '삭제'
+  const expected = '삭제'
   const isMatched = confirmText.trim() === expected
 
   const handleClose = () => {

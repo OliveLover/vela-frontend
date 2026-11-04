@@ -323,25 +323,20 @@ export default function CustomersPage() {
     setFormModalOpen(false)
   }
 
+  // 단건(모바일 카드의 개별 삭제)과 다건(체크박스 선택 삭제)을 같은 흐름으로 통일 —
+  // 입력 확인 문구("삭제")와 완료 토스트 문구가 PC/모바일 상관없이 항상 동일하게 나오도록 함
   const handleDeleteConfirm = () => {
-    if (deletingCustomer) {
-      deleteMut.mutate(deletingCustomer.customer_id, {
-        onSuccess: () => toast.success('고객이 삭제됐어요'),
-        onError: () => toast.error('삭제에 실패했어요'),
-      })
-    } else {
-      const ids = selectedIds
-      setSelectedIds([])
-      // 선택 건수만큼 토스트가 쌓이지 않게, 전부 끝난 뒤 결과 요약 하나만 띄움
-      Promise.allSettled(ids.map((id) => deleteMut.mutateAsync(id))).then((results) => {
-        const failed = results.filter((r) => r.status === 'rejected').length
-        if (failed === 0) {
-          toast.success(`${ids.length}명 삭제됐어요`)
-        } else {
-          toast.error(`${ids.length - failed}명 삭제됐고, ${failed}명은 실패했어요`)
-        }
-      })
-    }
+    const ids = deletingCustomer ? [deletingCustomer.customer_id] : selectedIds
+    setSelectedIds([])
+    // 선택 건수만큼 토스트가 쌓이지 않게, 전부 끝난 뒤 결과 요약 하나만 띄움
+    Promise.allSettled(ids.map((id) => deleteMut.mutateAsync(id))).then((results) => {
+      const failed = results.filter((r) => r.status === 'rejected').length
+      if (failed === 0) {
+        toast.success(`${ids.length}명 삭제됐어요`)
+      } else {
+        toast.error(`${ids.length - failed}명 삭제됐고, ${failed}명은 실패했어요`)
+      }
+    })
     setDeleteModalOpen(false)
   }
 

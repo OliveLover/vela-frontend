@@ -14,6 +14,8 @@ export interface MembershipPlan {
   // 구매일로부터 유효 일수. 없으면 무기한
   valid_days?: number
   is_active: boolean
+  // 연결된 서비스가 비활성화됐거나 삭제됐는지 — true면 "서비스가 종료되어 못 씁니다" 안내를 보여줌
+  service_inactive: boolean
   created_at: string
   created_by_name?: string
   updated_by_name?: string
@@ -22,7 +24,7 @@ export interface MembershipPlan {
 // 폼에서 입력받는 부분 (시스템 필드 제외)
 export type MembershipPlanInput = Omit<
   MembershipPlan,
-  'plan_id' | 'created_at' | 'service_name' | 'created_by_name' | 'updated_by_name'
+  'plan_id' | 'created_at' | 'service_name' | 'created_by_name' | 'updated_by_name' | 'service_inactive'
 >
 
 export type MembershipPaymentMethod = 'card' | 'cash' | 'transfer'
