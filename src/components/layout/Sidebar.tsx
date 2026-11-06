@@ -93,7 +93,6 @@ const menuByRole: Record<MenuRole, MenuItem[]> = {
       ],
     },
     { label: '직원 관리', icon: <MdPerson />, path: '/owner/staff' },
-    { label: '통계', icon: <MdBarChart />, path: '/owner/stats' },
     {
       label: '관리',
       icon: <MdSettings />,
@@ -146,6 +145,14 @@ const menuByRole: Record<MenuRole, MenuItem[]> = {
       ],
     },
     { label: '직원 관리', icon: <MdPerson />, path: '/shop/staff' },
+    {
+      label: '관리',
+      icon: <MdSettings />,
+      path: '#manager-settings',
+      children: [
+        { label: '마이페이지', icon: <MdPerson />, path: '/shop/my-page' },
+      ],
+    },
   ],
   STAFF: [
     { label: '대시보드', icon: <MdDashboard />, path: '/shop/dashboard' },

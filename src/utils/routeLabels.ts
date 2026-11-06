@@ -19,7 +19,6 @@ export const routeLabels: Record<string, string> = {
   '/owner/payments/checkout': '수납 처리',
   '/owner/payments/history': '수납 이력',
   '/owner/staff': '스태프 관리',
-  '/owner/stats': '통계',
   '/owner/settings': '매장 설정',
   '/owner/subscription': '구독 관리',
   '/owner/my-page': '마이페이지',

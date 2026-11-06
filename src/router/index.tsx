@@ -11,7 +11,6 @@ import SignupPage from '../pages/auth/SignupPage.tsx'
 import OwnerDashboardPage from '../pages/owner/dashboard/DashboardPage.tsx'
 import MyPagePage from '../pages/owner/myPage/MyPagePage.tsx'
 import SettingsPage from '../pages/owner/settings/SettingsPage.tsx'
-import OwnerStatsPage from '../pages/owner/stats/StatsPage.tsx'
 import SubscriptionPage from '../pages/owner/subscription/SubscriptionPage.tsx'
 import PlansPage from '../pages/public/PlansPage.tsx'
 import BookingHistoryPage from '../pages/shared/bookings/BookingHistoryPage.tsx'
@@ -212,16 +211,6 @@ export const router = createBrowserRouter([
       <PrivateRoute roles={['OWNER']}>
         <AppLayout>
           <StaffPage />
-        </AppLayout>
-      </PrivateRoute>
-    ),
-  },
-  {
-    path: '/owner/stats',
-    element: (
-      <PrivateRoute roles={['OWNER']}>
-        <AppLayout>
-          <OwnerStatsPage />
         </AppLayout>
       </PrivateRoute>
     ),
