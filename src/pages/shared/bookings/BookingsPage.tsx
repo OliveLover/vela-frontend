@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
 import { useLocation } from 'react-router-dom'
 import {
   MdAdd,
@@ -10,6 +11,7 @@ import Calendar from '../../../components/ui/calendar/Calendar.tsx'
 import CalendarModal from '../../../components/ui/calendar/CalendarModal.tsx'
 import SearchSelectField from '../../../components/ui/searchSelect/SearchSelectField.tsx'
 import {
+  prefetchBookings,
   useBookings,
   useCreateBooking,
   useDeleteBooking,
@@ -33,6 +35,7 @@ import type {
   ProcessPaymentInput,
 } from '../../../features/bookings/types.ts'
 import {
+  prefetchConsultations,
   useConsultations,
   useCreateConsultation,
   useDeleteConsultation,
@@ -98,11 +101,18 @@ function todayStr() {
   return new Date().toISOString().split('T')[0]
 }
 
-function getMonthRange(dateStr: string): [string, string] {
-  const d = new Date(dateStr)
-  const first = new Date(d.getFullYear(), d.getMonth(), 1)
-  const last = new Date(d.getFullYear(), d.getMonth() + 1, 0)
+function getMonthRangeFromYM(year: number, month: number): [string, string] {
+  const first = new Date(year, month, 1)
+  const last = new Date(year, month + 1, 0)
   return [first.toISOString().split('T')[0], last.toISOString().split('T')[0]]
+}
+
+// 인접 달(이전/다음)의 연·월을 구함 — prefetch 대상 계산용
+function adjacentMonth(year: number, month: number, delta: 1 | -1): { year: number; month: number } {
+  const m = month + delta
+  if (m < 0) return { year: year - 1, month: 11 }
+  if (m > 11) return { year: year + 1, month: 0 }
+  return { year, month: m }
 }
 
 type BookingsPageState = { selectedDate: string }
@@ -135,6 +145,12 @@ export default function BookingsPage() {
   >(null)
   const [calModalOpen, setCalModalOpen] = useState(false)
   const [selectedDate, setSelectedDate] = useState(saved?.selectedDate ?? todayStr())
+  // 달력이 "보여주고 있는" 연/월 — 데이터 조회 범위는 선택된 날짜가 아니라 이걸 기준으로 함.
+  // 화살표/연·월 선택으로 달만 넘기고 날짜는 아직 안 눌렀을 때도 그 달 데이터를 가져오기 위함
+  const [calendarMonth, setCalendarMonth] = useState(() => {
+    const d = new Date(saved?.selectedDate ?? todayStr())
+    return { year: d.getFullYear(), month: d.getMonth() }
+  })
   const [mobileTab, setMobileTab] = useState<MobileTab>('today')
   const [mobileSelectedDate, setMobileSelectedDate] = useState<string | null>(
     null
@@ -152,9 +168,37 @@ export default function BookingsPage() {
     return () => clearInterval(timer)
   }, [])
 
-  const [monthFrom, monthTo] = getMonthRange(selectedDate)
+  // selectedDate가 달력 바깥에서(하루씩 이동, "오늘" 버튼, 날짜 클릭 등) 다른 달로 바뀌면
+  // calendarMonth(=조회 범위)도 같이 맞춰줌
+  const [prevSelectedDate, setPrevSelectedDate] = useState(selectedDate)
+  if (selectedDate !== prevSelectedDate) {
+    setPrevSelectedDate(selectedDate)
+    const d = new Date(selectedDate)
+    const y = d.getFullYear()
+    const m = d.getMonth()
+    if (y !== calendarMonth.year || m !== calendarMonth.month) {
+      setCalendarMonth({ year: y, month: m })
+    }
+  }
+
+  const [monthFrom, monthTo] = getMonthRangeFromYM(calendarMonth.year, calendarMonth.month)
   const { data: bookings = [], isLoading } = useBookings(shopId, monthFrom, monthTo)
   const { data: consultations = [] } = useConsultations(shopId, monthFrom, monthTo)
+
+  // 지금 보여주는 달의 바로 옆 달(이전/다음)을 백그라운드로 미리 당겨놓음 — 화살표로 넘길 때
+  // 로딩 없이 바로 표시되게 하기 위함(이미 캐시에 있으면 React Query가 알아서 스킵함)
+  const qc = useQueryClient()
+  useEffect(() => {
+    if (!shopId) return
+    const prev = adjacentMonth(calendarMonth.year, calendarMonth.month, -1)
+    const next = adjacentMonth(calendarMonth.year, calendarMonth.month, 1)
+    const [prevFrom, prevTo] = getMonthRangeFromYM(prev.year, prev.month)
+    const [nextFrom, nextTo] = getMonthRangeFromYM(next.year, next.month)
+    prefetchBookings(qc, shopId, prevFrom, prevTo)
+    prefetchBookings(qc, shopId, nextFrom, nextTo)
+    prefetchConsultations(qc, shopId, prevFrom, prevTo)
+    prefetchConsultations(qc, shopId, nextFrom, nextTo)
+  }, [qc, shopId, calendarMonth])
   const editingConsultation = consultations.find((c) => c.consultation_id === editingConsultationId) ?? null
   // 스냅샷으로 들고 있으면 모달이 열려있는 동안 상태가 바뀌어도 갱신이 안 되니, id만 들고 목록에서 매번 최신값을 찾음
   // (필터링과 무관하게 항상 전체 목록에서 찾아야 필터를 바꿔도 열려있던 모달이 안 깨짐)
@@ -543,7 +587,10 @@ export default function BookingsPage() {
             <Calendar
               events={calendarEvents}
               selectedDate={selectedDate}
+              initialYear={calendarMonth.year}
+              initialMonth={calendarMonth.month}
               onDateClick={(date) => setSelectedDate(date)}
+              onMonthChange={(year, month) => setCalendarMonth({ year, month })}
             />
 
             <SearchSelectField
@@ -881,7 +928,11 @@ export default function BookingsPage() {
         isOpen={calModalOpen}
         onClose={() => setCalModalOpen(false)}
         events={calendarEvents}
+        selectedDate={selectedDate}
+        initialYear={calendarMonth.year}
+        initialMonth={calendarMonth.month}
         onDateSelect={handleDateSelect}
+        onMonthChange={(year, month) => setCalendarMonth({ year, month })}
       />
 
       <BookingActionModal

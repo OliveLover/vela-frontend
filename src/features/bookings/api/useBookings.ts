@@ -47,6 +47,15 @@ export function useBookings(shopId: string, from: string, to: string) {
   })
 }
 
+// 캘린더에서 보고 있는 달의 옆 달(이전/다음)을 미리 캐시에 당겨놓기 위한 용도 — 달 이동 시
+// 로딩 없이 바로 보이게 하는 게 목적이라, 이미 캐시에 있으면 조용히 스킵됨(React Query 기본 동작)
+export function prefetchBookings(qc: QueryClient, shopId: string, from: string, to: string) {
+  return qc.prefetchQuery({
+    queryKey: qk.bookings.list(shopId, from, to),
+    queryFn: () => getBookings(shopId, from, to),
+  })
+}
+
 export function useCreateBooking(shopId: string) {
   const qc = useQueryClient()
   return useMutation({

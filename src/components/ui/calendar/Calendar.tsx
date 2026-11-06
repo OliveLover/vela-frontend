@@ -11,6 +11,9 @@ interface CalendarEvent {
 interface CalendarProps {
   events?: CalendarEvent[]
   onDateClick?: (date: string) => void
+  // 화살표/연·월 선택으로 "보여주는 달"이 바뀔 때마다 알려줌(날짜를 직접 클릭하는 onDateClick과는
+  // 별개) — 부모가 그 달의 이벤트 데이터를 미리 가져오는 데 씀
+  onMonthChange?: (year: number, month: number) => void
   selectedDate?: string | null
   /** 연/월 빠른 선택의 연도 범위(기본은 올해 ±5년) — 생년월일처럼 먼 과거까지 골라야 할 때 사용 */
   minYear?: number
@@ -51,6 +54,7 @@ function toDateStr(year: number, month: number, day: number) {
 export default function Calendar({
   events = [],
   onDateClick,
+  onMonthChange,
   selectedDate,
   minYear,
   maxYear,
@@ -90,16 +94,24 @@ export default function Calendar({
 
   const prevMonth = () => {
     if (currentMonth === 0) {
-      setCurrentYear((y) => y - 1)
+      setCurrentYear(currentYear - 1)
       setCurrentMonth(11)
-    } else setCurrentMonth((m) => m - 1)
+      onMonthChange?.(currentYear - 1, 11)
+    } else {
+      setCurrentMonth(currentMonth - 1)
+      onMonthChange?.(currentYear, currentMonth - 1)
+    }
   }
 
   const nextMonth = () => {
     if (currentMonth === 11) {
-      setCurrentYear((y) => y + 1)
+      setCurrentYear(currentYear + 1)
       setCurrentMonth(0)
-    } else setCurrentMonth((m) => m + 1)
+      onMonthChange?.(currentYear + 1, 0)
+    } else {
+      setCurrentMonth(currentMonth + 1)
+      onMonthChange?.(currentYear, currentMonth + 1)
+    }
   }
 
   const cells: {
@@ -180,7 +192,11 @@ export default function Calendar({
               <select
                 className={styles.pickerSelect}
                 value={currentYear}
-                onChange={(e) => setCurrentYear(Number(e.target.value))}
+                onChange={(e) => {
+                  const y = Number(e.target.value)
+                  setCurrentYear(y)
+                  onMonthChange?.(y, currentMonth)
+                }}
               >
                 {yearRange.map((y) => (
                   <option key={y} value={y}>
@@ -192,8 +208,10 @@ export default function Calendar({
                 className={styles.pickerSelect}
                 value={currentMonth}
                 onChange={(e) => {
-                  setCurrentMonth(Number(e.target.value))
+                  const m = Number(e.target.value)
+                  setCurrentMonth(m)
                   setShowPicker(false)
+                  onMonthChange?.(currentYear, m)
                 }}
               >
                 {MONTH_NAMES.map((m, i) => (

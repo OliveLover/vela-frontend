@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query'
 import { qk } from '../../../api/queryKeys.ts'
 import type { ApiError } from '../../../api/client.ts'
 import { toast } from '../../../store/toastStore.ts'
@@ -15,6 +15,15 @@ export function useConsultations(shopId: string, from: string, to: string) {
     queryKey: qk.consultations.list(shopId, from, to),
     queryFn: () => getConsultations(shopId, from, to),
     enabled: !!shopId && !!from && !!to,
+  })
+}
+
+// 캘린더에서 보고 있는 달의 옆 달(이전/다음)을 미리 캐시에 당겨놓기 위한 용도 — useBookings의
+// prefetchBookings와 같은 목적
+export function prefetchConsultations(qc: QueryClient, shopId: string, from: string, to: string) {
+  return qc.prefetchQuery({
+    queryKey: qk.consultations.list(shopId, from, to),
+    queryFn: () => getConsultations(shopId, from, to),
   })
 }
 

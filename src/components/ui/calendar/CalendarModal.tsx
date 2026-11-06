@@ -8,6 +8,7 @@ interface CalendarModalProps {
   isOpen: boolean
   onClose: () => void
   onDateSelect: (date: string) => void
+  onMonthChange?: (year: number, month: number) => void
   events?: { date: string; count?: number; color?: string }[]
   selectedDate?: string | null
   title?: string
@@ -23,6 +24,7 @@ export default function CalendarModal({
   isOpen,
   onClose,
   onDateSelect,
+  onMonthChange,
   events,
   selectedDate,
   title = '날짜 선택',
@@ -58,6 +60,7 @@ export default function CalendarModal({
           maxYear={maxYear}
           initialYear={initialYear}
           initialMonth={initialMonth}
+          onMonthChange={onMonthChange}
           onDateClick={(date) => {
             onDateSelect(date)
             onClose()
