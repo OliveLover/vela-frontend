@@ -3,6 +3,13 @@
   gap: 20px;
   min-width: 0;
 }
+.serviceInactiveBanner {
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: var(--color-warning-bg);
+  color: var(--color-warning);
+  font-size: 13px;
+}
 @media (max-width: 560px) {
   .layout {
     flex-direction: column;
@@ -12,7 +19,7 @@
 .form {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 12px;
   min-width: 0;
   flex: 1;
 }
@@ -42,20 +49,29 @@
 }
 
 /* 타입(횟수형/금액형)에 따라 안쪽 내용이 통째로 바뀌는 영역 — 테두리로 한 박스임을 보여줌.
-   금액형 + 이월 허용(한도 입력창까지 보이는) 상태가 가장 높이가 커서(실측 288px) 거기에 맞춰
-   고정 높이를 줌 — 안 그러면 타입/이월 토글 누를 때마다 박스 높이가 바뀌면서 모달 전체가
-   울렁거림 */
+   예전엔 "금액형 + 이월 허용"(가장 긴 상태, 실측 289px)에 맞춰 항상 300px 고정이었는데,
+   그러면 제일 많이 보는 기본값인 횟수형(실측 215px)에서도 매번 85px가 빈 채로 남아서
+   모달 전체 높이가 불필요하게 커지고 스크롤까지 생겼음 — 상태별로 필요한 만큼만 최소
+   높이를 주고, 타입/이월 토글 시 커지는 전환만 0.15s로 부드럽게 보이게 함(줄어들 때
+   콘텐츠가 순간적으로 잘려 보이는 걸 막기 위해 커지는 전이만 자연스럽게 체감되면 충분) */
 .candidateConfigBox {
   display: flex;
   flex-direction: column;
-  gap: 16px;
-  /* 바로 위 "타입" 필드의 안내 문구가 한 줄이라 .form의 기본 16px 간격이 휑해 보여서 당김 */
+  gap: 10px;
+  /* 바로 위 "타입" 필드의 안내 문구가 한 줄이라 .form의 기본 간격이 휑해 보여서 당김 */
   margin-top: -10px;
-  min-height: 300px;
-  padding: 14px;
+  min-height: 200px;
+  padding: 10px;
   border: 0.5px solid var(--color-border);
   border-radius: 10px;
   background: var(--color-bg-secondary);
+  transition: min-height 0.15s ease;
+}
+.candidateConfigBoxAmount {
+  min-height: 230px;
+}
+.candidateConfigBoxAmountRollover {
+  min-height: 265px;
 }
 .label {
   font-size: 13px;
@@ -82,7 +98,7 @@
 
 .helper {
   display: block;
-  min-height: 32px;
+  min-height: 16px;
   font-size: 12px;
   line-height: 16px;
   color: var(--color-text-secondary);
@@ -285,6 +301,21 @@
 .itemCountWrap {
   position: relative;
   height: 40px;
+}
+/* 이월 한도 입력칸처럼 토글 켜면 새로 나타나는 필드가 뚝 튀어나오지 않고, 꺼질 때 박스가
+   부드럽게 줄어드는 것과 비슷한 느낌으로 자연스럽게 나타나게 함 */
+.rolloverCapWrap {
+  animation: rolloverCapIn 0.15s ease;
+}
+@keyframes rolloverCapIn {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 .itemCountInput {
   width: 100%;

@@ -38,9 +38,10 @@ export function useUpdateService(userId: string) {
       updateService(id, patch),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: qk.services.all(userId) })
-      // 서비스를 비활성화하면 연결된 회원권 상품이 서버에서 연쇄적으로 비활성화될 수 있어서,
-      // 회원권 목록 캐시도 같이 무효화해서 화면이 바로 최신 상태로 보이게 함
+      // 서비스를 비활성화하면 연결된 회원권/구독 상품이 서버에서 연쇄적으로 비활성화될 수 있어서,
+      // 해당 목록 캐시도 같이 무효화해서 화면이 바로 최신 상태로 보이게 함
       qc.invalidateQueries({ queryKey: qk.membershipPlans.all(userId) })
+      qc.invalidateQueries({ queryKey: qk.subscriptionPlans.all(userId) })
       toast.success('저장됐어요')
     },
     onError: () => toast.error('저장에 실패했어요'),

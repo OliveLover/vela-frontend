@@ -113,7 +113,7 @@ export default function ServiceFormModal({
               className={styles.input}
               type="text"
               inputMode="numeric"
-              placeholder="60"
+              placeholder="소요 시간을 입력하세요."
               value={String(form.duration_minutes)}
               disabled={readOnly}
               onChange={(e) => {

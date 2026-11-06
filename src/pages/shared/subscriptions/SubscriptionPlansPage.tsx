@@ -87,7 +87,11 @@ export default function SubscriptionPlansPage() {
   const [selectedIds, setSelectedIds] = useState<string[]>([])
   const [formModalOpen, setFormModalOpen] = useState(false)
   const [deleteModalOpen, setDeleteModalOpen] = useState(false)
-  const [editingPlan, setEditingPlan] = useState<SubscriptionPlan | null>(null)
+  // 클릭 시점의 스냅샷(SubscriptionPlan 객체)을 그대로 들고 있으면, 그 사이 서비스 비활성화로
+  // 인한 연쇄 비활성화처럼 목록이 백그라운드에서 갱신돼도 모달이 낡은 값을 계속 보여줄 수 있어서
+  // id만 기억하고 plans에서 매번 최신값을 찾아 씀
+  const [editingPlanId, setEditingPlanId] = useState<string | null>(null)
+  const editingPlan = plans.find((p) => p.plan_id === editingPlanId) ?? null
   const [deletingPlan, setDeletingPlan] = useState<SubscriptionPlan | null>(null)
 
   // 외부에서(필터 초기화 등) search가 바뀌면 모바일 입력칸도 맞춰 보여줌 — 사용자가 직접 타이핑할
@@ -247,7 +251,7 @@ export default function SubscriptionPlansPage() {
         <button
           className={styles.detailBtn}
           onClick={() => {
-            setEditingPlan(p.data)
+            setEditingPlanId(p.data.plan_id)
             setFormModalOpen(true)
           }}
         >
@@ -258,7 +262,7 @@ export default function SubscriptionPlansPage() {
   ]
 
   const handleAdd = () => {
-    setEditingPlan(null)
+    setEditingPlanId(null)
     setFormModalOpen(true)
   }
 
@@ -431,7 +435,7 @@ export default function SubscriptionPlansPage() {
                 <button
                   className={styles.detailBtn}
                   onClick={() => {
-                    setEditingPlan(plan)
+                    setEditingPlanId(plan.plan_id)
                     setFormModalOpen(true)
                   }}
                 >

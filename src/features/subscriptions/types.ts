@@ -18,6 +18,8 @@ export interface SubscriptionPlanItem {
   allow_rollover: boolean
   // allow_rollover가 true일 때만 사용
   rollover_cap_amount?: number
+  // 연결된 서비스가 비활성화됐거나 삭제됐는지(이 항목만). 금액형(서비스 없음)은 항상 false
+  service_inactive: boolean
 }
 
 // 서비스별(또는 금액형은 직접 지은 이름별) 주기/횟수(또는 금액) 구성 한 줄 입력(상품 생성/수정
@@ -43,6 +45,8 @@ export interface SubscriptionPlan {
   duration_months: number
   items: SubscriptionPlanItem[]
   is_active: boolean
+  // 구성 항목 중 하나라도 연결된 서비스가 비활성화/삭제됐는지
+  service_inactive: boolean
   created_at: string
   created_by_name?: string
   updated_by_name?: string
@@ -51,7 +55,7 @@ export interface SubscriptionPlan {
 // 폼에서 입력받는 부분 (시스템 필드 제외, items는 서비스 id 기준 입력용으로 교체)
 export type SubscriptionPlanInput = Omit<
   SubscriptionPlan,
-  'plan_id' | 'created_at' | 'items' | 'created_by_name' | 'updated_by_name'
+  'plan_id' | 'created_at' | 'items' | 'created_by_name' | 'updated_by_name' | 'service_inactive'
 > & {
   items: SubscriptionPlanItemInput[]
 }

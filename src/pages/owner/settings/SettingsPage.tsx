@@ -229,7 +229,7 @@ export default function SettingsPage() {
                 {businessEditing ? (
                   <input
                     className={styles.input}
-                    placeholder="홍길동"
+                    placeholder="대표자명을 입력하세요."
                     value={ownerName}
                     onChange={(e) => setOwnerName(e.target.value)}
                   />

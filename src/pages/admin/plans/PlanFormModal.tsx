@@ -112,7 +112,7 @@ export default function PlanFormModal({
           <input
             className={styles.input}
             type="text"
-            placeholder="예: Basic"
+            placeholder="플랜 이름을 입력하세요."
             value={form.name}
             onChange={(e) => set('name', e.target.value)}
           />
@@ -135,7 +135,7 @@ export default function PlanFormModal({
             <input
               className={styles.input}
               type="number"
-              placeholder="29000"
+              placeholder="월 가격을 입력하세요."
               value={form.price}
               onChange={(e) => set('price', e.target.value)}
             />
@@ -145,7 +145,7 @@ export default function PlanFormModal({
             <input
               className={styles.input}
               type="number"
-              placeholder="290000"
+              placeholder="연간 가격을 입력하세요."
               value={form.annual_price}
               onChange={(e) => set('annual_price', e.target.value)}
             />
@@ -182,7 +182,7 @@ export default function PlanFormModal({
           <input
             className={styles.input}
             type="number"
-            placeholder="1"
+            placeholder="정렬 순서를 입력하세요."
             value={form.sort_order}
             onChange={(e) => set('sort_order', e.target.value)}
           />

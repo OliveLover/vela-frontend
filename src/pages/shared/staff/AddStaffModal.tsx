@@ -163,7 +163,7 @@ export default function AddStaffModal({ isOpen, onClose, userId }: AddStaffModal
             type="text"
             value={name}
             onChange={(e) => setName(e.target.value)}
-            placeholder="홍길동"
+            placeholder="이름을 입력하세요."
           />
         </div>
 

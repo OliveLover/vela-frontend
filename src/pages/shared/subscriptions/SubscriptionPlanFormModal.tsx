@@ -113,6 +113,13 @@ export default function SubscriptionPlanFormModal({
   const candidateOptions = activeServices.filter((s) => !addedServiceIds.has(s.service_id))
   const candidateService = serviceList.find((s) => s.service_id === candidateServiceId) ?? null
 
+  // 기존에 저장된 항목(plan.items)의 service_inactive/service_name을 service_id로 찾기 위한
+  // 맵 — form.items(입력용 타입)엔 이 정보가 없어서, 원본 응답에서 끌어옴. 이번에 새로 추가한
+  // 항목은 활성 서비스 중에서만 고를 수 있어 애초에 해당 없음
+  const originalItemByServiceId = new Map(
+    (plan?.items ?? []).filter((i) => i.service_id).map((i) => [i.service_id as string, i])
+  )
+
   // 지금 구성한 서비스들을 낱개로 따로따로 샀다면 얼마였을지 — 횟수형은 가격 × 주기당 횟수,
   // 금액형은 주기당 금액을 그대로 다 더한 값(주/월 주기가 섞여 있어도 보정 없이 단순 합산.
   // 판매가 대비 할인폭 가늠용 참고치)
@@ -207,7 +214,7 @@ export default function SubscriptionPlanFormModal({
             <input
               className={styles.input}
               type="text"
-              placeholder="예: 프리미엄 6개월 구독"
+              placeholder="정기구독권 이름을 입력해주세요."
               value={form.name}
               onChange={(e) => setForm({ ...form, name: e.target.value })}
             />
@@ -220,7 +227,7 @@ export default function SubscriptionPlanFormModal({
                 className={styles.input}
                 type="text"
                 inputMode="numeric"
-                placeholder="300,000"
+                placeholder="판매가를 입력하세요."
                 value={formatMoney(form.price)}
                 onChange={(e) => setForm({ ...form, price: toNumberOrZero(e.target.value) })}
               />
@@ -231,7 +238,7 @@ export default function SubscriptionPlanFormModal({
                 className={styles.input}
                 type="text"
                 inputMode="numeric"
-                placeholder="6"
+                placeholder="유효 개월수를 입력하세요."
                 // 입력 중엔 최소 1 강제 없이 자유롭게 비웠다 다시 쓸 수 있게 하고(안 그러면 "1"이
                 // 바로 다시 채워져서 지우고 새로 입력하는 게 안 돼서 "12"처럼 앞에 붙어버림),
                 // 포커스를 벗어날 때만 최소 1로 보정
@@ -249,6 +256,16 @@ export default function SubscriptionPlanFormModal({
               onClick={() => setForm({ ...form, is_active: !form.is_active })}
             />
           </div>
+
+          {plan?.service_inactive && (
+            <p className={styles.serviceInactiveBanner}>
+              구성 항목 중 연결된 서비스가 삭제되었거나 비활성화된 게 있어요.
+              <br />
+              구독 판매를 위해서는 서비스를 먼저 활성화하거나, 해당 항목을 빼거나 다른 서비스로 바꿔주세요.
+              <br />
+              (이미 이 구독을 가진 고객은 계속 쓸 수 있어요.)
+            </p>
+          )}
 
           <div className={styles.field}>
             <label className={styles.label}>타입</label>
@@ -277,7 +294,15 @@ export default function SubscriptionPlanFormModal({
 
           {/* 횟수형/금액형 중 뭘 고르냐에 따라 이 박스 안 내용이 통째로 바뀜 — 하나의 눈에 보이는
               영역으로 묶어서 "여기가 타입 따라 바뀌는 부분"임을 분명히 보여줌 */}
-          <div className={styles.candidateConfigBox}>
+          <div
+            className={`${styles.candidateConfigBox} ${
+              candidateType === 'AMOUNT'
+                ? candidateAllowRollover
+                  ? styles.candidateConfigBoxAmountRollover
+                  : styles.candidateConfigBoxAmount
+                : ''
+            }`}
+          >
             {candidateType === 'COUNT' ? (
               <>
                 <div className={styles.field}>
@@ -353,7 +378,7 @@ export default function SubscriptionPlanFormModal({
                   <input
                     className={styles.input}
                     type="text"
-                    placeholder="예: 포인트"
+                    placeholder="서비스명을 입력하세요."
                     value={candidateName}
                     onChange={(e) => setCandidateName(e.target.value)}
                   />
@@ -367,7 +392,7 @@ export default function SubscriptionPlanFormModal({
                         className={styles.itemCountInput}
                         type="text"
                         inputMode="numeric"
-                        placeholder="30,000"
+                        placeholder="금액"
                         value={formatMoney(candidateAmount)}
                         onChange={(e) => setCandidateAmount(toNumberOrZero(e.target.value))}
                       />
@@ -400,7 +425,7 @@ export default function SubscriptionPlanFormModal({
                   </div>
 
                   {candidateAllowRollover ? (
-                    <div className={styles.itemCountWrap}>
+                    <div className={`${styles.itemCountWrap} ${styles.rolloverCapWrap}`}>
                       <input
                         className={styles.itemCountInput}
                         type="text"
@@ -436,9 +461,11 @@ export default function SubscriptionPlanFormModal({
                 <span className={styles.itemListEmpty}>왼쪽에서 서비스를 검색해 추가하세요</span>
               )}
               {form.items.map((item, index) => {
+                const original = item.service_id ? originalItemByServiceId.get(item.service_id) : undefined
                 const serviceName = item.type === 'AMOUNT'
                   ? (item.name ?? '')
-                  : (serviceList.find((s) => s.service_id === item.service_id)?.name ?? '알 수 없는 서비스')
+                  : (serviceList.find((s) => s.service_id === item.service_id)?.name ?? original?.service_name ?? '알 수 없는 서비스')
+                const isServiceInactive = item.type === 'COUNT' && !!original?.service_inactive
                 return (
                 <div key={index} className={styles.itemRow}>
                   <button
@@ -448,7 +475,9 @@ export default function SubscriptionPlanFormModal({
                   >
                     <MdClose size={14} />
                   </button>
-                  <span className={styles.itemServiceName}>{serviceName}</span>
+                  <span className={styles.itemServiceName}>
+                    {serviceName}{isServiceInactive ? ' (종료됨)' : ''}
+                  </span>
                   <span className={styles.itemReadonlyCount}>
                     {item.type === 'AMOUNT'
                       ? `${(item.amount_per_cycle ?? 0).toLocaleString()}원 / ${cycleLabel[item.cycle_unit]}${item.allow_rollover ? ` · 이월 ~${(item.rollover_cap_amount ?? 0).toLocaleString()}원` : ''}`

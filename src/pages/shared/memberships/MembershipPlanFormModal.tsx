@@ -161,11 +161,9 @@ export default function MembershipPlanFormModal({
 
         {plan?.service_inactive && (
           <p className={styles.serviceInactiveBanner}>
-            연결된 서비스가 삭제되었거나 비활성화되어 있어요.
-            <br />
-            회원권 판매를 위해서는 서비스를 먼저 활성화하거나, 다른 서비스로 바꿔주세요.
-            <br />
-            (이미 이 회원권을 가진 고객은 계속 쓸 수 있어요.)
+            연결된 서비스가 삭제되었거나 비활성화되어 있어요. 회원권 판매를 위해서는 서비스를
+            먼저 활성화하거나, 다른 서비스로 바꿔주세요. (이미 이 회원권을 가진 고객은 계속 쓸 수
+            있어요.)
           </p>
         )}
 

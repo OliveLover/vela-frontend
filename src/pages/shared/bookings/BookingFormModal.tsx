@@ -15,6 +15,7 @@ import type { CustomerInput } from '../../../features/customers/types.ts'
 import CustomerFormModal from '../customers/CustomerFormModal.tsx'
 import { useServices } from '../../../features/services/api/useServices.ts'
 import { useCustomerMemberships } from '../../../features/memberships/api/useMemberships.ts'
+import { useCustomerSubscriptions } from '../../../features/subscriptions/api/useSubscriptions.ts'
 import { useBookableStaff } from '../../../features/staff/api/useStaff.ts'
 import { useUpdateBookingGroupNote } from '../../../features/bookings/api/useBookingGroups.ts'
 import type { Booking, BookingFormData, BookingStatus, CreateBookingGroupInput } from '../../../features/bookings/types.ts'
@@ -172,17 +173,24 @@ export default function BookingFormModal({
 
   const [form, setForm] = useState<BookingFormData>(defaultForm)
 
-  // 선택된 고객이 들고 있는, 아직 안 만료되고 잔여 횟수가 남은 횟수형 회원권에 연결된 서비스는
-  // 매장에서 더는 안 팔더라도(비활성/삭제) 그 고객 한정으로 계속 예약을 잡아 소진할 수 있어야 함
+  // 선택된 고객이 들고 있는, 아직 안 만료되고 잔여 횟수가 남은 횟수형 회원권/구독 항목에 연결된
+  // 서비스는 매장에서 더는 안 팔더라도(비활성/삭제) 그 고객 한정으로 계속 예약을 잡아 소진할 수 있어야 함
   const { data: customerMemberships = [] } = useCustomerMemberships(form.customer_id)
+  const { data: customerSubscriptions = [] } = useCustomerSubscriptions(form.customer_id)
   const redeemableLegacyServices = useMemo(() => {
-    const ids = new Set(
-      customerMemberships
-        .filter((m) => m.type === 'COUNT' && !m.is_expired && !m.is_refunded && (m.remaining_count ?? 0) > 0)
-        .map((m) => m.service_id)
-    )
+    const ids = new Set<string>()
+    customerMemberships
+      .filter((m) => m.type === 'COUNT' && !m.is_expired && !m.is_refunded && (m.remaining_count ?? 0) > 0)
+      .forEach((m) => { if (m.service_id) ids.add(m.service_id) })
+    customerSubscriptions
+      .filter((s) => !s.is_expired && !s.is_refunded)
+      .forEach((s) => {
+        s.items
+          .filter((item) => item.type === 'COUNT' && (item.remaining_count ?? 0) > 0 && item.service_id)
+          .forEach((item) => ids.add(item.service_id as string))
+      })
     return serviceList.filter((s) => !s.is_active && ids.has(s.service_id))
-  }, [customerMemberships, serviceList])
+  }, [customerMemberships, customerSubscriptions, serviceList])
 
   // 예약에서 실제로 고를 수 있는 서비스 전체(가격/소요시간 조회용) — 활성 서비스 + 위 예외
   const bookableServices = useMemo(
@@ -193,7 +201,7 @@ export default function BookingFormModal({
   const serviceOptions = useMemo(
     () => [
       ...activeServices.map((s) => ({ id: s.service_id, name: s.name })),
-      ...redeemableLegacyServices.map((s) => ({ id: s.service_id, name: `${s.name} (종료됨 · 보유 회원권 전용)` })),
+      ...redeemableLegacyServices.map((s) => ({ id: s.service_id, name: `${s.name} (종료됨 · 보유 중인 회원권/구독 전용)` })),
     ],
     [activeServices, redeemableLegacyServices]
   )

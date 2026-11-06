@@ -231,7 +231,7 @@ export default function SignupPage() {
             <input
               className={styles.input}
               type="text"
-              placeholder="홍길동"
+              placeholder="이름을 입력하세요."
               value={name}
               onChange={(e) => setName(e.target.value)}
             />
@@ -259,7 +259,7 @@ export default function SignupPage() {
             <input
               className={styles.input}
               type="text"
-              placeholder="벨라 헤어"
+              placeholder="매장 이름을 입력하세요."
               value={shopName}
               onChange={(e) => setShopName(e.target.value)}
               onKeyDown={(e) => e.key === 'Enter' && handleSubmit()}
