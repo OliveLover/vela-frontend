@@ -2,7 +2,8 @@ import { useEffect, useMemo, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { useLocation } from 'react-router-dom'
 import {
-  MdAdd,
+  MdCalendarMonth,
+  MdChatBubbleOutline,
   MdChevronLeft,
   MdChevronRight,
   MdKeyboardArrowDown,
@@ -627,7 +628,7 @@ export default function BookingsPage() {
                 setFormModalOpen(true)
               }}
             >
-              <MdAdd size={18} />
+              <MdCalendarMonth size={18} />
               예약하기
             </button>
             <button
@@ -637,7 +638,7 @@ export default function BookingsPage() {
                 setConsultationFormModalOpen(true)
               }}
             >
-              <MdAdd size={18} />
+              <MdChatBubbleOutline size={18} />
               상담 등록
             </button>
           </aside>
@@ -911,7 +912,7 @@ export default function BookingsPage() {
             setConsultationFormModalOpen(true)
           }}
         >
-          <MdAdd size={24} />
+          <MdChatBubbleOutline size={22} />
         </button>
         <button
           className={styles.fab}
@@ -920,7 +921,7 @@ export default function BookingsPage() {
             setFormModalOpen(true)
           }}
         >
-          <MdAdd size={24} />
+          <MdCalendarMonth size={22} />
         </button>
       </div>
 
