@@ -225,6 +225,12 @@
 }
 
 /* ─── 예약(이벤트) 있는 날짜 표시 점 ───────────── */
+.eventDots {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+}
+
 .eventDot {
   width: 5px;
   height: 5px;

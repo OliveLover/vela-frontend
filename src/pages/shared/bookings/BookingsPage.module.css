@@ -82,12 +82,18 @@
   color: var(--color-text-primary);
 }
 
+.sidebarAddBtnRow {
+  display: flex;
+  gap: 8px;
+}
+
 .sidebarAddBtn {
+  flex: 1;
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 6px;
-  padding: 12px 16px;
+  padding: 12px 10px;
   background: var(--color-primary);
   color: #fff;
   border: none;
@@ -96,6 +102,7 @@
   font-weight: 600;
   cursor: pointer;
   transition: background 0.15s;
+  white-space: nowrap;
 }
 .sidebarAddBtn:hover {
   background: var(--color-primary-hover);

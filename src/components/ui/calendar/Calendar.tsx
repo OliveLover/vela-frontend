@@ -6,6 +6,9 @@ interface CalendarEvent {
   date: string
   count?: number
   color?: string
+  // 그 날짜에 표시할 점들의 색 — 예약/상담처럼 종류별로 구분해서 보여줄 때 씀.
+  // 없으면 기존처럼 color(또는 기본색) 점 하나만 표시
+  dotColors?: string[]
 }
 
 interface CalendarProps {
@@ -273,7 +276,17 @@ export default function Calendar({
               >
                 {cell.day}
               </span>
-              {hasEvent && <span className={styles.eventDot} />}
+              {hasEvent && (
+                <span className={styles.eventDots}>
+                  {(event?.dotColors?.length ? event.dotColors : [event?.color]).map((c, idx) => (
+                    <span
+                      key={idx}
+                      className={styles.eventDot}
+                      style={c ? { background: c } : undefined}
+                    />
+                  ))}
+                </span>
+              )}
             </button>
           )
         })}

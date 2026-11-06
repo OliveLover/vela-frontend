@@ -257,12 +257,15 @@ export default function BookingsPage() {
   )
   const isNowVisible = now.getHours() >= startHour && now.getHours() < endHour
 
-  const calendarEvents = Object.entries(
-    filteredBookings.reduce<Record<string, number>>((acc, b) => {
-      acc[b.date] = (acc[b.date] ?? 0) + 1
-      return acc
-    }, {})
-  ).map(([date, count]) => ({ date, count }))
+  // 미니 캘린더 점 — 예약은 기본색, 상담은 보라색으로 구분해서 그 날짜에 뭐가 있는지 바로 알 수 있게 함
+  const bookingDates = new Set(filteredBookings.map((b) => b.date))
+  const consultationDates = new Set(filteredConsultations.map((c) => c.date))
+  const calendarEvents = Array.from(new Set([...bookingDates, ...consultationDates])).map((date) => {
+    const dotColors: string[] = []
+    if (bookingDates.has(date)) dotColors.push('#6366f1')
+    if (consultationDates.has(date)) dotColors.push('#7c3aed')
+    return { date, dotColors }
+  })
 
   // 겹치는 예약 블록의 폭 계산을 위해 실제 트랙 픽셀 폭을 측정
   // (isLoading일 땐 이 엘리먼트가 아직 마운트 전이라, 콜백 ref로 실제 붙는 시점을 잡아야 함)
@@ -615,32 +618,46 @@ export default function BookingsPage() {
               </div>
               <div className={styles.sidebarStatRow}>
                 <span className={styles.sidebarStatLabel}>
-                  {new Date(selectedDate).getMonth() + 1}월 총 예약 수
+                  {calendarMonth.month + 1}월 총 예약 수
                 </span>
                 <span className={styles.sidebarStatValue}>{filteredBookings.length}명</span>
               </div>
+              <div className={styles.sidebarStatRow}>
+                <span className={styles.sidebarStatLabel}>오늘 상담 수</span>
+                <span className={styles.sidebarStatValue}>
+                  {filteredConsultations.filter((c) => c.date === today).length}명
+                </span>
+              </div>
+              <div className={styles.sidebarStatRow}>
+                <span className={styles.sidebarStatLabel}>
+                  {calendarMonth.month + 1}월 총 상담 수
+                </span>
+                <span className={styles.sidebarStatValue}>{filteredConsultations.length}명</span>
+              </div>
             </div>
 
-            <button
-              className={styles.sidebarAddBtn}
-              onClick={() => {
-                setEditingBookingId(null)
-                setFormModalOpen(true)
-              }}
-            >
-              <MdCalendarMonth size={18} />
-              예약하기
-            </button>
-            <button
-              className={`${styles.sidebarAddBtn} ${styles.sidebarAddBtnSecondary}`}
-              onClick={() => {
-                setEditingConsultationId(null)
-                setConsultationFormModalOpen(true)
-              }}
-            >
-              <MdChatBubbleOutline size={18} />
-              상담 등록
-            </button>
+            <div className={styles.sidebarAddBtnRow}>
+              <button
+                className={styles.sidebarAddBtn}
+                onClick={() => {
+                  setEditingBookingId(null)
+                  setFormModalOpen(true)
+                }}
+              >
+                <MdCalendarMonth size={18} />
+                예약하기
+              </button>
+              <button
+                className={`${styles.sidebarAddBtn} ${styles.sidebarAddBtnSecondary}`}
+                onClick={() => {
+                  setEditingConsultationId(null)
+                  setConsultationFormModalOpen(true)
+                }}
+              >
+                <MdChatBubbleOutline size={18} />
+                상담 등록
+              </button>
+            </div>
           </aside>
 
           <div className={styles.timelinePanel}>
