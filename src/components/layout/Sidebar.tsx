@@ -108,7 +108,9 @@ const menuByRole: Record<MenuRole, MenuItem[]> = {
       path: '#owner-settings',
       children: [
         { label: '매장 설정', icon: <MdStore />, path: '/owner/settings' },
-        { label: '구독', icon: <MdCardMembership />, path: '/owner/subscription' },
+        // 구독(SaaS 요금제) 메뉴 — 지금은 실사용자 테스트 기간이라 무료로 쓰게 하느라 잠깐 숨김
+        // (2026-11-08). 다시 보이게 하려면 이 주석 지우고 아래 줄만 살리면 됨
+        // { label: '구독', icon: <MdCardMembership />, path: '/owner/subscription' },
         { label: '마이페이지', icon: <MdPerson />, path: '/owner/my-page' },
       ],
     },
