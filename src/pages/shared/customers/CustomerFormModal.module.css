@@ -316,12 +316,99 @@
   min-height: 160px;
 }
 
+/* ─── 조회 기간(시작~끝) — 시술 히스토리/수납 이력/회원권/정기구독 공용 ───── */
+.dateRangeRow {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.dateRangeInput {
+  padding: 7px 10px;
+  border: 0.5px solid var(--color-border);
+  border-radius: 8px;
+  background: var(--color-bg);
+  color: var(--color-text-primary);
+  font-size: 13px;
+}
+
+.dateRangeTilde {
+  color: var(--color-text-secondary);
+  font-size: 13px;
+}
+
 /* ─── 시술 히스토리 ──────────────────────────── */
 .historyWrap {
   display: flex;
   flex-direction: column;
   gap: 20px;
   overflow-y: auto;
+}
+
+.historyCardList {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.historyCard {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 16px;
+  border: 0.5px solid var(--color-border);
+  border-radius: 10px;
+  background: var(--color-bg);
+  cursor: pointer;
+  text-align: left;
+  transition: background 0.15s, border-color 0.15s;
+}
+
+.historyCard:hover {
+  background: var(--color-bg-secondary);
+  border-color: var(--color-primary);
+}
+
+.historyCardLeft {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.historyCardDate {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--color-text-primary);
+}
+
+.historyCardServices {
+  font-size: 12px;
+  color: var(--color-text-secondary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.historyCardRight {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.historyCardCount {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--color-primary);
+  background: var(--color-primary-light);
+  padding: 2px 8px;
+  border-radius: 20px;
+}
+
+.historyCardChevron {
+  color: var(--color-text-secondary);
 }
 
 .calendarWrap {
@@ -497,42 +584,6 @@
   margin-bottom: 12px;
 }
 
-.retentionNotice {
-  font-size: 12px;
-  color: var(--color-text-secondary);
-  margin: 0 0 10px;
-  flex-shrink: 0;
-}
-
-.listSearchWrap {
-  position: relative;
-  flex: 1;
-  min-width: 0;
-}
-
-.listSearchIcon {
-  position: absolute;
-  top: 50%;
-  left: 10px;
-  transform: translateY(-50%);
-  color: var(--color-text-secondary);
-  pointer-events: none;
-}
-
-.listSearchInput {
-  width: 100%;
-  padding: 8px 10px 8px 32px;
-  border: 0.5px solid var(--color-border);
-  border-radius: 8px;
-  font-size: 13px;
-  background: var(--color-bg);
-  color: var(--color-text-primary);
-}
-
-.listSearchInput:focus {
-  outline: none;
-  border-color: var(--color-primary);
-}
 
 .filterChips {
   display: flex;

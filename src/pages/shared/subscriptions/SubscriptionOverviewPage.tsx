@@ -11,6 +11,8 @@ import { useAllCustomerSubscriptions } from '../../../features/subscriptions/api
 import type { CustomerSubscriptionOverview, CycleUnit, SubscriptionItemType } from '../../../features/subscriptions/types.ts'
 import { useIsMobile } from '../../../hooks/useIsMobile.ts'
 import { getActiveShop, useAuthStore } from '../../../store/authStore.ts'
+import { getDefaultDateRange } from '../../../utils/dateRange.ts'
+import { formatDateLong } from '../../../utils/format.ts'
 import { useUIStore } from '../../../store/uiStore.ts'
 import { subscriptionToRow, type PaymentHistoryRow } from '../payments/paymentHistory.ts'
 import PaymentReceiptModal from '../payments/PaymentReceiptModal.tsx'
@@ -131,6 +133,8 @@ export default function SubscriptionOverviewPage() {
   const [cycle, setCycle] = useState<CycleUnit | undefined>()
   const [itemType, setItemType] = useState<SubscriptionItemType | undefined>()
   const [subscriptionName, setSubscriptionName] = useState<string | undefined>()
+  const [dateFrom, setDateFrom] = useState(() => getDefaultDateRange().from)
+  const [dateTo, setDateTo] = useState(() => getDefaultDateRange().to)
   const [filterModalOpen, setFilterModalOpen] = useState(false)
   const [mobileSearchInput, setMobileSearchInput] = useState(search ?? '')
   const [mobileExpanded, setMobileExpanded] = useState(false)
@@ -179,6 +183,9 @@ export default function SubscriptionOverviewPage() {
     setCycle(undefined)
     setItemType(undefined)
     setSubscriptionName(undefined)
+    const defaultRange = getDefaultDateRange()
+    setDateFrom(defaultRange.from)
+    setDateTo(defaultRange.to)
     setMobileSearchInput('')
     setPage(0)
   }
@@ -201,8 +208,10 @@ export default function SubscriptionOverviewPage() {
     return () => window.removeEventListener('keydown', handler)
   }, [filterModalOpen, isMobile])
 
+  const defaultDateRange = getDefaultDateRange()
   const hasFilter = search !== undefined || status !== undefined || cycle !== undefined
     || itemType !== undefined || subscriptionName !== undefined
+    || dateFrom !== defaultDateRange.from || dateTo !== defaultDateRange.to
 
   const filtered = useMemo(() => {
     let result = subscriptions
@@ -225,8 +234,14 @@ export default function SubscriptionOverviewPage() {
       const q = subscriptionName.toLowerCase()
       result = result.filter((s) => s.name.toLowerCase().includes(q))
     }
+    if (dateFrom) {
+      result = result.filter((s) => s.purchased_at.slice(0, 10) >= dateFrom)
+    }
+    if (dateTo) {
+      result = result.filter((s) => s.purchased_at.slice(0, 10) <= dateTo)
+    }
     return result
-  }, [subscriptions, search, status, cycle, itemType, subscriptionName])
+  }, [subscriptions, search, status, cycle, itemType, subscriptionName, dateFrom, dateTo])
 
   const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE))
   const pageItems = useMemo(
@@ -325,7 +340,11 @@ export default function SubscriptionOverviewPage() {
     <div className={styles.page}>
       <AdminPageHeader
         title="정기구독 이력"
-        subtitle={`총 ${filtered.length}건의 구독이 있습니다`}
+        subtitle={
+          dateFrom && dateTo
+            ? `${formatDateLong(dateFrom)} ~ ${formatDateLong(dateTo)}에 총 ${filtered.length}건의 구독이 있습니다`
+            : `총 ${filtered.length}건의 구독이 있습니다`
+        }
         hasFilter={hasFilter}
         onFilterOpen={() => setFilterModalOpen(true)}
         onFilterReset={resetFilter}
@@ -351,7 +370,7 @@ export default function SubscriptionOverviewPage() {
             )}
             <span className={styles.mobileFilterDivider} />
             <button
-              className={`${styles.mobileExpandToggle} ${(status !== undefined || cycle !== undefined || itemType !== undefined || subscriptionName !== undefined) ? styles.mobileExpandToggleActive : ''}`}
+              className={`${styles.mobileExpandToggle} ${(status !== undefined || cycle !== undefined || itemType !== undefined || subscriptionName !== undefined || dateFrom !== defaultDateRange.from || dateTo !== defaultDateRange.to) ? styles.mobileExpandToggleActive : ''}`}
               onClick={() => setMobileExpanded((v) => !v)}
             >
               <MdKeyboardArrowDown
@@ -413,6 +432,25 @@ export default function SubscriptionOverviewPage() {
                   value={subscriptionName ?? ''}
                   onChange={(e) => { setSubscriptionName(e.target.value.trim() || undefined); setPage(0) }}
                 />
+              </div>
+              <div className={styles.mobileExpandRow}>
+                <span className={styles.mobileExpandLabel}>기간</span>
+                <div className={styles.mobileDateRangeInputs}>
+                  <input
+                    type="date"
+                    className={styles.mobileDateInput}
+                    value={dateFrom}
+                    max={dateTo || undefined}
+                    onChange={(e) => { setDateFrom(e.target.value); setPage(0) }}
+                  />
+                  <input
+                    type="date"
+                    className={styles.mobileDateInput}
+                    value={dateTo}
+                    min={dateFrom || undefined}
+                    onChange={(e) => { setDateTo(e.target.value); setPage(0) }}
+                  />
+                </div>
               </div>
             </div>
           </div>
@@ -530,6 +568,15 @@ export default function SubscriptionOverviewPage() {
               type: 'text',
               textPlaceholder: '구독 이름으로 검색...',
               onChange: (v) => { setSubscriptionName(v as string | undefined); setPage(0) },
+            },
+            {
+              label: '기간',
+              value: dateFrom || dateTo ? 'x' : undefined,
+              type: 'date-range',
+              dateFrom,
+              dateTo,
+              onChange: () => {},
+              onDateRangeChange: (from, to) => { setDateFrom(from); setDateTo(to); setPage(0) },
             },
           ]}
         />

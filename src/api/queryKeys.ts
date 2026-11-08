@@ -15,8 +15,10 @@ export const qk = {
     refunds: (bookingId: string) => ['bookings', 'refunds', bookingId] as const,
     groupPaymentHistory: (groupId: string) => ['booking-groups', 'payments', groupId] as const,
     groupRefunds: (groupId: string) => ['booking-groups', 'refunds', groupId] as const,
+    groupPhotos: (groupId: string) => ['booking-groups', 'photos', groupId] as const,
     history: (shopId: string) => ['bookings', 'history', shopId] as const,
     paymentHistoryAll: (shopId: string) => ['bookings', 'payment-history', shopId] as const,
+    photoGallery: (shopId: string) => ['bookings', 'photo-gallery', shopId] as const,
   },
 
   consultations: {

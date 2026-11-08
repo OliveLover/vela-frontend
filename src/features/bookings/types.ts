@@ -79,6 +79,17 @@ export interface BookingPhoto {
   url: string
 }
 
+// 매장 전체 시술 사진 갤러리의 카드 하나(방문=booking_group 단위, 2026-11-08)
+export interface PhotoGalleryEntry {
+  group_id: string
+  customer_id: string
+  customer_name: string
+  service_names: string[]
+  date: string
+  before_photos: BookingPhoto[]
+  after_photos: BookingPhoto[]
+}
+
 // 한 고객이 한 번 방문해서 시간/서비스/담당자가 각각 다른 여러 건을 한 번에 예약할 때 씀
 export interface CreateBookingGroupVisitInput {
   service_id: string

@@ -191,3 +191,29 @@
   outline: none;
   border-color: var(--color-primary);
 }
+
+.dateRangeWrap {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px;
+}
+
+.dateRangeInput {
+  width: 128px;
+  padding: 9px 10px;
+  border: 0.5px solid var(--color-border);
+  border-radius: 8px;
+  font-size: 13px;
+  background: var(--color-bg);
+  color: var(--color-text-primary);
+}
+.dateRangeInput:focus {
+  outline: none;
+  border-color: var(--color-primary);
+}
+
+.dateRangeTilde {
+  color: var(--color-text-secondary);
+  font-size: 13px;
+}

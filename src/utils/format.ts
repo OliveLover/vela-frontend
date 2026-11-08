@@ -14,6 +14,12 @@ export function formatDate(date: string) {
   return new Date(date).toLocaleDateString('ko-KR')
 }
 
+// "2026년 11월 8일" 형식 — 조회 기간 표시용(예약/회원권/정기구독/수납 이력 상단 문구)
+export function formatDateLong(date: string) {
+  const d = new Date(date)
+  return `${d.getFullYear()}년 ${d.getMonth() + 1}월 ${d.getDate()}일`
+}
+
 // 화면 표시용 하이픈 포맷 — 서버로 보낼 땐 숫자만 남겨서 전송 (DB엔 하이픈 없이 저장)
 export function formatPhoneNumber(value: string): string {
   const digits = value.replace(/\D/g, '').slice(0, 11)

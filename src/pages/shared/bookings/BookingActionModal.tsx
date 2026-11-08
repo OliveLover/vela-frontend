@@ -23,6 +23,7 @@ interface BookingActionModalProps {
   onClose: () => void
   booking: Booking | null
   onOpenDetail: () => void
+  onAddPhoto: () => void
   onPay: () => void
   onInProgress: () => void
   onAssignStaffAndStart: (staffId: string, staffName: string) => void
@@ -42,6 +43,7 @@ export default function BookingActionModal({
   onClose,
   booking,
   onOpenDetail,
+  onAddPhoto,
   onPay,
   onInProgress,
   onAssignStaffAndStart,
@@ -163,6 +165,9 @@ export default function BookingActionModal({
           <div className={styles.actions}>
             <button type="button" className={styles.actionBtn} onClick={() => resetAndRun(onOpenDetail)}>
               예약상세
+            </button>
+            <button type="button" className={styles.actionBtn} onClick={() => resetAndRun(onAddPhoto)}>
+              사진 추가
             </button>
             {readOnly && (
               <button type="button" className={styles.actionBtn} onClick={() => resetAndRun(onRestore)}>

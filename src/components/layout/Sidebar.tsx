@@ -13,6 +13,7 @@ import {
   MdLoyalty,
   MdPeople,
   MdPerson,
+  MdPhotoLibrary,
   MdPointOfSale,
   MdReceiptLong,
   MdSettings,
@@ -64,6 +65,7 @@ const menuByRole: Record<MenuRole, MenuItem[]> = {
       ],
     },
     { label: '고객 관리', icon: <MdPeople />, path: '/owner/customers' },
+    { label: '시술 사진', icon: <MdPhotoLibrary />, path: '/owner/photo-gallery' },
     { label: '서비스 관리', icon: <MdStore />, path: '/owner/services' },
     {
       label: '회원권',
@@ -116,6 +118,7 @@ const menuByRole: Record<MenuRole, MenuItem[]> = {
       ],
     },
     { label: '고객 관리', icon: <MdPeople />, path: '/shop/customers' },
+    { label: '시술 사진', icon: <MdPhotoLibrary />, path: '/shop/photo-gallery' },
     { label: '서비스 관리', icon: <MdStore />, path: '/shop/services' },
     {
       label: '회원권',
@@ -158,6 +161,7 @@ const menuByRole: Record<MenuRole, MenuItem[]> = {
     { label: '대시보드', icon: <MdDashboard />, path: '/shop/dashboard' },
     { label: '예약', icon: <MdCalendarMonth />, path: '/shop/bookings' },
     { label: '고객 관리', icon: <MdPeople />, path: '/shop/customers' },
+    { label: '시술 사진', icon: <MdPhotoLibrary />, path: '/shop/photo-gallery' },
     {
       label: '회원권',
       icon: <MdLoyalty />,
@@ -264,7 +268,7 @@ function Sidebar({ drawerOpen, onDrawerChange }: SidebarProps) {
     : undefined
   // 마이그레이션 중이라 핵심 로직(예약/고객/서비스/직원)에만 집중하려고 나머지 메뉴는 잠깐 숨김.
   // 다시 다 보이게 하려면 .filter(...) 줄만 지우면 됨.
-  const VISIBLE_MENU_LABELS = new Set(['대시보드', '예약', '고객 관리', '서비스 관리', '회원권', '정기구독', '수납', '직원 관리', '관리'])
+  const VISIBLE_MENU_LABELS = new Set(['대시보드', '예약', '고객 관리', '시술 사진', '서비스 관리', '회원권', '정기구독', '수납', '직원 관리', '관리'])
   const menus: MenuItem[] = (menuByRole[effectiveRole] ?? []).filter((m) =>
     VISIBLE_MENU_LABELS.has(m.label)
   )

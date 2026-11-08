@@ -48,6 +48,7 @@ import { getActiveShop, useAuthStore } from '../../../store/authStore.ts'
 import { getPageState, savePageState } from '../../../store/pageStateStore.ts'
 import BookingActionModal from './BookingActionModal.tsx'
 import BookingFormModal from './BookingFormModal.tsx'
+import BookingPhotosModal from './BookingPhotosModal.tsx'
 import ConsultationActionModal from './ConsultationActionModal.tsx'
 import ConsultationFormModal from './ConsultationFormModal.tsx'
 import Spinner from '../../../components/ui/loader/Spinner.tsx'
@@ -59,6 +60,7 @@ type MobileTab = 'today' | 'upcoming' | 'all'
 import { parseTimeMinutes } from '../../../features/bookings/timeUtils.ts'
 
 const HOUR_HEIGHT = 42
+const HALF_HOUR_HEIGHT = HOUR_HEIGHT / 2
 const MIN_LANE_WIDTH = 64
 const MAX_LANE_WIDTH = 380
 const LANE_GAP = 4
@@ -134,6 +136,7 @@ export default function BookingsPage() {
 
   const [actionModalOpen, setActionModalOpen] = useState(false)
   const [formModalOpen, setFormModalOpen] = useState(false)
+  const [photosModalOpen, setPhotosModalOpen] = useState(false)
   const [paymentModalOpen, setPaymentModalOpen] = useState(false)
   const [editingBookingId, setEditingBookingId] = useState<string | null>(null)
   const [consultationActionModalOpen, setConsultationActionModalOpen] = useState(false)
@@ -242,11 +245,12 @@ export default function BookingsPage() {
   const startHour = OPERATING_START_HOUR
   const endHour = OPERATING_END_HOUR
 
-  const hourLabels = useMemo(
+  // 30분 단위 눈금 — { hour, minute } 튜플 목록. :00/:30 마다 하나씩, 마지막 한 칸은 endHour 끝선
+  const timeTicks = useMemo(
     () =>
-      Array.from({ length: endHour - startHour + 1 }, (_, i) => {
-        const h = startHour + i
-        return `${String(h).padStart(2, '0')}:00`
+      Array.from({ length: (endHour - startHour) * 2 + 1 }, (_, i) => {
+        const totalMin = i * 30
+        return { hour: startHour + Math.floor(totalMin / 60), minute: totalMin % 60 }
       }),
     [startHour, endHour]
   )
@@ -257,15 +261,12 @@ export default function BookingsPage() {
   )
   const isNowVisible = now.getHours() >= startHour && now.getHours() < endHour
 
-  // 미니 캘린더 점 — 예약은 기본색, 상담은 보라색으로 구분해서 그 날짜에 뭐가 있는지 바로 알 수 있게 함
+  // 미니 캘린더 점 — 예약/상담 종류 구분 없이, 둘 중 하나라도 있으면 점 하나만 표시(2026-11-08, 일단 단순하게)
   const bookingDates = new Set(filteredBookings.map((b) => b.date))
   const consultationDates = new Set(filteredConsultations.map((c) => c.date))
-  const calendarEvents = Array.from(new Set([...bookingDates, ...consultationDates])).map((date) => {
-    const dotColors: string[] = []
-    if (bookingDates.has(date)) dotColors.push('#6366f1')
-    if (consultationDates.has(date)) dotColors.push('#7c3aed')
-    return { date, dotColors }
-  })
+  const calendarEvents = Array.from(new Set([...bookingDates, ...consultationDates])).map((date) => ({
+    date,
+  }))
 
   // 겹치는 예약 블록의 폭 계산을 위해 실제 트랙 픽셀 폭을 측정
   // (isLoading일 땐 이 엘리먼트가 아직 마운트 전이라, 콜백 ref로 실제 붙는 시점을 잡아야 함)
@@ -696,16 +697,16 @@ export default function BookingsPage() {
                   className={styles.timelineTimeColInner}
                   style={{ height: `${(endHour - startHour) * HOUR_HEIGHT}px` }}
                 >
-                  {hourLabels.map((_, i) => {
-                    const h = startHour + i
+                  {timeTicks.map(({ hour: h, minute: m }, i) => {
                     const period = h < 12 ? '오전' : '오후'
-                    const display = `${h % 12 || 12}:00`
-                    const showPeriod = i === 0 || (h < 12) !== (startHour + i - 1 < 12)
+                    const display = `${h % 12 || 12}:${String(m).padStart(2, '0')}`
+                    const prevHour = i === 0 ? h : timeTicks[i - 1].hour
+                    const showPeriod = i === 0 || (h < 12) !== (prevHour < 12)
                     return (
                       <div
                         key={i}
-                        className={`${styles.timeLabel} ${i === 0 ? styles.timeLabelFirst : ''}`}
-                        style={{ top: `${i * HOUR_HEIGHT}px` }}
+                        className={`${styles.timeLabel} ${i === 0 ? styles.timeLabelFirst : ''} ${m !== 0 ? styles.timeLabelHalf : ''}`}
+                        style={{ top: `${i * HALF_HOUR_HEIGHT}px` }}
                       >
                         <span className={styles.timePeriod}>{showPeriod ? period : ''}</span>
                         <span className={styles.timeHour}>{display}</span>
@@ -723,8 +724,12 @@ export default function BookingsPage() {
                   className={styles.timelineTrackInner}
                   style={{ height: `${(endHour - startHour) * HOUR_HEIGHT}px` }}
                 >
-                  {hourLabels.map((_, i) => (
-                    <div key={i} className={styles.gridLine} style={{ top: `${i * HOUR_HEIGHT}px` }} />
+                  {timeTicks.map(({ minute: m }, i) => (
+                    <div
+                      key={i}
+                      className={`${styles.gridLine} ${m !== 0 ? styles.gridLineHalf : ''}`}
+                      style={{ top: `${i * HALF_HOUR_HEIGHT}px` }}
+                    />
                   ))}
                   {isNowVisible && selectedDate === today && (
                     <div className={styles.nowLineOnly} style={{ top: `${nowTopPx}px` }} />
@@ -964,6 +969,10 @@ export default function BookingsPage() {
           setActionModalOpen(false)
           setFormModalOpen(true)
         }}
+        onAddPhoto={() => {
+          setActionModalOpen(false)
+          setPhotosModalOpen(true)
+        }}
         onPay={() => {
           setActionModalOpen(false)
           if (editingBooking) handleStatusChange(editingBooking.booking_id, 'paid')
@@ -1010,6 +1019,19 @@ export default function BookingsPage() {
           if (editingBooking) handleStatusChange(editingBooking.booking_id, 'confirmed')
           setEditingBookingId(null)
         }}
+      />
+
+      <BookingPhotosModal
+        isOpen={photosModalOpen}
+        onClose={() => {
+          setPhotosModalOpen(false)
+          // 예약상세와 같은 패턴 — X/Esc/오버레이 클릭으로 닫으면 첫 모달(예약 액션)로 돌아감
+          if (editingBooking) setActionModalOpen(true)
+          else setEditingBookingId(null)
+        }}
+        groupId={editingBooking?.booking_group_id ?? editingBooking?.booking_id}
+        customerId={editingBooking?.customer_id ?? ''}
+        customerName={editingBooking?.customer_name ?? ''}
       />
 
       <BookingFormModal

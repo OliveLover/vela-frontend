@@ -20,6 +20,7 @@ import MembershipOverviewPage from '../pages/shared/memberships/MembershipOvervi
 import MembershipPlansPage from '../pages/shared/memberships/MembershipPlansPage.tsx'
 import CheckoutPage from '../pages/shared/payments/CheckoutPage.tsx'
 import PaymentHistoryPage from '../pages/shared/payments/PaymentHistoryPage.tsx'
+import PhotoGalleryPage from '../pages/shared/photoGallery/PhotoGalleryPage.tsx'
 import ServicesPage from '../pages/shared/services/ServicesPage.tsx'
 import StaffPage from '../pages/shared/staff/StaffPage.tsx'
 import SubscriptionOverviewPage from '../pages/shared/subscriptions/SubscriptionOverviewPage.tsx'
@@ -131,6 +132,16 @@ export const router = createBrowserRouter([
       <PrivateRoute roles={['OWNER']}>
         <AppLayout>
           <CustomersPage />
+        </AppLayout>
+      </PrivateRoute>
+    ),
+  },
+  {
+    path: '/owner/photo-gallery',
+    element: (
+      <PrivateRoute roles={['OWNER']}>
+        <AppLayout>
+          <PhotoGalleryPage />
         </AppLayout>
       </PrivateRoute>
     ),
@@ -283,6 +294,16 @@ export const router = createBrowserRouter([
       <PrivateRoute roles={['MANAGER', 'STAFF']}>
         <AppLayout>
           <CustomersPage />
+        </AppLayout>
+      </PrivateRoute>
+    ),
+  },
+  {
+    path: '/shop/photo-gallery',
+    element: (
+      <PrivateRoute roles={['MANAGER', 'STAFF']}>
+        <AppLayout>
+          <PhotoGalleryPage />
         </AppLayout>
       </PrivateRoute>
     ),

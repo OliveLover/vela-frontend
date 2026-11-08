@@ -10,15 +10,32 @@ export interface BubbleOption {
   value: BubbleValue
 }
 
+function formatDateShort(date: string): string {
+  const [, m, d] = date.split('-')
+  return `${Number(m)}/${Number(d)}`
+}
+
+function formatDateRangeLabel(from?: string, to?: string): string | undefined {
+  if (!from && !to) return undefined
+  if (from && to) return `${formatDateShort(from)} ~ ${formatDateShort(to)}`
+  if (from) return `${formatDateShort(from)}~`
+  return `~${formatDateShort(to!)}`
+}
+
 export interface BubbleConfig {
   label: string
   value: BubbleValue
   onChange: (value: BubbleValue) => void
   // 기본(select) 버블은 options 중 하나를 고르는 식 — 자유 텍스트 검색이 필요하면
-  // type: 'text'로 바꾸고 options 대신 textPlaceholder만 넘기면 드롭다운에 입력창이 뜸
-  type?: 'select' | 'text'
+  // type: 'text'로 바꾸고 options 대신 textPlaceholder만 넘기면 드롭다운에 입력창이 뜸.
+  // 날짜 범위가 필요하면 type: 'date-range' + dateFrom/dateTo/onDateRangeChange를 씀
+  // (value는 활성 여부 표시용 마커로만 쓰고, 실제 값은 dateFrom/dateTo로 주고받음)
+  type?: 'select' | 'text' | 'date-range'
   options?: BubbleOption[]
   textPlaceholder?: string
+  dateFrom?: string
+  dateTo?: string
+  onDateRangeChange?: (from: string, to: string) => void
 }
 
 export interface FilterPanelProps {
@@ -192,7 +209,9 @@ export default function FilterPanel({
             const isActive = bubble.value !== undefined
             const activeLabel = bubble.type === 'text'
               ? (typeof bubble.value === 'string' ? bubble.value : undefined)
-              : bubble.options?.find((o) => o.value === bubble.value)?.label
+              : bubble.type === 'date-range'
+                ? formatDateRangeLabel(bubble.dateFrom, bubble.dateTo)
+                : bubble.options?.find((o) => o.value === bubble.value)?.label
 
             return (
               <div
@@ -218,6 +237,15 @@ export default function FilterPanel({
                           value={typeof bubble.value === 'string' ? bubble.value : ''}
                           placeholder={bubble.textPlaceholder}
                           onChange={(v) => bubble.onChange(v || undefined)}
+                        />
+                      ) : bubble.type === 'date-range' ? (
+                        <DateRangeBubbleInput
+                          dateFrom={bubble.dateFrom ?? ''}
+                          dateTo={bubble.dateTo ?? ''}
+                          onChange={(from, to) => {
+                            bubble.onChange(from || to ? 'x' : undefined)
+                            bubble.onDateRangeChange?.(from, to)
+                          }}
                         />
                       ) : (
                         bubble.options?.map((opt) => (
@@ -279,6 +307,35 @@ function TextBubbleInput({ value, placeholder, onChange }: TextBubbleInputProps)
             e.currentTarget.blur()
           }
         }}
+      />
+    </div>
+  )
+}
+
+interface DateRangeBubbleInputProps {
+  dateFrom: string
+  dateTo: string
+  onChange: (from: string, to: string) => void
+}
+
+// 날짜 범위 버블의 입력창 — 디바운스 없이 바로 반영(날짜 입력은 타이핑이 아니라 선택이라 바로 적용해도 됨)
+function DateRangeBubbleInput({ dateFrom, dateTo, onChange }: DateRangeBubbleInputProps) {
+  return (
+    <div className={styles.dateRangeWrap}>
+      <input
+        type="date"
+        className={styles.dateRangeInput}
+        value={dateFrom}
+        max={dateTo || undefined}
+        onChange={(e) => onChange(e.target.value, dateTo)}
+      />
+      <span className={styles.dateRangeTilde}>~</span>
+      <input
+        type="date"
+        className={styles.dateRangeInput}
+        value={dateTo}
+        min={dateFrom || undefined}
+        onChange={(e) => onChange(dateFrom, e.target.value)}
       />
     </div>
   )

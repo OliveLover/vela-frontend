@@ -111,7 +111,7 @@ interface PhotoGridProps {
   photoLimit: number
 }
 
-const MAX_VISIBLE = 7
+const MAX_VISIBLE = 5
 
 function PhotoGrid({
   photos,
@@ -162,7 +162,7 @@ function PhotoGrid({
             <span className={styles.thumbnailMoreText}>+{remainingCount}</span>
           </button>
         )}
-        {/* 업로드 버튼 — 그룹 전체 합쳐서 7장이 차면 숨김 */}
+        {/* 업로드 버튼 — 그룹 전체 합쳐서 5장이 차면 숨김 */}
         {!atLimit && (
           <button
             className={`${styles.thumbnail} ${styles.thumbnailUpload}`}
@@ -302,7 +302,7 @@ export default function TreatmentHistoryModal({
                 }
                 onUpload={() => openUpload(visit.groupId, 'before')}
                 onDeletePhoto={(photoId) => deleteMut.mutate({ groupId: visit.groupId, photoId, customerId })}
-                photoLimit={7}
+                photoLimit={5}
               />
               <div className={styles.photosDivider} />
               <PhotoGrid
@@ -313,7 +313,7 @@ export default function TreatmentHistoryModal({
                 }
                 onUpload={() => openUpload(visit.groupId, 'after')}
                 onDeletePhoto={(photoId) => deleteMut.mutate({ groupId: visit.groupId, photoId, customerId })}
-                photoLimit={7}
+                photoLimit={5}
               />
             </div>
             {idx < visits.length - 1 && <div className={styles.cardDivider} />}

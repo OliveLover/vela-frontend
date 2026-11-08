@@ -1,6 +1,5 @@
 import { useMemo, useState } from 'react'
-import { MdSearch } from 'react-icons/md'
-import Calendar from '../../../components/ui/calendar/Calendar.tsx'
+import { MdChevronRight, MdSearch } from 'react-icons/md'
 import CalendarField from '../../../components/ui/calendar/CalendarField.tsx'
 import Modal from '../../../components/ui/modal/Modal.tsx'
 import Pagination from '../../../components/ui/pagination/Pagination.tsx'
@@ -25,6 +24,7 @@ import type {
   CustomerInput,
   Gender,
 } from '../../../features/customers/types.ts'
+import { getDefaultDateRange } from '../../../utils/dateRange.ts'
 import MembershipDetailModal from '../memberships/MembershipDetailModal.tsx'
 import { bookingToRow, formatAmount, type PaymentHistoryRow } from '../payments/paymentHistory.ts'
 import PaymentReceiptModal from '../payments/PaymentReceiptModal.tsx'
@@ -54,13 +54,6 @@ function isMembershipExhausted(m: CustomerMembership): boolean {
 function isSubscriptionExhausted(s: CustomerSubscription): boolean {
   if (s.items.length === 0) return false
   return s.items.every((item) => (item.type === 'AMOUNT' ? (item.remaining_amount ?? 0) : (item.remaining_count ?? 0)) <= 0)
-}
-
-// 오래전에 만료된 회원권/구독까지 계속 쌓이면 목록이 끝없이 길어지므로, 만료일로부터 3개월까지만 보여줌
-function getRetentionCutoff(): Date {
-  const cutoff = new Date()
-  cutoff.setMonth(cutoff.getMonth() - 3)
-  return cutoff
 }
 
 // 카드 높이를 회원권과 맞추려고 항목별 리스트 대신 "N/총M회차" 한 줄로 요약함 — 주기는 항목들이
@@ -131,6 +124,48 @@ function formatDate(date: string) {
   return new Date(date).toLocaleDateString('ko-KR')
 }
 
+// 시술 히스토리 카드용 — TreatmentHistoryModal 제목과 같은 형식으로 맞춤
+function formatHistoryCardDate(date: string) {
+  return new Date(date).toLocaleDateString('ko-KR', {
+    year: 'numeric',
+    month: 'long',
+    day: 'numeric',
+    weekday: 'short',
+  })
+}
+
+// 시술 히스토리/수납 이력/회원권/정기구독 탭에서 공용으로 쓰는 조회 기간(시작~끝) 입력 — 다른
+// 화면들의 "기간" 필터와 같은 개념이지만, 모달 탭 안이라 FilterPanel 대신 이 작은 인라인 버전을 씀
+function DateRangeRow({
+  from,
+  to,
+  onChange,
+}: {
+  from: string
+  to: string
+  onChange: (from: string, to: string) => void
+}) {
+  return (
+    <div className={styles.dateRangeRow}>
+      <input
+        type="date"
+        className={styles.dateRangeInput}
+        value={from}
+        max={to || undefined}
+        onChange={(e) => onChange(e.target.value, to)}
+      />
+      <span className={styles.dateRangeTilde}>~</span>
+      <input
+        type="date"
+        className={styles.dateRangeInput}
+        value={to}
+        min={from || undefined}
+        onChange={(e) => onChange(from, e.target.value)}
+      />
+    </div>
+  )
+}
+
 function formatPrice(amount: number) {
   return `₩${amount.toLocaleString()}`
 }
@@ -161,19 +196,36 @@ export default function CustomerFormModal({
   const [form, setForm] = useState(defaultForm)
   const [historyModalOpen, setHistoryModalOpen] = useState(false)
   const [selectedDate, setSelectedDate] = useState<string>('')
+  const [historyDateFrom, setHistoryDateFrom] = useState(() => getDefaultDateRange().from)
+  const [historyDateTo, setHistoryDateTo] = useState(() => getDefaultDateRange().to)
   const [paymentPage, setPaymentPage] = useState(0)
+  const [paymentDateFrom, setPaymentDateFrom] = useState(() => getDefaultDateRange().from)
+  const [paymentDateTo, setPaymentDateTo] = useState(() => getDefaultDateRange().to)
   const [receiptModalOpen, setReceiptModalOpen] = useState(false)
   const [selectedPaymentRow, setSelectedPaymentRow] = useState<PaymentHistoryRow | null>(null)
 
   const { data: customerBookings = [], isLoading: bookingsLoading } = useCustomerBookings(
     customer?.customer_id
   )
-  // 취소/노쇼는 실제로 시술이 안 이뤄진 거라 사진 붙일 대상에서 제외
-  const bookings = customerBookings.filter((b) => b.status !== 'cancelled' && b.status !== 'noshow')
+  // 취소/노쇼는 실제로 시술이 안 이뤄진 거라 사진 붙일 대상에서 제외 + 조회 기간으로 좁힘
+  const bookings = customerBookings.filter(
+    (b) =>
+      b.status !== 'cancelled' && b.status !== 'noshow' &&
+      (!historyDateFrom || b.date >= historyDateFrom) &&
+      (!historyDateTo || b.date <= historyDateTo)
+  )
   const { data: paymentHistoryBookings = [], isLoading: paymentsLoading } = useCustomerPaymentHistory(
     customer?.customer_id
   )
-  const paymentHistories = useMemo(() => paymentHistoryBookings.map(bookingToRow), [paymentHistoryBookings])
+  const paymentHistories = useMemo(() => {
+    return paymentHistoryBookings
+      .map(bookingToRow)
+      .filter(
+        (r) =>
+          (!paymentDateFrom || r.sortTime.slice(0, 10) >= paymentDateFrom) &&
+          (!paymentDateTo || r.sortTime.slice(0, 10) <= paymentDateTo)
+      )
+  }, [paymentHistoryBookings, paymentDateFrom, paymentDateTo])
   const paymentTotalPages = Math.max(1, Math.ceil(paymentHistories.length / PAGE_SIZE))
   const pagedPaymentHistories = paymentHistories.slice(paymentPage * PAGE_SIZE, (paymentPage + 1) * PAGE_SIZE)
   const { user } = useAuthStore()
@@ -190,12 +242,13 @@ export default function CustomerFormModal({
   const [subscriptionModalOpen, setSubscriptionModalOpen] = useState(false)
   const [selectedSubscription, setSelectedSubscription] = useState<SubscriptionAdjustDetail | null>(null)
 
-  const [membershipSearch, setMembershipSearch] = useState('')
   const [membershipFilters, setMembershipFilters] = useState<Set<StatusFilter>>(new Set())
   const [membershipPage, setMembershipPage] = useState(0)
-  // 검색/필터가 바뀌면 이전 페이지 번호가 더 이상 유효하지 않을 수 있어서 1페이지로 되돌림
-  const changeMembershipSearch = (v: string) => {
-    setMembershipSearch(v)
+  const [membershipDateFrom, setMembershipDateFrom] = useState(() => getDefaultDateRange().from)
+  const [membershipDateTo, setMembershipDateTo] = useState(() => getDefaultDateRange().to)
+  const changeMembershipDateRange = (from: string, to: string) => {
+    setMembershipDateFrom(from)
+    setMembershipDateTo(to)
     setMembershipPage(0)
   }
   const toggleMembershipFilter = (f: StatusFilter) => {
@@ -208,29 +261,29 @@ export default function CustomerFormModal({
     setMembershipPage(0)
   }
   const filteredMemberships = useMemo(() => {
-    const q = membershipSearch.trim().toLowerCase()
-    const cutoff = getRetentionCutoff()
     return memberships.filter((m) => {
-      if (m.expires_at && new Date(m.expires_at) < cutoff) return false
-      if (q && !m.name.toLowerCase().includes(q)) return false
+      if (membershipDateFrom && m.purchased_at.slice(0, 10) < membershipDateFrom) return false
+      if (membershipDateTo && m.purchased_at.slice(0, 10) > membershipDateTo) return false
       if (membershipFilters.size === 0) return true
       return (
         (membershipFilters.has('EXPIRED') && m.is_expired) ||
         (membershipFilters.has('EXHAUSTED') && isMembershipExhausted(m))
       )
     })
-  }, [memberships, membershipSearch, membershipFilters])
+  }, [memberships, membershipDateFrom, membershipDateTo, membershipFilters])
   const membershipTotalPages = Math.max(1, Math.ceil(filteredMemberships.length / PAGE_SIZE))
   const pagedMemberships = filteredMemberships.slice(
     membershipPage * PAGE_SIZE,
     (membershipPage + 1) * PAGE_SIZE
   )
 
-  const [subscriptionSearch, setSubscriptionSearch] = useState('')
   const [subscriptionFilters, setSubscriptionFilters] = useState<Set<StatusFilter>>(new Set())
   const [subscriptionPage, setSubscriptionPage] = useState(0)
-  const changeSubscriptionSearch = (v: string) => {
-    setSubscriptionSearch(v)
+  const [subscriptionDateFrom, setSubscriptionDateFrom] = useState(() => getDefaultDateRange().from)
+  const [subscriptionDateTo, setSubscriptionDateTo] = useState(() => getDefaultDateRange().to)
+  const changeSubscriptionDateRange = (from: string, to: string) => {
+    setSubscriptionDateFrom(from)
+    setSubscriptionDateTo(to)
     setSubscriptionPage(0)
   }
   const toggleSubscriptionFilter = (f: StatusFilter) => {
@@ -243,18 +296,16 @@ export default function CustomerFormModal({
     setSubscriptionPage(0)
   }
   const filteredSubscriptions = useMemo(() => {
-    const q = subscriptionSearch.trim().toLowerCase()
-    const cutoff = getRetentionCutoff()
     return subscriptions.filter((s) => {
-      if (new Date(s.expires_at) < cutoff) return false
-      if (q && !s.name.toLowerCase().includes(q)) return false
+      if (subscriptionDateFrom && s.purchased_at.slice(0, 10) < subscriptionDateFrom) return false
+      if (subscriptionDateTo && s.purchased_at.slice(0, 10) > subscriptionDateTo) return false
       if (subscriptionFilters.size === 0) return true
       return (
         (subscriptionFilters.has('EXPIRED') && s.is_expired) ||
         (subscriptionFilters.has('EXHAUSTED') && isSubscriptionExhausted(s))
       )
     })
-  }, [subscriptions, subscriptionSearch, subscriptionFilters])
+  }, [subscriptions, subscriptionDateFrom, subscriptionDateTo, subscriptionFilters])
   const subscriptionTotalPages = Math.max(1, Math.ceil(filteredSubscriptions.length / PAGE_SIZE))
   const pagedSubscriptions = filteredSubscriptions.slice(
     subscriptionPage * PAGE_SIZE,
@@ -299,9 +350,7 @@ export default function CustomerFormModal({
     {}
   )
 
-  const calendarEvents = Object.entries(bookingsByDate).map(
-    ([date, items]) => ({ date, count: items.length })
-  )
+  const historyDates = Object.keys(bookingsByDate).sort((a, b) => b.localeCompare(a))
 
   const [prevCustomer, setPrevCustomer] = useState(customer)
   const [prevIsOpen, setPrevIsOpen] = useState(isOpen)
@@ -325,12 +374,20 @@ export default function CustomerFormModal({
       setForm({ ...defaultForm, name: initialName ?? '' })
     }
     setActiveTab('basic')
-    setMembershipSearch('')
     setMembershipFilters(new Set())
     setMembershipPage(0)
-    setSubscriptionSearch('')
     setSubscriptionFilters(new Set())
     setSubscriptionPage(0)
+    setPaymentPage(0)
+    const defaultRange = getDefaultDateRange()
+    setHistoryDateFrom(defaultRange.from)
+    setHistoryDateTo(defaultRange.to)
+    setPaymentDateFrom(defaultRange.from)
+    setPaymentDateTo(defaultRange.to)
+    setMembershipDateFrom(defaultRange.from)
+    setMembershipDateTo(defaultRange.to)
+    setSubscriptionDateFrom(defaultRange.from)
+    setSubscriptionDateTo(defaultRange.to)
   }
 
   const handleDateClick = (date: string) => {
@@ -557,20 +614,40 @@ export default function CustomerFormModal({
         {/* 시술 히스토리 */}
         {activeTab === 'history' && (
           <div className={`${styles.historyWrap} ${styles.tabPanel}`}>
+            <DateRangeRow
+              from={historyDateFrom}
+              to={historyDateTo}
+              onChange={(from, to) => { setHistoryDateFrom(from); setHistoryDateTo(to) }}
+            />
             {bookingsLoading ? (
               <div className={styles.tabLoader}><Spinner /></div>
             ) : bookings.length === 0 ? (
               <p className={styles.empty}>시술 내역이 없습니다</p>
             ) : (
-              <>
-                <p className={styles.calendarHint}>
-                  시술 기록이 있는 날짜를 탭하세요
-                </p>
-                <Calendar
-                  events={calendarEvents}
-                  onDateClick={handleDateClick}
-                />
-              </>
+              <div className={styles.historyCardList}>
+                {historyDates.map((date) => {
+                  const items = bookingsByDate[date]
+                  return (
+                    <button
+                      key={date}
+                      type="button"
+                      className={styles.historyCard}
+                      onClick={() => handleDateClick(date)}
+                    >
+                      <div className={styles.historyCardLeft}>
+                        <span className={styles.historyCardDate}>{formatHistoryCardDate(date)}</span>
+                        <span className={styles.historyCardServices}>
+                          {items.map((b) => b.service_name).join(', ')}
+                        </span>
+                      </div>
+                      <div className={styles.historyCardRight}>
+                        <span className={styles.historyCardCount}>{items.length}건</span>
+                        <MdChevronRight size={18} className={styles.historyCardChevron} />
+                      </div>
+                    </button>
+                  )
+                })}
+              </div>
             )}
           </div>
         )}
@@ -578,6 +655,11 @@ export default function CustomerFormModal({
         {/* 수납 이력 */}
         {activeTab === 'payment' && (
           <div className={styles.tabPanel}>
+            <DateRangeRow
+              from={paymentDateFrom}
+              to={paymentDateTo}
+              onChange={(from, to) => { setPaymentDateFrom(from); setPaymentDateTo(to); setPaymentPage(0) }}
+            />
             {(customer?.unpaid_amount ?? 0) > 0 && (
               <div className={styles.unpaidSummary}>
                 <span className={styles.unpaidSummaryLabel}>미수금 잔액</span>
@@ -644,16 +726,7 @@ export default function CustomerFormModal({
         {activeTab === 'membership' && (
           <div className={styles.tabPanel}>
             <div className={styles.listToolbar}>
-              <div className={styles.listSearchWrap}>
-                <MdSearch size={16} className={styles.listSearchIcon} />
-                <input
-                  className={styles.listSearchInput}
-                  type="text"
-                  placeholder="회원권 이름으로 검색"
-                  value={membershipSearch}
-                  onChange={(e) => changeMembershipSearch(e.target.value)}
-                />
-              </div>
+              <DateRangeRow from={membershipDateFrom} to={membershipDateTo} onChange={changeMembershipDateRange} />
               <div className={styles.filterChips}>
                 <button
                   className={`${styles.filterChip} ${membershipFilters.has('EXPIRED') ? styles.filterChipActive : ''}`}
@@ -669,7 +742,6 @@ export default function CustomerFormModal({
                 </button>
               </div>
             </div>
-            <p className={styles.retentionNotice}>만료일로부터 3개월 이내인 회원권만 조회돼요</p>
             {membershipsLoading ? (
               <div className={styles.tabLoader}><Spinner /></div>
             ) : filteredMemberships.length === 0 ? (
@@ -724,16 +796,7 @@ export default function CustomerFormModal({
         {activeTab === 'subscription' && (
           <div className={styles.tabPanel}>
             <div className={styles.listToolbar}>
-              <div className={styles.listSearchWrap}>
-                <MdSearch size={16} className={styles.listSearchIcon} />
-                <input
-                  className={styles.listSearchInput}
-                  type="text"
-                  placeholder="구독 이름으로 검색"
-                  value={subscriptionSearch}
-                  onChange={(e) => changeSubscriptionSearch(e.target.value)}
-                />
-              </div>
+              <DateRangeRow from={subscriptionDateFrom} to={subscriptionDateTo} onChange={changeSubscriptionDateRange} />
               <div className={styles.filterChips}>
                 <button
                   className={`${styles.filterChip} ${subscriptionFilters.has('EXPIRED') ? styles.filterChipActive : ''}`}
@@ -749,7 +812,6 @@ export default function CustomerFormModal({
                 </button>
               </div>
             </div>
-            <p className={styles.retentionNotice}>만료일로부터 3개월 이내인 정기구독만 조회돼요</p>
             {subscriptionsLoading ? (
               <div className={styles.tabLoader}><Spinner /></div>
             ) : filteredSubscriptions.length === 0 ? (

@@ -262,6 +262,28 @@
   border-color: var(--color-primary);
 }
 
+.mobileDateRangeInputs {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: 1;
+}
+
+.mobileDateInput {
+  flex: 1;
+  min-width: 0;
+  padding: 6px 8px;
+  border: 1px solid var(--color-border);
+  border-radius: 20px;
+  background: var(--color-bg);
+  font-size: 12px;
+  color: var(--color-text-primary);
+}
+.mobileDateInput:focus {
+  outline: none;
+  border-color: var(--color-primary);
+}
+
 .usageBarCell {
   display: flex;
   align-items: center;

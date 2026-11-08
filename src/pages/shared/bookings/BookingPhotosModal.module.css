@@ -1,0 +1,135 @@
+.photosRow {
+  display: grid;
+  grid-template-columns: 1fr 0.5px 1fr;
+  gap: 0;
+  border: 0.5px solid var(--color-border);
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+.photosDivider {
+  background: var(--color-border);
+}
+
+.photoGroup {
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.photoGroupLabel {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--color-primary);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.thumbnailGrid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
+}
+
+.thumbnail {
+  border: none;
+  padding: 0;
+  background: none;
+  cursor: pointer;
+  border-radius: 6px;
+  overflow: hidden;
+  aspect-ratio: 1;
+  transition: opacity 0.15s, transform 0.15s;
+}
+
+.thumbnail:hover {
+  opacity: 0.85;
+  transform: scale(0.97);
+}
+
+.thumbnailImg {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.thumbnailWrap {
+  position: relative;
+  aspect-ratio: 1;
+}
+
+.thumbnailWrap .thumbnail {
+  width: 100%;
+  height: 100%;
+}
+
+.thumbnailDeleteBtn {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: none;
+  background: rgba(0, 0, 0, 0.65);
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  padding: 0;
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+
+.thumbnailWrap:hover .thumbnailDeleteBtn {
+  opacity: 1;
+}
+
+.thumbnailMore {
+  background: var(--color-bg-secondary);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 6px;
+  aspect-ratio: 1;
+}
+
+.thumbnailMoreText {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--color-primary);
+}
+
+.thumbnailUpload {
+  background: var(--color-bg-secondary);
+  border: 1.5px dashed var(--color-border);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 6px;
+  aspect-ratio: 1;
+  color: var(--color-text-secondary);
+  transition: border-color 0.15s, color 0.15s, background 0.15s;
+}
+
+.thumbnailUpload:hover {
+  border-color: var(--color-primary);
+  color: var(--color-primary);
+  background: var(--color-primary-light);
+}
+
+.photoLimitHint {
+  font-size: 10px;
+  color: var(--color-text-secondary);
+  text-align: right;
+}
+
+@media (max-width: 767px) {
+  .photosRow {
+    grid-template-columns: 1fr;
+    grid-template-rows: auto 0.5px auto;
+  }
+}

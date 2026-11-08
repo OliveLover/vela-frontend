@@ -1,17 +1,20 @@
 import type { ColDef } from 'ag-grid-community'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { MdClose, MdKeyboardArrowDown, MdSearch } from 'react-icons/md'
+import { MdClose, MdKeyboardArrowDown, MdPhotoCamera, MdSearch } from 'react-icons/md'
 import AdminPageHeader from '../../../components/admin/AdminPageHeader.tsx'
 import FilterPanel from '../../../components/admin/FilterPanel.tsx'
 import DataGrid from '../../../components/grid/DataGrid.tsx'
 import StatusBadge from '../../../components/ui/badge/StatusBadge.tsx'
 import Spinner from '../../../components/ui/loader/Spinner.tsx'
 import Pagination from '../../../components/ui/pagination/Pagination.tsx'
+import BookingPhotosModal from './BookingPhotosModal.tsx'
 import { useBookingHistory } from '../../../features/bookings/api/useBookings.ts'
 import { statusLabel } from '../../../features/bookings/constants.ts'
 import type { Booking, BookingStatus } from '../../../features/bookings/types.ts'
 import { useIsMobile } from '../../../hooks/useIsMobile.ts'
 import { getActiveShop, useAuthStore } from '../../../store/authStore.ts'
+import { getDefaultDateRange } from '../../../utils/dateRange.ts'
+import { formatDateLong } from '../../../utils/format.ts'
 import { roleLabel } from '../../../utils/roleLabel.ts'
 import { useUIStore } from '../../../store/uiStore.ts'
 import styles from './BookingHistoryPage.module.css'
@@ -69,7 +72,15 @@ export default function BookingHistoryPage() {
   const [serviceName, setServiceName] = useState<string | undefined>()
   const [staffName, setStaffName] = useState<string | undefined>()
   const [customerBirthDate, setCustomerBirthDate] = useState<string | undefined>()
+  const [dateFrom, setDateFrom] = useState(() => getDefaultDateRange().from)
+  const [dateTo, setDateTo] = useState(() => getDefaultDateRange().to)
   const [filterModalOpen, setFilterModalOpen] = useState(false)
+  const [photosModalOpen, setPhotosModalOpen] = useState(false)
+  const [photosBooking, setPhotosBooking] = useState<Booking | null>(null)
+  const openPhotos = (b: Booking) => {
+    setPhotosBooking(b)
+    setPhotosModalOpen(true)
+  }
   const [mobileSearchInput, setMobileSearchInput] = useState(search ?? '')
   const [mobileExpanded, setMobileExpanded] = useState(false)
   const mobileFilterRef = useRef<HTMLDivElement>(null)
@@ -110,6 +121,9 @@ export default function BookingHistoryPage() {
     setServiceName(undefined)
     setStaffName(undefined)
     setCustomerBirthDate(undefined)
+    const defaultRange = getDefaultDateRange()
+    setDateFrom(defaultRange.from)
+    setDateTo(defaultRange.to)
     setMobileSearchInput('')
     setPage(0)
   }
@@ -132,12 +146,15 @@ export default function BookingHistoryPage() {
     return () => window.removeEventListener('keydown', handler)
   }, [filterModalOpen, isMobile])
 
+  const defaultDateRange = getDefaultDateRange()
   const hasFilter =
     search !== undefined ||
     status !== undefined ||
     serviceName !== undefined ||
     staffName !== undefined ||
-    customerBirthDate !== undefined
+    customerBirthDate !== undefined ||
+    dateFrom !== defaultDateRange.from ||
+    dateTo !== defaultDateRange.to
 
   const filtered = useMemo(() => {
     let result = bookings
@@ -161,8 +178,14 @@ export default function BookingHistoryPage() {
     if (customerBirthDate) {
       result = result.filter((b) => (b.customer_birth_date ?? '').includes(customerBirthDate))
     }
+    if (dateFrom) {
+      result = result.filter((b) => b.date >= dateFrom)
+    }
+    if (dateTo) {
+      result = result.filter((b) => b.date <= dateTo)
+    }
     return result
-  }, [bookings, search, status, serviceName, staffName, customerBirthDate])
+  }, [bookings, search, status, serviceName, staffName, customerBirthDate, dateFrom, dateTo])
 
   const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE))
   const pageItems = useMemo(
@@ -242,6 +265,17 @@ export default function BookingHistoryPage() {
       width: 100,
       valueFormatter: (p) => p.value || '-',
     },
+    {
+      headerName: '',
+      width: 60,
+      resizable: false,
+      sortable: false,
+      cellRenderer: (p: { data?: Booking }) => (
+        <button className={styles.photoBtn} onClick={() => p.data && openPhotos(p.data)}>
+          <MdPhotoCamera size={16} />
+        </button>
+      ),
+    },
   ]
 
   if (isLoading && !bookings.length) {
@@ -252,7 +286,11 @@ export default function BookingHistoryPage() {
     <div className={styles.page}>
       <AdminPageHeader
         title="예약 이력"
-        subtitle={`총 ${filtered.length}건의 예약 기록이 있습니다`}
+        subtitle={
+          dateFrom && dateTo
+            ? `${formatDateLong(dateFrom)} ~ ${formatDateLong(dateTo)}에 총 ${filtered.length}건의 예약 기록이 있습니다`
+            : `총 ${filtered.length}건의 예약 기록이 있습니다`
+        }
         hasFilter={hasFilter}
         onFilterOpen={() => setFilterModalOpen(true)}
         onFilterReset={resetFilter}
@@ -280,7 +318,8 @@ export default function BookingHistoryPage() {
             <button
               className={`${styles.mobileExpandToggle} ${
                 status !== undefined || serviceName !== undefined || staffName !== undefined ||
-                customerBirthDate !== undefined
+                customerBirthDate !== undefined ||
+                dateFrom !== defaultDateRange.from || dateTo !== defaultDateRange.to
                   ? styles.mobileExpandToggleActive
                   : ''
               }`}
@@ -336,6 +375,25 @@ export default function BookingHistoryPage() {
                   onChange={(e) => { setCustomerBirthDate(e.target.value.trim() || undefined); setPage(0) }}
                 />
               </div>
+              <div className={styles.mobileExpandRow}>
+                <span className={styles.mobileExpandLabel}>기간</span>
+                <div className={styles.mobileDateRangeInputs}>
+                  <input
+                    type="date"
+                    className={styles.mobileDateInput}
+                    value={dateFrom}
+                    max={dateTo || undefined}
+                    onChange={(e) => { setDateFrom(e.target.value); setPage(0) }}
+                  />
+                  <input
+                    type="date"
+                    className={styles.mobileDateInput}
+                    value={dateTo}
+                    min={dateFrom || undefined}
+                    onChange={(e) => { setDateTo(e.target.value); setPage(0) }}
+                  />
+                </div>
+              </div>
             </div>
           </div>
         </div>
@@ -373,6 +431,9 @@ export default function BookingHistoryPage() {
                 <span className={styles.cardName}>{b.customer_name}</span>
                 <StatusBadge label={statusLabel[b.status]} variant={statusVariant[b.status]} />
               </div>
+              <button className={styles.photoBtn} onClick={() => openPhotos(b)}>
+                <MdPhotoCamera size={18} />
+              </button>
             </div>
             <div className={styles.cardBody}>
               <div className={styles.cardRow}>
@@ -466,9 +527,29 @@ export default function BookingHistoryPage() {
               textPlaceholder: '예: 1990-05',
               onChange: (v) => { setCustomerBirthDate(v as string | undefined); setPage(0) },
             },
+            {
+              label: '기간',
+              value: dateFrom || dateTo ? 'x' : undefined,
+              type: 'date-range',
+              dateFrom,
+              dateTo,
+              onChange: () => {},
+              onDateRangeChange: (from, to) => { setDateFrom(from); setDateTo(to); setPage(0) },
+            },
           ]}
         />
       )}
+
+      <BookingPhotosModal
+        isOpen={photosModalOpen}
+        onClose={() => {
+          setPhotosModalOpen(false)
+          setPhotosBooking(null)
+        }}
+        groupId={photosBooking?.booking_group_id ?? photosBooking?.booking_id}
+        customerId={photosBooking?.customer_id ?? ''}
+        customerName={photosBooking?.customer_name ?? ''}
+      />
     </div>
   )
 }

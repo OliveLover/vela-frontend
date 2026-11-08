@@ -13,6 +13,8 @@ import { useAllCustomerMemberships } from '../../../features/memberships/api/use
 import { useAllCustomerSubscriptions } from '../../../features/subscriptions/api/useSubscriptions.ts'
 import { useIsMobile } from '../../../hooks/useIsMobile.ts'
 import { getActiveShop, useAuthStore } from '../../../store/authStore.ts'
+import { getDefaultDateRange } from '../../../utils/dateRange.ts'
+import { formatDateLong } from '../../../utils/format.ts'
 import { useUIStore } from '../../../store/uiStore.ts'
 import {
   bookingToRow,
@@ -53,6 +55,8 @@ export default function PaymentHistoryPage() {
   const [search, setSearch] = useState<string | undefined>()
   const [status, setStatus] = useState<StatusKey | undefined>()
   const [itemName, setItemName] = useState<string | undefined>()
+  const [dateFrom, setDateFrom] = useState(() => getDefaultDateRange().from)
+  const [dateTo, setDateTo] = useState(() => getDefaultDateRange().to)
   const [filterModalOpen, setFilterModalOpen] = useState(false)
   const [mobileSearchInput, setMobileSearchInput] = useState(search ?? '')
   const [mobileExpanded, setMobileExpanded] = useState(false)
@@ -122,6 +126,9 @@ export default function PaymentHistoryPage() {
     setSearch(undefined)
     setStatus(undefined)
     setItemName(undefined)
+    const defaultRange = getDefaultDateRange()
+    setDateFrom(defaultRange.from)
+    setDateTo(defaultRange.to)
     setMobileSearchInput('')
     setPage(0)
   }
@@ -145,7 +152,9 @@ export default function PaymentHistoryPage() {
     return () => window.removeEventListener('keydown', handler)
   }, [filterModalOpen, receiptModalOpen, isMobile])
 
+  const defaultDateRange = getDefaultDateRange()
   const hasFilter = search !== undefined || status !== undefined || itemName !== undefined
+    || dateFrom !== defaultDateRange.from || dateTo !== defaultDateRange.to
 
   const filtered = useMemo(() => {
     let result = rows
@@ -162,8 +171,14 @@ export default function PaymentHistoryPage() {
       const q = itemName.toLowerCase()
       result = result.filter((r) => r.itemName.toLowerCase().includes(q))
     }
+    if (dateFrom) {
+      result = result.filter((r) => r.sortTime.slice(0, 10) >= dateFrom)
+    }
+    if (dateTo) {
+      result = result.filter((r) => r.sortTime.slice(0, 10) <= dateTo)
+    }
     return result
-  }, [rows, search, status, itemName])
+  }, [rows, search, status, itemName, dateFrom, dateTo])
 
   const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE))
   const pageItems = useMemo(
@@ -271,7 +286,11 @@ export default function PaymentHistoryPage() {
     <div className={styles.page}>
       <AdminPageHeader
         title="수납 이력"
-        subtitle={`총 ${filtered.length}건의 결제 기록이 있습니다`}
+        subtitle={
+          dateFrom && dateTo
+            ? `${formatDateLong(dateFrom)} ~ ${formatDateLong(dateTo)}에 총 ${filtered.length}건의 결제 기록이 있습니다`
+            : `총 ${filtered.length}건의 결제 기록이 있습니다`
+        }
         hasFilter={hasFilter}
         onFilterOpen={() => setFilterModalOpen(true)}
         onFilterReset={resetFilter}
@@ -298,7 +317,9 @@ export default function PaymentHistoryPage() {
             <span className={styles.mobileFilterDivider} />
             <button
               className={`${styles.mobileExpandToggle} ${
-                status !== undefined || itemName !== undefined ? styles.mobileExpandToggleActive : ''
+                status !== undefined || itemName !== undefined ||
+                dateFrom !== defaultDateRange.from || dateTo !== defaultDateRange.to
+                  ? styles.mobileExpandToggleActive : ''
               }`}
               onClick={() => setMobileExpanded((v) => !v)}
             >
@@ -333,6 +354,25 @@ export default function PaymentHistoryPage() {
                   value={itemName ?? ''}
                   onChange={(e) => { setItemName(e.target.value.trim() || undefined); setPage(0) }}
                 />
+              </div>
+              <div className={styles.mobileExpandRow}>
+                <span className={styles.mobileExpandLabel}>기간</span>
+                <div className={styles.mobileDateRangeInputs}>
+                  <input
+                    type="date"
+                    className={styles.mobileDateInput}
+                    value={dateFrom}
+                    max={dateTo || undefined}
+                    onChange={(e) => { setDateFrom(e.target.value); setPage(0) }}
+                  />
+                  <input
+                    type="date"
+                    className={styles.mobileDateInput}
+                    value={dateTo}
+                    min={dateFrom || undefined}
+                    onChange={(e) => { setDateTo(e.target.value); setPage(0) }}
+                  />
+                </div>
               </div>
             </div>
           </div>
@@ -441,6 +481,15 @@ export default function PaymentHistoryPage() {
               type: 'text',
               textPlaceholder: '서비스/회원권/구독 이름으로 검색...',
               onChange: (v) => { setItemName(v as string | undefined); setPage(0) },
+            },
+            {
+              label: '기간',
+              value: dateFrom || dateTo ? 'x' : undefined,
+              type: 'date-range',
+              dateFrom,
+              dateTo,
+              onChange: () => {},
+              onDateRangeChange: (from, to) => { setDateFrom(from); setDateTo(to); setPage(0) },
             },
           ]}
         />
