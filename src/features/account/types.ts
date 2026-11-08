@@ -26,13 +26,14 @@ export interface ChangePasswordInput {
 }
 
 // 직원(MANAGER/STAFF) 자기 정보 — 2026-10-24부터 User가 아니라 ShopUser 자신의 계정이라
-// /staff/me로 따로 조회/수정함. 아바타 개념이 없어서 picture_url이 없음
+// /staff/me로 따로 조회/수정함. 프로필 사진(picture_url)은 본인만 바꿀 수 있음
 export interface StaffMe {
   shop_user_id: string
   email: string
   name: string
   phone?: string
   role: 'OWNER' | 'MANAGER' | 'STAFF'
+  picture_url?: string
 }
 
 export interface UpdateStaffMeInput {

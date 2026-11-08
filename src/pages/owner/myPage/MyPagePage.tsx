@@ -2,11 +2,14 @@ import { useRef, useState } from 'react'
 import {
   useAvatarPresets,
   useMe,
+  useSelectAvatarPreset,
+  useSelectStaffAvatarPreset,
+  useStaffAvatarPresets,
   useStaffMe,
   useUpdateMe,
   useUpdateStaffMe,
   useUploadAvatar,
-  useSelectAvatarPreset,
+  useUploadStaffAvatar,
 } from '../../../features/account/api/useAccount.ts'
 import Spinner from '../../../components/ui/loader/Spinner.tsx'
 import { getActiveShop, useAuthStore } from '../../../store/authStore.ts'
@@ -18,10 +21,11 @@ import styles from './MyPagePage.module.css'
 const MAX_AVATAR_SIZE = 10 * 1024 * 1024
 
 // 헤더 "내 계정" 드롭다운에서 들어오는 마이페이지 — 매장 설정과 별개로 로그인한 본인의
-// 이름/연락처/비밀번호만 다룸. "매장 설정" 화면과 같은 "조회/수정 토글" 패턴을 그대로 재사용.
-// 비밀번호 변경은 실수로 잘못 입력해도 페이지에 그대로 남지 않도록 별도 모달에서 진행.
-// OWNER는 User(/users/me, 아바타 포함) / MANAGER·STAFF는 ShopUser 자신의 계정(/staff/me,
-// 아바타 없음)을 쓴다 — 2026-10-24 User/ShopUser 완전 분리로 둘이 서로 다른 테이블이 됨
+// 이름/연락처/비밀번호/프로필 사진만 다룸. "매장 설정" 화면과 같은 "조회/수정 토글" 패턴을
+// 그대로 재사용. 비밀번호 변경은 실수로 잘못 입력해도 페이지에 그대로 남지 않도록 별도 모달에서
+// 진행. OWNER는 User(/users/me) / MANAGER·STAFF는 ShopUser 자신의 계정(/staff/me)을 쓴다 —
+// 2026-10-24 User/ShopUser 완전 분리로 둘이 서로 다른 테이블이 됨. 프로필 사진은 양쪽 다
+// 본인만 바꿀 수 있고(직원 관리 화면에서는 조회만 가능), API만 역할별로 다름
 export default function MyPagePage() {
   const { user } = useAuthStore()
   const isOwner = user ? getActiveShop(user)?.role === 'OWNER' : false
@@ -35,9 +39,18 @@ export default function MyPagePage() {
   const isLoading = isOwner ? ownerLoading : staffLoading
   const updateMut = isOwner ? updateOwnerMut : updateStaffMut
 
-  const { data: avatarPresets = [] } = useAvatarPresets(isOwner)
-  const selectPresetMut = useSelectAvatarPreset()
-  const uploadAvatarMut = useUploadAvatar()
+  const { data: ownerAvatarPresets = [] } = useAvatarPresets(isOwner)
+  const { data: staffAvatarPresets = [] } = useStaffAvatarPresets(!isOwner)
+  const avatarPresets = isOwner ? ownerAvatarPresets : staffAvatarPresets
+
+  const selectOwnerPresetMut = useSelectAvatarPreset()
+  const selectStaffPresetMut = useSelectStaffAvatarPreset()
+  const selectPresetMut = isOwner ? selectOwnerPresetMut : selectStaffPresetMut
+
+  const uploadOwnerAvatarMut = useUploadAvatar()
+  const uploadStaffAvatarMut = useUploadStaffAvatar()
+  const uploadAvatarMut = isOwner ? uploadOwnerAvatarMut : uploadStaffAvatarMut
+
   const avatarFileInputRef = useRef<HTMLInputElement>(null)
 
   const [infoEditing, setInfoEditing] = useState(false)
@@ -101,17 +114,16 @@ export default function MyPagePage() {
         </div>
       </div>
 
-      {isOwner && ownerMe && (
       <div className={styles.section}>
         <div className={styles.sectionHeader}>
           <span className={styles.sectionTitle}>프로필 사진</span>
         </div>
         <div className={styles.avatarSection}>
           <div className={styles.currentAvatar}>
-            {ownerMe.picture_url ? (
-              <img src={ownerMe.picture_url} alt="" className={styles.currentAvatarImg} />
+            {me.picture_url ? (
+              <img src={me.picture_url} alt="" className={styles.currentAvatarImg} />
             ) : (
-              <span className={styles.currentAvatarInitial}>{ownerMe.name.charAt(0)}</span>
+              <span className={styles.currentAvatarInitial}>{me.name.charAt(0)}</span>
             )}
           </div>
           <div className={styles.avatarRight}>
@@ -146,7 +158,6 @@ export default function MyPagePage() {
           </div>
         </div>
       </div>
-      )}
 
       <div className={styles.section}>
         <div className={styles.sectionHeader}>

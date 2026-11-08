@@ -14,6 +14,7 @@ export interface StaffMember {
   left_at?: string | null
   created_by_name?: string
   updated_by_name?: string
+  picture_url?: string | null
 }
 
 export interface CreateStaffRequest {

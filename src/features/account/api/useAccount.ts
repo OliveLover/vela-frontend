@@ -3,17 +3,20 @@ import { qk } from '../../../api/queryKeys.ts'
 import type { ApiError } from '../../../api/client.ts'
 import { useAuthStore } from '../../../store/authStore.ts'
 import { toast } from '../../../store/toastStore.ts'
-import type { ChangePasswordInput, UpdateStaffMeInput, UpdateUserMeInput, UserMe } from '../types.ts'
+import type { ChangePasswordInput, StaffMe, UpdateStaffMeInput, UpdateUserMeInput, UserMe } from '../types.ts'
 import {
   changePassword,
   changeStaffPassword,
   getAvatarPresets,
   getMe,
+  getStaffAvatarPresets,
   getStaffMe,
   selectAvatarPreset,
+  selectStaffAvatarPreset,
   updateMe,
   updateStaffMe,
   uploadAvatar,
+  uploadStaffAvatar,
 } from './account.api.ts'
 
 function apiMsg(err: unknown, fallback: string): string {
@@ -119,6 +122,51 @@ export function useUploadAvatar() {
     mutationFn: (file: File) => uploadAvatar(file),
     onSuccess: (me) => {
       qc.invalidateQueries({ queryKey: qk.me() })
+      syncAuthStore(me)
+      toast.success('프로필 사진이 변경됐어요')
+    },
+    onError: (err) => toast.error(apiMsg(err, '프로필 사진 업로드에 실패했어요')),
+  })
+}
+
+// 직원(MANAGER/STAFF) 자기 프로필 사진 — OWNER의 useAvatarPresets/useSelectAvatarPreset/
+// useUploadAvatar와 동일한 패턴, 대상만 StaffMe
+export function useStaffAvatarPresets(enabled: boolean) {
+  return useQuery({
+    queryKey: qk.staffAvatarPresets(),
+    queryFn: getStaffAvatarPresets,
+    enabled,
+  })
+}
+
+function useSyncStaffPictureToAuthStore() {
+  const { user, setAuth } = useAuthStore()
+  return (me: StaffMe) => {
+    if (user) setAuth({ ...user, picture: me.picture_url })
+  }
+}
+
+export function useSelectStaffAvatarPreset() {
+  const qc = useQueryClient()
+  const syncAuthStore = useSyncStaffPictureToAuthStore()
+  return useMutation({
+    mutationFn: (key: string) => selectStaffAvatarPreset(key),
+    onSuccess: (me) => {
+      qc.invalidateQueries({ queryKey: qk.staffMe() })
+      syncAuthStore(me)
+      toast.success('프로필 사진이 변경됐어요')
+    },
+    onError: (err) => toast.error(apiMsg(err, '프로필 사진 변경에 실패했어요')),
+  })
+}
+
+export function useUploadStaffAvatar() {
+  const qc = useQueryClient()
+  const syncAuthStore = useSyncStaffPictureToAuthStore()
+  return useMutation({
+    mutationFn: (file: File) => uploadStaffAvatar(file),
+    onSuccess: (me) => {
+      qc.invalidateQueries({ queryKey: qk.staffMe() })
       syncAuthStore(me)
       toast.success('프로필 사진이 변경됐어요')
     },

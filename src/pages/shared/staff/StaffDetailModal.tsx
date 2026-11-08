@@ -78,6 +78,17 @@ export default function StaffDetailModal({
       }
     >
       <div className={styles.form}>
+        {/* 프로필 사진은 본인(마이페이지)만 바꿀 수 있어서 여기선 조회만 — 직원이 직접 설정한
+            사진이 없으면 이니셜만 보여줌 */}
+        <div className={styles.avatarSection}>
+          <div className={styles.currentAvatar}>
+            {staff.picture_url ? (
+              <img src={staff.picture_url} alt="" className={styles.currentAvatarImg} />
+            ) : (
+              <span className={styles.currentAvatarInitial}>{staff.name.charAt(0)}</span>
+            )}
+          </div>
+        </div>
         <div className={styles.field}>
           <label className={styles.label}>이름 <span className={styles.required}>*</span></label>
           <input

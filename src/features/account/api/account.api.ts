@@ -55,3 +55,24 @@ export async function uploadAvatar(file: File): Promise<UserMe> {
   )
   return data.data
 }
+
+export async function getStaffAvatarPresets(): Promise<AvatarPreset[]> {
+  const { data } = await apiClient.get<ApiResponse<AvatarPreset[]>>('/staff/me/avatar-presets')
+  return data.data
+}
+
+export async function selectStaffAvatarPreset(key: string): Promise<StaffMe> {
+  const { data } = await apiClient.patch<ApiResponse<StaffMe>>('/staff/me/avatar', { key })
+  return data.data
+}
+
+export async function uploadStaffAvatar(file: File): Promise<StaffMe> {
+  const formData = new FormData()
+  formData.append('file', file)
+  const { data } = await apiClient.post<ApiResponse<StaffMe>>(
+    '/staff/me/avatar',
+    formData,
+    { headers: { 'Content-Type': undefined } }
+  )
+  return data.data
+}

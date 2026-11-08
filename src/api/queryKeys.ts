@@ -3,6 +3,7 @@ export const qk = {
   // 직원(/staff/me) 전용 — OWNER의 /users/me와 별개 캐시(2026-10-24 User/ShopUser 분리)
   staffMe: () => ['staff-me'] as const,
   avatarPresets: () => ['account', 'avatar-presets'] as const,
+  staffAvatarPresets: () => ['staff-me', 'avatar-presets'] as const,
   dashboard: (userId: string) => ['dashboard', userId] as const,
   staffDashboard: (userId: string) => ['dashboard', 'staff', userId] as const,
 
