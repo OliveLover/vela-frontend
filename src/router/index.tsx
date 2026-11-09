@@ -12,7 +12,7 @@ import OwnerDashboardPage from '../pages/owner/dashboard/DashboardPage.tsx'
 import MyPagePage from '../pages/owner/myPage/MyPagePage.tsx'
 import SettingsPage from '../pages/owner/settings/SettingsPage.tsx'
 import SubscriptionPage from '../pages/owner/subscription/SubscriptionPage.tsx'
-import PlansPage from '../pages/public/PlansPage.tsx'
+import LandingPage from '../pages/public/LandingPage.tsx'
 import BookingHistoryPage from '../pages/shared/bookings/BookingHistoryPage.tsx'
 import BookingsPage from '../pages/shared/bookings/BookingsPage.tsx'
 import CustomersPage from '../pages/shared/customers/CustomersPage.tsx'
@@ -29,7 +29,7 @@ import ShopDashboardPage from '../pages/shop/dashboard/DashboardPage.tsx'
 import PrivateRoute from './PrivateRoute.tsx'
 
 export const router = createBrowserRouter([
-  { path: '/', element: <PlansPage /> },
+  { path: '/', element: <LandingPage /> },
   { path: '/login', element: <LoginPage /> },
   { path: '/signup', element: <SignupPage /> },
 
