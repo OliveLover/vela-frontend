@@ -15,6 +15,8 @@ export interface StaffMember {
   created_by_name?: string
   updated_by_name?: string
   picture_url?: string | null
+  // 비밀번호 재설정 메일 재발송 쿨다운을 계산하는 용도 — 재설정을 한 번도 안 보냈으면 null
+  password_reset_expires_at?: string | null
 }
 
 export interface CreateStaffRequest {

@@ -3,7 +3,7 @@ import Modal from '../../../components/ui/modal/Modal.tsx'
 import StatusBadge from '../../../components/ui/badge/StatusBadge.tsx'
 import SearchSelectField from '../../../components/ui/searchSelect/SearchSelectField.tsx'
 import type { StaffMember } from '../../../features/staff/types.ts'
-import { useCountdown } from '../../../hooks/useCountdown.ts'
+import { useCooldownFromExpiry } from '../../../hooks/useCountdown.ts'
 import { formatPhoneNumber } from '../../../utils/format.ts'
 import styles from './StaffDetailModal.module.css'
 
@@ -18,7 +18,7 @@ interface StaffDetailModalProps {
   staff: StaffMember | null
   onSave: (id: string, name: string, role: string, phone: string, isActive: boolean) => void
   onRequestDelete: (role: string, phone: string) => void
-  onResetPassword: (id: string, onSuccess: () => void) => void
+  onResetPassword: (id: string) => void
   resetPasswordPending: boolean
 }
 
@@ -35,7 +35,9 @@ export default function StaffDetailModal({
   const [role, setRole] = useState<string>('STAFF')
   const [phone, setPhone] = useState('')
   const [active, setActive] = useState(true)
-  const resetPasswordCooldown = useCountdown()
+  // 서버가 내려준 만료시각 기준으로 매번 다시 계산 — 모달을 닫았다 다시 열어도(staff가 같은
+  // 객체 참조가 아니게 새로 내려와도) 정확한 남은 시간을 보여줌(2026-11-10)
+  const resetPasswordCooldownRemaining = useCooldownFromExpiry(staff?.password_reset_expires_at, 60)
 
   const [prevStaff, setPrevStaff] = useState(staff)
   const [prevIsOpen, setPrevIsOpen] = useState(isOpen)
@@ -48,8 +50,6 @@ export default function StaffDetailModal({
       setPhone(staff.phone ? formatPhoneNumber(staff.phone) : '')
       setActive(staff.is_active)
     }
-    // 다른 직원으로 바꾸거나 모달을 새로 열었으면 이전 직원의 재설정 쿨다운이 남아있지 않게 초기화
-    resetPasswordCooldown.reset()
   }
 
   if (!staff) return null
@@ -113,13 +113,13 @@ export default function StaffDetailModal({
             <button
               type="button"
               className={styles.resetPasswordBtn}
-              onClick={() => onResetPassword(staff.shop_user_id, () => resetPasswordCooldown.start(60))}
-              disabled={resetPasswordPending || resetPasswordCooldown.remaining > 0}
+              onClick={() => onResetPassword(staff.shop_user_id)}
+              disabled={resetPasswordPending || resetPasswordCooldownRemaining > 0}
             >
               {resetPasswordPending
                 ? '발송 중...'
-                : resetPasswordCooldown.remaining > 0
-                  ? `${resetPasswordCooldown.remaining}초 후 다시 보내기`
+                : resetPasswordCooldownRemaining > 0
+                  ? `${resetPasswordCooldownRemaining}초 후 다시 보내기`
                   : '비밀번호 재설정 메일 보내기'}
             </button>
           </div>

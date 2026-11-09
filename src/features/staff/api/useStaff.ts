@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { qk } from '../../../api/queryKeys.ts'
 import type { ApiError } from '../../../api/client.ts'
 import { toast } from '../../../store/toastStore.ts'
-import type { CreateStaffRequest, CreateStaffResult } from '../types.ts'
+import type { CreateStaffRequest, CreateStaffResult, StaffMember } from '../types.ts'
 import {
   createStaff,
   deleteStaff,
@@ -71,10 +71,14 @@ export function useDeleteStaff(userId: string) {
   })
 }
 
-export function useResetStaffPassword() {
-  return useMutation<void, ApiError, string>({
+export function useResetStaffPassword(userId: string) {
+  const qc = useQueryClient()
+  return useMutation<StaffMember, ApiError, string>({
     mutationFn: (id: string) => resetStaffPassword(id),
-    onSuccess: () => toast.success('비밀번호 재설정 메일을 보냈어요'),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: qk.staff.all(userId) })
+      toast.success('비밀번호 재설정 메일을 보냈어요')
+    },
     onError: (apiErr) => toast.error(apiErr.message ?? '메일 발송에 실패했어요'),
   })
 }

@@ -49,7 +49,7 @@ export default function StaffPage() {
 
   const updateMut = useUpdateStaff(userId)
   const deleteMut = useDeleteStaff(userId)
-  const resetPasswordMut = useResetStaffPassword()
+  const resetPasswordMut = useResetStaffPassword(userId)
 
   const [page, setPage] = useState(0)
   const [search, setSearch] = useState<string | undefined>()
@@ -371,7 +371,7 @@ export default function StaffPage() {
           setDetailModalOpen(false)
           setStaffDeleteModalOpen(true)
         }}
-        onResetPassword={(id, onSuccess) => resetPasswordMut.mutate(id, { onSuccess })}
+        onResetPassword={(id) => resetPasswordMut.mutate(id, { onSuccess: (updated) => setSelectedStaff(updated) })}
         resetPasswordPending={resetPasswordMut.isPending}
       />
 

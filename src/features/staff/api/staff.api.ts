@@ -50,7 +50,9 @@ export async function deleteStaff(memberId: string): Promise<void> {
 }
 
 // 직원은 비밀번호를 스스로 재설정할 방법이 없어서, 사장님/매니저가 대신 그 직원 이메일로
-// 재설정 링크를 보내줌
-export async function resetStaffPassword(memberId: string): Promise<void> {
-  await apiClient.post(`/staff/${memberId}/reset-password`)
+// 재설정 링크를 보내줌 — 갱신된 password_reset_expires_at을 그대로 돌려받아서, 모달을
+// 닫았다 열어도 쿨다운 남은 시간을 정확히 다시 계산할 수 있게 함
+export async function resetStaffPassword(memberId: string): Promise<StaffMember> {
+  const { data } = await apiClient.post<ApiResponse<StaffMember>>(`/staff/${memberId}/reset-password`)
+  return data.data
 }
