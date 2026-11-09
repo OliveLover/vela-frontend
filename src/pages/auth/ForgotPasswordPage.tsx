@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import apiClient from '../../api/client.ts'
+import { useCountdown } from '../../hooks/useCountdown.ts'
+import { toast } from '../../store/toastStore.ts'
 import styles from './LoginPage.module.css'
 import waveBg from '../../assets/login_bg_wave_gradation.png'
 
@@ -9,6 +11,7 @@ export default function ForgotPasswordPage() {
   const [email, setEmail] = useState('')
   const [loading, setLoading] = useState(false)
   const [sent, setSent] = useState(false)
+  const resendCooldown = useCountdown()
 
   const handleSubmit = async () => {
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return
@@ -19,6 +22,18 @@ export default function ForgotPasswordPage() {
       // 이메일이 실제로 존재하는지 여부와 무관하게 항상 같은 성공 화면을 보여줌(존재 여부 유추 방지)
       setLoading(false)
       setSent(true)
+      resendCooldown.start(60)
+    }
+  }
+
+  const handleResend = async () => {
+    setLoading(true)
+    try {
+      await apiClient.post('/auth/forgot-password', { email })
+      toast.success('다시 보냈어요')
+      resendCooldown.start(60)
+    } finally {
+      setLoading(false)
     }
   }
 
@@ -36,6 +51,14 @@ export default function ForgotPasswordPage() {
               </p>
               <button className={styles.loginBtn} onClick={() => navigate('/login', { replace: true })}>
                 로그인 화면으로
+              </button>
+              <button
+                type="button"
+                className={styles.resendLink}
+                onClick={handleResend}
+                disabled={loading || resendCooldown.remaining > 0}
+              >
+                {resendCooldown.remaining > 0 ? `${resendCooldown.remaining}초 후 다시 보내기` : '메일을 못 받으셨나요? 다시 보내기'}
               </button>
             </>
           ) : (

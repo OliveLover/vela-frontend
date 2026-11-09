@@ -371,7 +371,7 @@ export default function StaffPage() {
           setDetailModalOpen(false)
           setStaffDeleteModalOpen(true)
         }}
-        onResetPassword={(id) => resetPasswordMut.mutate(id)}
+        onResetPassword={(id, onSuccess) => resetPasswordMut.mutate(id, { onSuccess })}
         resetPasswordPending={resetPasswordMut.isPending}
       />
 

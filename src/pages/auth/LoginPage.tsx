@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { MdGroups, MdPerson } from 'react-icons/md'
 import Spinner from '../../components/ui/loader/Spinner.tsx'
 import { useAuth } from '../../hooks/useAuth.ts'
+import { useCountdown } from '../../hooks/useCountdown.ts'
 import apiClient, { type ApiError } from '../../api/client.ts'
 import waveBg from '../../assets/login_bg_wave_gradation.png'
 import winterBg from '../../assets/login_bg_winter.jpg'
@@ -28,6 +29,7 @@ function LoginPage() {
   // 이메일 미인증으로 로그인이 막혔을 때만 "인증 메일 재발송" 링크를 보여주기 위한 상태
   const [unverifiedEmail, setUnverifiedEmail] = useState<string | null>(null)
   const [resending, setResending] = useState(false)
+  const resendCooldown = useCountdown()
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === 'Enter') handleLogin()
@@ -80,6 +82,9 @@ function LoginPage() {
     try {
       await apiClient.post('/auth/resend-verification', { email: unverifiedEmail })
       toast.success('인증 메일을 다시 보냈어요')
+      // 백엔드 쿨다운(60초)과 맞춰서 그동안은 버튼을 비활성화 — 서버도 어차피 막지만, 눌러도
+      // 소용없다는 걸 바로 보여주는 게 더 친절함
+      resendCooldown.start(60)
     } finally {
       setResending(false)
     }
@@ -187,9 +192,13 @@ function LoginPage() {
               type="button"
               className={styles.resendLink}
               onClick={handleResendVerification}
-              disabled={resending}
+              disabled={resending || resendCooldown.remaining > 0}
             >
-              {resending ? '재발송 중...' : '인증 메일 다시 받기'}
+              {resending
+                ? '재발송 중...'
+                : resendCooldown.remaining > 0
+                  ? `${resendCooldown.remaining}초 후 다시 받기`
+                  : '인증 메일 다시 받기'}
             </button>
           )}
           <button className={styles.loginBtn} onClick={handleLogin} disabled={loading}>

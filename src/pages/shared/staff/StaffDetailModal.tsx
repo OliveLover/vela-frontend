@@ -3,6 +3,7 @@ import Modal from '../../../components/ui/modal/Modal.tsx'
 import StatusBadge from '../../../components/ui/badge/StatusBadge.tsx'
 import SearchSelectField from '../../../components/ui/searchSelect/SearchSelectField.tsx'
 import type { StaffMember } from '../../../features/staff/types.ts'
+import { useCountdown } from '../../../hooks/useCountdown.ts'
 import { formatPhoneNumber } from '../../../utils/format.ts'
 import styles from './StaffDetailModal.module.css'
 
@@ -17,7 +18,7 @@ interface StaffDetailModalProps {
   staff: StaffMember | null
   onSave: (id: string, name: string, role: string, phone: string, isActive: boolean) => void
   onRequestDelete: (role: string, phone: string) => void
-  onResetPassword: (id: string) => void
+  onResetPassword: (id: string, onSuccess: () => void) => void
   resetPasswordPending: boolean
 }
 
@@ -34,6 +35,7 @@ export default function StaffDetailModal({
   const [role, setRole] = useState<string>('STAFF')
   const [phone, setPhone] = useState('')
   const [active, setActive] = useState(true)
+  const resetPasswordCooldown = useCountdown()
 
   const [prevStaff, setPrevStaff] = useState(staff)
   const [prevIsOpen, setPrevIsOpen] = useState(isOpen)
@@ -46,6 +48,8 @@ export default function StaffDetailModal({
       setPhone(staff.phone ? formatPhoneNumber(staff.phone) : '')
       setActive(staff.is_active)
     }
+    // 다른 직원으로 바꾸거나 모달을 새로 열었으면 이전 직원의 재설정 쿨다운이 남아있지 않게 초기화
+    resetPasswordCooldown.reset()
   }
 
   if (!staff) return null
@@ -109,10 +113,14 @@ export default function StaffDetailModal({
             <button
               type="button"
               className={styles.resetPasswordBtn}
-              onClick={() => onResetPassword(staff.shop_user_id)}
-              disabled={resetPasswordPending}
+              onClick={() => onResetPassword(staff.shop_user_id, () => resetPasswordCooldown.start(60))}
+              disabled={resetPasswordPending || resetPasswordCooldown.remaining > 0}
             >
-              {resetPasswordPending ? '발송 중...' : '비밀번호 재설정 메일 보내기'}
+              {resetPasswordPending
+                ? '발송 중...'
+                : resetPasswordCooldown.remaining > 0
+                  ? `${resetPasswordCooldown.remaining}초 후 다시 보내기`
+                  : '비밀번호 재설정 메일 보내기'}
             </button>
           </div>
         </div>
