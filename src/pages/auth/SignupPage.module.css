@@ -74,6 +74,13 @@
   margin: 0;
 }
 
+.doneText {
+  font-size: var(--font-lg);
+  color: rgba(255, 255, 255, 0.85);
+  line-height: 1.7;
+  margin: 8px 0 4px;
+}
+
 .question {
   font-size: var(--font-lg);
   font-weight: 500;

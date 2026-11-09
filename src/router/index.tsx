@@ -6,8 +6,11 @@ import AdminShopsPage from '../pages/admin/shops/ShopsPage.tsx'
 import AdminStatsPage from '../pages/admin/stats/StatsPage.tsx'
 import AdminSubscriptionsPage from '../pages/admin/subscriptions/SubscriptionsPage.tsx'
 import AdminUsersPage from '../pages/admin/users/UsersPage.tsx'
+import ForgotPasswordPage from '../pages/auth/ForgotPasswordPage.tsx'
 import LoginPage from '../pages/auth/LoginPage.tsx'
+import ResetPasswordPage from '../pages/auth/ResetPasswordPage.tsx'
 import SignupPage from '../pages/auth/SignupPage.tsx'
+import VerifyEmailPage from '../pages/auth/VerifyEmailPage.tsx'
 import OwnerDashboardPage from '../pages/owner/dashboard/DashboardPage.tsx'
 import MyPagePage from '../pages/owner/myPage/MyPagePage.tsx'
 import SettingsPage from '../pages/owner/settings/SettingsPage.tsx'
@@ -32,6 +35,9 @@ export const router = createBrowserRouter([
   { path: '/', element: <LandingPage /> },
   { path: '/login', element: <LoginPage /> },
   { path: '/signup', element: <SignupPage /> },
+  { path: '/verify-email', element: <VerifyEmailPage /> },
+  { path: '/forgot-password', element: <ForgotPasswordPage /> },
+  { path: '/reset-password', element: <ResetPasswordPage /> },
 
   // ─── SUPER_ADMIN ──────────────────────────
   {

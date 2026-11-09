@@ -3,9 +3,10 @@ import { useNavigate } from 'react-router-dom'
 import { MdGroups, MdPerson } from 'react-icons/md'
 import Spinner from '../../components/ui/loader/Spinner.tsx'
 import { useAuth } from '../../hooks/useAuth.ts'
-import type { ApiError } from '../../api/client.ts'
+import apiClient, { type ApiError } from '../../api/client.ts'
 import waveBg from '../../assets/login_bg_wave_gradation.png'
 import winterBg from '../../assets/login_bg_winter.jpg'
+import { toast } from '../../store/toastStore.ts'
 import styles from './LoginPage.module.css'
 
 const REMEMBERED_EMAIL_KEY = 'vela_remembered_email'
@@ -24,6 +25,9 @@ function LoginPage() {
   )
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
+  // 이메일 미인증으로 로그인이 막혔을 때만 "인증 메일 재발송" 링크를 보여주기 위한 상태
+  const [unverifiedEmail, setUnverifiedEmail] = useState<string | null>(null)
+  const [resending, setResending] = useState(false)
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === 'Enter') handleLogin()
@@ -45,6 +49,7 @@ function LoginPage() {
     try {
       setLoading(true)
       setError('')
+      setUnverifiedEmail(null)
 
       const result = await signIn(email, password, isStaff, isStaff ? shopSlug : undefined)
 
@@ -63,8 +68,20 @@ function LoginPage() {
     } catch (err) {
       const apiErr = err as ApiError
       setError(apiErr.message ?? '로그인에 실패했습니다.')
+      if (apiErr.code === 'EMAIL_NOT_VERIFIED') setUnverifiedEmail(email)
     } finally {
       setLoading(false)
+    }
+  }
+
+  const handleResendVerification = async () => {
+    if (!unverifiedEmail) return
+    setResending(true)
+    try {
+      await apiClient.post('/auth/resend-verification', { email: unverifiedEmail })
+      toast.success('인증 메일을 다시 보냈어요')
+    } finally {
+      setResending(false)
     }
   }
 
@@ -165,10 +182,27 @@ function LoginPage() {
             아이디{isStaff ? '·매장 코드' : ''} 저장
           </label>
           {error && <p className={styles.error}>{error}</p>}
+          {unverifiedEmail && (
+            <button
+              type="button"
+              className={styles.resendLink}
+              onClick={handleResendVerification}
+              disabled={resending}
+            >
+              {resending ? '재발송 중...' : '인증 메일 다시 받기'}
+            </button>
+          )}
           <button className={styles.loginBtn} onClick={handleLogin} disabled={loading}>
             {loading ? <Spinner size={18} /> : '로그인'}
           </button>
           <div className={styles.links}>
+            {!isStaff && (
+              <span>
+                <a href="#" onClick={(e) => { e.preventDefault(); navigate('/forgot-password') }}>
+                  비밀번호를 잊으셨나요?
+                </a>
+              </span>
+            )}
             <span>
               계정이 없으신가요?{' '}
               <a href="#" onClick={(e) => { e.preventDefault(); navigate('/signup') }}>

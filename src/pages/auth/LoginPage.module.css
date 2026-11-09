@@ -211,6 +211,22 @@
   margin: 0;
 }
 
+.resendLink {
+  align-self: flex-start;
+  background: none;
+  border: none;
+  color: var(--color-primary-500);
+  font-size: 13px;
+  cursor: pointer;
+  padding: 0;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.resendLink:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
 .loginBtn {
   width: 100%;
   padding: 13px;

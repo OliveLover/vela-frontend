@@ -48,3 +48,9 @@ export async function updateStaff(
 export async function deleteStaff(memberId: string): Promise<void> {
   await apiClient.delete(`/staff/${memberId}`)
 }
+
+// 직원은 비밀번호를 스스로 재설정할 방법이 없어서, 사장님/매니저가 대신 그 직원 이메일로
+// 재설정 링크를 보내줌
+export async function resetStaffPassword(memberId: string): Promise<void> {
+  await apiClient.post(`/staff/${memberId}/reset-password`)
+}

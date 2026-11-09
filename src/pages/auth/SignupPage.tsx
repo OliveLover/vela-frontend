@@ -1,9 +1,6 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import apiClient, { type ApiError } from '../../api/client.ts'
-import { setRefreshToken, setTokens } from '../../lib/auth.ts'
-import { useAuthStore } from '../../store/authStore.ts'
-import type { ShopMembership } from '../../types/auth.ts'
 import { formatPhoneNumber } from '../../utils/format.ts'
 import styles from './SignupPage.module.css'
 import VelaConstellation from './VelaConstellation.tsx'
@@ -15,8 +12,6 @@ interface SignupResponseData {
   name: string
   role: 'OWNER' | 'MANAGER' | 'STAFF'
   shop_id: string
-  access_token: string
-  refresh_token: string
 }
 
 function validatePassword(pw: string): string {
@@ -29,7 +24,6 @@ function validatePassword(pw: string): string {
 
 export default function SignupPage() {
   const navigate = useNavigate()
-  const { setAuth } = useAuthStore()
 
   const [email, setEmail] = useState('')
   const [emailStatus, setEmailStatus] = useState<'idle' | 'checking' | 'available' | 'taken'>('idle')
@@ -40,6 +34,7 @@ export default function SignupPage() {
   const [shopName, setShopName] = useState('')
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
+  const [signupComplete, setSignupComplete] = useState(false)
 
   const handleCheckEmail = async () => {
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
@@ -89,7 +84,7 @@ export default function SignupPage() {
     setError('')
     setLoading(true)
     try {
-      const res = await apiClient.post<{ data: SignupResponseData }>(
+      await apiClient.post<{ data: SignupResponseData }>(
         '/auth/signup',
         {
           email,
@@ -99,53 +94,39 @@ export default function SignupPage() {
           shop_name: shopName,
         },
       )
-      const data = res.data.data
 
-      setTokens(data.access_token)
-      setRefreshToken(data.refresh_token)
-
-      // 백엔드는 shop_id만 내려줌(slug는 서버가 자동 생성, 응답에 없음) —
-      // 방금 입력한 매장 이름만 그대로 사용
-      const shopMembership: ShopMembership = {
-        shop_id: data.shop_id,
-        shop_name: shopName,
-        shop_slug: '',
-        role: 'OWNER',
-        status: 'active',
-        permissions: {
-          services: {
-            vela: {
-              permissions: {
-                bookings: ['read', 'write'],
-                customers: ['read', 'write'],
-                revenue: ['read', 'write'],
-                staff: ['read', 'write'],
-                settings: ['read', 'write'],
-              },
-            },
-          },
-        },
-      }
-
-      // authStore.User.role은 옛 플랫폼 권한(SUPER_ADMIN/ADMIN/USER) 개념 —
-      // Spring 백엔드엔 없는 값이라 일반 유저로 두고, 실제 OWNER 여부는 shops 맵으로 판단
-      setAuth({
-        // 캐시 키 네임스페이스로만 쓰이는 값 — 항상 존재하는 shop_user_id를 그대로 씀
-        // (2026-10-24 User/ShopUser 분리)
-        userId: data.shop_user_id,
-        email: data.email,
-        name: data.name,
-        role: 'USER',
-        shops: { [data.shop_id]: shopMembership },
-      })
-
-      navigate('/owner/dashboard', { replace: true })
+      // 이메일 인증 전엔 로그인 자체가 막혀 있어서(백엔드), 가입 직후 자동 로그인은 안 함 —
+      // 인증 메일을 보냈다는 안내만 보여주고 로그인 화면으로 유도
+      setSignupComplete(true)
     } catch (err) {
       const apiErr = err as ApiError
       setError(apiErr.message ?? '회원가입 중 오류가 발생했습니다.')
     } finally {
       setLoading(false)
     }
+  }
+
+  if (signupComplete) {
+    return (
+      <div className={styles.container}>
+        <div className={styles.bg}>
+          <VelaConstellation progress={1} connected={true} />
+        </div>
+        <div className={styles.console}>
+          <p className={styles.welcome}>→ almost there</p>
+          <p className={styles.doneText}>
+            <strong>{email}</strong>로 인증 메일을 보냈어요.
+            <br />
+            메일함에서 링크를 눌러 인증을 완료한 뒤 로그인해주세요.
+          </p>
+          <div className={styles.formActions}>
+            <button className={styles.next} onClick={() => navigate('/login', { replace: true })}>
+              로그인하러 가기
+            </button>
+          </div>
+        </div>
+      </div>
+    )
   }
 
   return (

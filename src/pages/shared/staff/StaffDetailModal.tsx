@@ -17,6 +17,8 @@ interface StaffDetailModalProps {
   staff: StaffMember | null
   onSave: (id: string, name: string, role: string, phone: string, isActive: boolean) => void
   onRequestDelete: (role: string, phone: string) => void
+  onResetPassword: (id: string) => void
+  resetPasswordPending: boolean
 }
 
 export default function StaffDetailModal({
@@ -25,6 +27,8 @@ export default function StaffDetailModal({
   staff,
   onSave,
   onRequestDelete,
+  onResetPassword,
+  resetPasswordPending,
 }: StaffDetailModalProps) {
   const [name, setName] = useState('')
   const [role, setRole] = useState<string>('STAFF')
@@ -100,7 +104,17 @@ export default function StaffDetailModal({
         </div>
         <div className={styles.field}>
           <label className={styles.label}>이메일</label>
-          <input className={styles.input} type="text" value={staff.email} disabled />
+          <div className={styles.emailRow}>
+            <input className={styles.input} type="text" value={staff.email} disabled />
+            <button
+              type="button"
+              className={styles.resetPasswordBtn}
+              onClick={() => onResetPassword(staff.shop_user_id)}
+              disabled={resetPasswordPending}
+            >
+              {resetPasswordPending ? '발송 중...' : '비밀번호 재설정 메일 보내기'}
+            </button>
+          </div>
         </div>
         <div className={styles.field}>
           <label className={styles.label}>연락처</label>

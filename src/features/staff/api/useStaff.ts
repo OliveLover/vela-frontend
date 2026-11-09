@@ -8,6 +8,7 @@ import {
   deleteStaff,
   getBookableStaff,
   getStaff,
+  resetStaffPassword,
   updateStaff,
 } from './staff.api.ts'
 
@@ -67,6 +68,14 @@ export function useDeleteStaff(userId: string) {
     onError: (apiErr) => {
       toast.error(apiErr.message ?? '삭제에 실패했어요')
     },
+  })
+}
+
+export function useResetStaffPassword() {
+  return useMutation<void, ApiError, string>({
+    mutationFn: (id: string) => resetStaffPassword(id),
+    onSuccess: () => toast.success('비밀번호 재설정 메일을 보냈어요'),
+    onError: (apiErr) => toast.error(apiErr.message ?? '메일 발송에 실패했어요'),
   })
 }
 

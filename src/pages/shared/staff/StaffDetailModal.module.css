@@ -71,6 +71,37 @@
   gap: 6px;
 }
 
+.emailRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.emailRow .input {
+  flex: 1;
+}
+
+.resetPasswordBtn {
+  flex-shrink: 0;
+  padding: 0 14px;
+  height: 40px;
+  border: 0.5px solid var(--color-primary);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--color-primary);
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.15s;
+}
+.resetPasswordBtn:hover {
+  background: var(--color-primary-light);
+}
+.resetPasswordBtn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
 .label {
   font-size: 13px;
   font-weight: 500;

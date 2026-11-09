@@ -9,6 +9,7 @@ import Spinner from '../../../components/ui/loader/Spinner.tsx'
 import Pagination from '../../../components/ui/pagination/Pagination.tsx'
 import {
   useDeleteStaff,
+  useResetStaffPassword,
   useStaff,
   useUpdateStaff,
 } from '../../../features/staff/api/useStaff.ts'
@@ -48,6 +49,7 @@ export default function StaffPage() {
 
   const updateMut = useUpdateStaff(userId)
   const deleteMut = useDeleteStaff(userId)
+  const resetPasswordMut = useResetStaffPassword()
 
   const [page, setPage] = useState(0)
   const [search, setSearch] = useState<string | undefined>()
@@ -369,6 +371,8 @@ export default function StaffPage() {
           setDetailModalOpen(false)
           setStaffDeleteModalOpen(true)
         }}
+        onResetPassword={(id) => resetPasswordMut.mutate(id)}
+        resetPasswordPending={resetPasswordMut.isPending}
       />
 
       <AddStaffModal
