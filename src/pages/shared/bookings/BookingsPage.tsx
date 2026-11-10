@@ -44,6 +44,7 @@ import {
 } from '../../../features/consultations/api/useConsultations.ts'
 import { consultationStatusColor } from '../../../features/consultations/constants.ts'
 import type { Consultation, ConsultationFormData, ConsultationStatus } from '../../../features/consultations/types.ts'
+import { useFocusTarget } from '../../../hooks/useFocusTarget.ts'
 import { getActiveShop, useAuthStore } from '../../../store/authStore.ts'
 import { getPageState, savePageState } from '../../../store/pageStateStore.ts'
 import BookingActionModal from './BookingActionModal.tsx'
@@ -124,6 +125,8 @@ export default function BookingsPage() {
   const location = useLocation()
   const fromPin = (location.state as { fromPin?: boolean } | null)?.fromPin === true
   const saved = fromPin ? getPageState<BookingsPageState>(location.pathname) : undefined
+  // 알림(종모양)에서 예약 관련 알림을 클릭해서 들어왔을 때 — 그 예약이 있는 날짜로 바로 이동
+  const focusDate = (location.state as { focusDate?: string } | null)?.focusDate || undefined
 
   const { user } = useAuthStore()
   const userId = user?.userId ?? ''
@@ -148,11 +151,11 @@ export default function BookingsPage() {
     { consultationId: string; customerId: string; customerName: string } | null
   >(null)
   const [calModalOpen, setCalModalOpen] = useState(false)
-  const [selectedDate, setSelectedDate] = useState(saved?.selectedDate ?? todayStr())
+  const [selectedDate, setSelectedDate] = useState(focusDate ?? saved?.selectedDate ?? todayStr())
   // 달력이 "보여주고 있는" 연/월 — 데이터 조회 범위는 선택된 날짜가 아니라 이걸 기준으로 함.
   // 화살표/연·월 선택으로 달만 넘기고 날짜는 아직 안 눌렀을 때도 그 달 데이터를 가져오기 위함
   const [calendarMonth, setCalendarMonth] = useState(() => {
-    const d = new Date(saved?.selectedDate ?? todayStr())
+    const d = new Date(focusDate ?? saved?.selectedDate ?? todayStr())
     return { year: d.getFullYear(), month: d.getMonth() }
   })
   const [mobileTab, setMobileTab] = useState<MobileTab>('today')
@@ -207,6 +210,17 @@ export default function BookingsPage() {
   // 스냅샷으로 들고 있으면 모달이 열려있는 동안 상태가 바뀌어도 갱신이 안 되니, id만 들고 목록에서 매번 최신값을 찾음
   // (필터링과 무관하게 항상 전체 목록에서 찾아야 필터를 바꿔도 열려있던 모달이 안 깨짐)
   const editingBooking = bookings.find((b) => b.booking_id === editingBookingId) ?? null
+
+  // 알림(종모양)에서 예약 관련 알림을 클릭해서 들어왔을 때 — 그 예약이 로드되자마자 상세 모달을 열어줌
+  // (selectedDate/calendarMonth는 위에서 이미 focusDate로 맞춰둬서, 이 시점엔 해당 날짜의 예약이 로드돼 있음)
+  useFocusTarget(
+    bookings,
+    (b) => b.booking_id,
+    (b) => {
+      setEditingBookingId(b.booking_id)
+      setActionModalOpen(true)
+    }
+  )
   // 통합 수납 모달에 넘길 묶음 — 그룹에 속한 예약이면 같은 달에 로드된 bookings에서 group_id가
   // 같은 예약들을 그대로 모으고(별도 조회 없이 캘린더가 이미 들고 있는 데이터로 충분), 단건이면
   // 그 예약 하나만 담긴 배열(=묶음 크기 1)로 — PaymentModal 입장에선 둘이 완전히 같은 모양

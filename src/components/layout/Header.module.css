@@ -111,6 +111,137 @@
 }
 
 
+.notifWrap {
+  position: relative;
+}
+
+.notifDropdown {
+  position: absolute;
+  top: calc(100% + 10px);
+  right: 0;
+  width: 340px;
+  max-height: 420px;
+  padding: 0;
+  background: var(--color-bg);
+  border: 0.5px solid var(--color-border);
+  border-radius: 12px;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.14);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  z-index: 100;
+}
+
+.notifHeader {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 12px 14px;
+  border-bottom: 0.5px solid var(--color-border);
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--color-text-primary);
+}
+
+.notifCount {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 9px;
+  background: var(--color-bg-secondary);
+  color: var(--color-text-secondary);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.notifEmpty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 36px 10px;
+  text-align: center;
+  font-size: 13px;
+  color: var(--color-text-secondary);
+}
+
+.notifEmptyIcon {
+  opacity: 0.35;
+}
+
+.notifList {
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+  max-height: 380px;
+  padding: 4px;
+}
+
+.notifItem {
+  display: flex;
+  align-items: flex-start;
+  width: 100%;
+  gap: 10px;
+  padding: 9px 10px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  text-align: left;
+  font: inherit;
+  color: inherit;
+  cursor: default;
+  transition: background 0.1s;
+}
+
+.notifItem:hover {
+  background: var(--color-bg-secondary);
+}
+
+.notifItemClickable {
+  cursor: pointer;
+}
+
+.notifItem:not(:last-child) {
+  margin-bottom: 1px;
+}
+
+.notifIconBadge {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  color: #fff;
+  margin-top: 1px;
+}
+
+.notifBody {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.notifMessage {
+  font-size: 13px;
+  color: var(--color-text-primary);
+  line-height: 1.45;
+}
+
+.notifActor {
+  font-weight: 700;
+}
+
+.notifTime {
+  font-size: 11px;
+  color: var(--color-text-secondary);
+}
+
 .accountMenuWrap {
   position: relative;
 }

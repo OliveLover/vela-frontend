@@ -3,10 +3,14 @@ import { IoLogOutOutline, IoNotificationsOutline } from 'react-icons/io5'
 import { MdKeyboardArrowDown, MdPerson } from 'react-icons/md'
 import { RiPushpin2Fill, RiPushpinLine } from 'react-icons/ri'
 import { useLocation, useNavigate } from 'react-router-dom'
+import { getActivityTargetRoute, getActivityVisual, splitActorFromMessage } from '../../features/notifications/activityVisual.tsx'
+import { useActivityStream } from '../../features/notifications/useActivityStream.ts'
 import { useAuth } from '../../hooks/useAuth.ts'
 import { getActiveShop, useAuthStore } from '../../store/authStore.ts'
+import { useNotificationStore } from '../../store/notificationStore.ts'
 import { toast } from '../../store/toastStore.ts'
 import { useUIStore } from '../../store/uiStore.ts'
+import { formatRelativeTime } from '../../utils/format.ts'
 import { roleLabel } from '../../utils/roleLabel.ts'
 import { routeLabels } from '../../utils/routeLabels.ts'
 import PulseDot from '../ui/dot/PulseDot.tsx'
@@ -20,6 +24,9 @@ function Header() {
   const { signOut } = useAuth()
   const [accountMenuOpen, setAccountMenuOpen] = useState(false)
   const accountMenuRef = useRef<HTMLDivElement>(null)
+  const [notifOpen, setNotifOpen] = useState(false)
+  const notifRef = useRef<HTMLDivElement>(null)
+  const { activities, unseenCount, markAllSeen } = useNotificationStore()
   const effectiveRole = !user
     ? 'STAFF'
     : user.role === 'SUPER_ADMIN' || user.role === 'ADMIN'
@@ -28,6 +35,8 @@ function Header() {
   const activeShop = user && user.role !== 'SUPER_ADMIN' && user.role !== 'ADMIN'
     ? getActiveShop(user)
     : undefined
+
+  useActivityStream(activeShop?.shop_id)
 
   const currentPath = location.pathname
   const isPinned = pinnedTabs.some((t) => t.path === currentPath)
@@ -73,6 +82,17 @@ function Header() {
     document.addEventListener('mousedown', handleOutside)
     return () => document.removeEventListener('mousedown', handleOutside)
   }, [accountMenuOpen])
+
+  useEffect(() => {
+    if (!notifOpen) return
+    const handleOutside = (e: MouseEvent) => {
+      if (notifRef.current && !notifRef.current.contains(e.target as Node)) {
+        setNotifOpen(false)
+      }
+    }
+    document.addEventListener('mousedown', handleOutside)
+    return () => document.removeEventListener('mousedown', handleOutside)
+  }, [notifOpen])
 
   const handleSignOut = () => {
     setAccountMenuOpen(false)
@@ -131,10 +151,65 @@ function Header() {
         </button>
 
         {/* 알림 */}
-        <button className={styles.iconBtn}>
-          <IoNotificationsOutline size={16} />
-          <PulseDot right={2} />
-        </button>
+        <div className={styles.notifWrap} ref={notifRef}>
+          <button
+            type="button"
+            className={styles.iconBtn}
+            onClick={() => {
+              setNotifOpen((v) => !v)
+              if (!notifOpen) markAllSeen()
+            }}
+          >
+            <IoNotificationsOutline size={16} />
+            {unseenCount > 0 && <PulseDot right={2} />}
+          </button>
+
+          {notifOpen && (
+            <div className={styles.notifDropdown}>
+              <div className={styles.notifHeader}>
+                알림
+                {activities.length > 0 && <span className={styles.notifCount}>{activities.length}</span>}
+              </div>
+              {activities.length === 0 ? (
+                <div className={styles.notifEmpty}>
+                  <IoNotificationsOutline size={24} className={styles.notifEmptyIcon} />
+                  아직 알림이 없어요
+                </div>
+              ) : (
+                <div className={styles.notifList}>
+                  {activities.map((activity) => {
+                    const { icon, color } = getActivityVisual(activity.message)
+                    const { actorPart, restPart } = splitActorFromMessage(activity.message)
+                    const route = getActivityTargetRoute(activity, effectiveRole === 'OWNER')
+                    return (
+                      <button
+                        type="button"
+                        key={activity.activity_id}
+                        className={`${styles.notifItem} ${route ? styles.notifItemClickable : ''}`}
+                        onClick={() => {
+                          if (!route) return
+                          setNotifOpen(false)
+                          navigate(route.path, { state: route.state })
+                        }}
+                      >
+                        <span className={styles.notifIconBadge} style={{ background: color }}>
+                          {icon}
+                        </span>
+                        <div className={styles.notifBody}>
+                          <span className={styles.notifMessage}>
+                            {actorPart && <strong className={styles.notifActor}>{actorPart}</strong>}
+                            {restPart}
+                          </span>
+                          <span className={styles.notifTime}>{formatRelativeTime(activity.created_at)}</span>
+                        </div>
+                      </button>
+                    )
+                  })}
+                </div>
+              )}
+            </div>
+          )}
+        </div>
 
         {/* 유저 */}
         <div className={styles.accountMenuWrap} ref={accountMenuRef}>

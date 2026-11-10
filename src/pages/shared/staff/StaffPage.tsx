@@ -14,6 +14,7 @@ import {
   useUpdateStaff,
 } from '../../../features/staff/api/useStaff.ts'
 import type { ShopRole, StaffMember } from '../../../features/staff/types.ts'
+import { useFocusTarget } from '../../../hooks/useFocusTarget.ts'
 import { useIsMobile } from '../../../hooks/useIsMobile.ts'
 import { useAuthStore } from '../../../store/authStore.ts'
 import { useUIStore } from '../../../store/uiStore.ts'
@@ -149,6 +150,9 @@ export default function StaffPage() {
     setSelectedStaff(staff)
     setDetailModalOpen(true)
   }
+
+  // 알림(종모양)에서 "직원 OO님을 추가했어요" 클릭해서 들어왔을 때 바로 상세 모달을 열어줌
+  useFocusTarget(allStaff, (s) => s.shop_user_id, openDetail)
 
   const staffColDefs: ColDef<StaffMember>[] = [
     {

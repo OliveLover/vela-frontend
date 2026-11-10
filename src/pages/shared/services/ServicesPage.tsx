@@ -14,6 +14,7 @@ import {
   useUpdateService,
 } from '../../../features/services/api/useServices.ts'
 import type { Service, ServiceInput } from '../../../features/services/types.ts'
+import { useFocusTarget } from '../../../hooks/useFocusTarget.ts'
 import { useIsMobile } from '../../../hooks/useIsMobile.ts'
 import { useAuthStore } from '../../../store/authStore.ts'
 import { toast } from '../../../store/toastStore.ts'
@@ -129,6 +130,16 @@ export default function ServicesPage() {
   const pageServices = useMemo(
     () => filtered.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE),
     [filtered, page]
+  )
+
+  // 알림(종모양)에서 "서비스 OO를 추가했어요" 클릭해서 들어왔을 때 바로 수정 모달을 열어줌
+  useFocusTarget(
+    services,
+    (s) => s.service_id,
+    (s) => {
+      setEditingService(s)
+      setFormModalOpen(true)
+    }
   )
 
   const colDefs: ColDef<Service>[] = [

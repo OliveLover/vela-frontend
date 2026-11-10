@@ -14,6 +14,7 @@ import {
   useUpdateMembershipPlan,
 } from '../../../features/memberships/api/useMemberships.ts'
 import type { MembershipPlan, MembershipPlanInput, MembershipType } from '../../../features/memberships/types.ts'
+import { useFocusTarget } from '../../../hooks/useFocusTarget.ts'
 import { useIsMobile } from '../../../hooks/useIsMobile.ts'
 import { useAuthStore } from '../../../store/authStore.ts'
 import { toast } from '../../../store/toastStore.ts'
@@ -79,6 +80,16 @@ export default function MembershipPlansPage() {
   const [editingPlanId, setEditingPlanId] = useState<string | null>(null)
   const editingPlan = plans.find((p) => p.plan_id === editingPlanId) ?? null
   const [deletingPlan, setDeletingPlan] = useState<MembershipPlan | null>(null)
+
+  // 알림(종모양)에서 "회원권 상품 OO을 추가했어요" 클릭해서 들어왔을 때 바로 수정 모달을 열어줌
+  useFocusTarget(
+    plans,
+    (p) => p.plan_id,
+    (p) => {
+      setEditingPlanId(p.plan_id)
+      setFormModalOpen(true)
+    }
+  )
 
   // 외부에서(필터 초기화 등) search가 바뀌면 모바일 입력칸도 맞춰 보여줌 — 사용자가 직접 타이핑할
   // 땐 debounce된 핸들러만 거치므로 아래 비교에 안 걸림

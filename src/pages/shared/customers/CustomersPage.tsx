@@ -19,6 +19,7 @@ import type {
   CustomerInput,
 } from '../../../features/customers/types.ts'
 import { getActiveShop, useAuthStore } from '../../../store/authStore.ts'
+import { useFocusTarget } from '../../../hooks/useFocusTarget.ts'
 import { useIsMobile } from '../../../hooks/useIsMobile.ts'
 import { toast } from '../../../store/toastStore.ts'
 import { useUIStore } from '../../../store/uiStore.ts'
@@ -80,6 +81,17 @@ export default function CustomersPage() {
   const [deleteModalOpen, setDeleteModalOpen] = useState(false)
   const [editingCustomer, setEditingCustomer] = useState<Customer | null>(null)
   const [deletingCustomer, setDeletingCustomer] = useState<Customer | null>(null)
+
+  // 알림(종모양)에서 "OO님에게 회원권을 판매했어요"처럼 고객 대상 알림 클릭해서 들어왔을 때
+  // 바로 그 고객 상세 모달을 열어줌
+  useFocusTarget(
+    customers,
+    (c) => c.customer_id,
+    (c) => {
+      setEditingCustomer(c)
+      setFormModalOpen(true)
+    }
+  )
 
   // 외부에서(필터 초기화 등) search가 바뀌면 모바일 입력칸도 맞춰 보여줌 — 사용자가 직접 타이핑할
   // 땐 debounce된 핸들러만 거치므로 아래 비교에 안 걸림
