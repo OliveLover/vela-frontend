@@ -44,6 +44,7 @@ export async function createBookingGroup(input: CreateBookingGroupInput, shopId:
       shop_user_id: v.staff_id,
       date: v.date,
       start_time: v.start_time,
+      end_time: v.end_time,
       note: v.note,
     })),
   })

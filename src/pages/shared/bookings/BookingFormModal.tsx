@@ -117,6 +117,8 @@ interface BookingFormModalProps {
   onDeleteGroup?: (bookingIds: string[]) => void
   // 상담상세에서 "예약 잡기"로 열었을 때만 전달됨(2026-10-11) — 생성 모드에서 고객을 미리 채움
   prefillCustomer?: { customer_id: string; customer_name: string }
+  // 타임라인 빈 칸을 클릭해서 열었을 때만 전달됨(2026-11-14) — 생성 모드에서 시작시간을 미리 채움
+  defaultStartTime?: string
 }
 
 const defaultForm: BookingFormData = {
@@ -148,6 +150,7 @@ export default function BookingFormModal({
   onSelectBooking,
   onDeleteGroup,
   prefillCustomer,
+  defaultStartTime,
 }: BookingFormModalProps) {
   const { user } = useAuthStore()
   const userId = user?.userId ?? ''
@@ -230,6 +233,9 @@ export default function BookingFormModal({
   const [candidateServiceId, setCandidateServiceId] = useState<string | undefined>(undefined)
   const [candidateStaffId, setCandidateStaffId] = useState<string | undefined>(undefined)
   const [candidateStartTime, setCandidateStartTime] = useState('10:00')
+  // 서비스 선택/시작시간 변경 시 소요시간만큼 자동 계산되지만, 직원이 직접 늘리거나 줄일 수
+  // 있음(2026-11-14) — 그 서비스가 이 손님한테는 평소보다 더/덜 걸릴 때
+  const [candidateEndTime, setCandidateEndTime] = useState('10:30')
   const [candidateNote, setCandidateNote] = useState('')
   const [candidateError, setCandidateError] = useState<string | undefined>(undefined)
 
@@ -354,11 +360,12 @@ export default function BookingFormModal({
     setVisits([])
     setCandidateServiceId(undefined)
     setCandidateStaffId(undefined)
-    setCandidateStartTime('10:00')
+    setCandidateStartTime(!booking ? (defaultStartTime ?? '10:00') : '10:00')
+    setCandidateEndTime(!booking ? addMinutesToTime(defaultStartTime ?? '10:00', 30) : '10:30')
     setCandidateNote('')
     setCandidateError(undefined)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [booking, isOpen, defaultDate])
+  }, [booking, isOpen, defaultDate, defaultStartTime])
 
   useEffect(() => {
     if (!showCustomerDropdown) return
@@ -456,7 +463,13 @@ export default function BookingFormModal({
       return null
     }
     const minutes = parseTimeMinutes(candidateStartTime)
-    const endMinutes = minutes + service.duration_minutes
+    const endMinutes = parseTimeMinutes(candidateEndTime)
+    // 종료 시간을 직접 늘리거나 줄일 수 있어서(2026-11-14), 서비스 기본 소요시간이 아니라
+    // 실제 입력된 시작~종료 시간 간격을 그대로 씀
+    if (endMinutes <= minutes) {
+      setCandidateError('종료 시간은 시작 시간보다 늦어야 해요')
+      return null
+    }
     if (minutes < OPERATING_START_HOUR * 60 || endMinutes > OPERATING_END_HOUR * 60) {
       setCandidateError('예약 가능 시간(오전 8:00 ~ 오후 11:00) 안에서 선택해주세요')
       return null
@@ -466,7 +479,7 @@ export default function BookingFormModal({
       serviceId: service.service_id,
       serviceName: service.name,
       price: service.price,
-      durationMinutes: service.duration_minutes,
+      durationMinutes: endMinutes - minutes,
       staffId: staff?.shop_user_id,
       staffName: staff?.name,
       startTime: candidateStartTime,
@@ -481,6 +494,7 @@ export default function BookingFormModal({
     setCandidateServiceId(undefined)
     setCandidateStaffId(undefined)
     setCandidateStartTime('10:00')
+    setCandidateEndTime('10:30')
     setCandidateNote('')
     setCandidateError(undefined)
   }
@@ -545,6 +559,7 @@ export default function BookingFormModal({
           staff_id: v.staffId,
           date: form.date,
           start_time: v.startTime,
+          end_time: addMinutesToTime(v.startTime, v.durationMinutes),
           note: v.note,
         })),
       })
@@ -966,7 +981,12 @@ export default function BookingFormModal({
                   placeholder="시술명으로 검색"
                   value={candidateServiceId}
                   options={serviceOptions}
-                  onSelect={(id) => { setCandidateServiceId(id); setCandidateError(undefined) }}
+                  onSelect={(id) => {
+                    setCandidateServiceId(id)
+                    setCandidateError(undefined)
+                    const svc = bookableServices.find((s) => s.service_id === id)
+                    if (svc) setCandidateEndTime(addMinutesToTime(candidateStartTime, svc.duration_minutes))
+                  }}
                 />
                 <SearchSelectField
                   label="담당자"
@@ -976,16 +996,34 @@ export default function BookingFormModal({
                   onSelect={setCandidateStaffId}
                 />
               </div>
-              <div className={styles.field}>
-                <label className={styles.label}>시작 시간</label>
-                <input
-                  className={styles.input}
-                  type="time"
-                  value={candidateStartTime}
-                  onChange={(e) => { setCandidateStartTime(e.target.value); setCandidateError(undefined) }}
-                />
-                {candidateError && <span className={styles.fieldError}>{candidateError}</span>}
+              <div className={styles.row2}>
+                <div className={styles.field}>
+                  <label className={styles.label}>시작 시간</label>
+                  <input
+                    className={styles.input}
+                    type="time"
+                    value={candidateStartTime}
+                    onChange={(e) => {
+                      const newStart = e.target.value
+                      // 이미 잡혀 있던 소요시간(종료-시작 간격)은 그대로 유지한 채 시간만 이동
+                      const prevDuration = Math.max(parseTimeMinutes(candidateEndTime) - parseTimeMinutes(candidateStartTime), 30)
+                      setCandidateStartTime(newStart)
+                      setCandidateEndTime(addMinutesToTime(newStart, prevDuration))
+                      setCandidateError(undefined)
+                    }}
+                  />
+                </div>
+                <div className={styles.field}>
+                  <label className={styles.label}>종료 시간</label>
+                  <input
+                    className={styles.input}
+                    type="time"
+                    value={candidateEndTime}
+                    onChange={(e) => { setCandidateEndTime(e.target.value); setCandidateError(undefined) }}
+                  />
+                </div>
               </div>
+              {candidateError && <span className={styles.fieldError}>{candidateError}</span>}
               <div className={styles.field}>
                 <label className={styles.label}>메모</label>
                 <textarea

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { useLocation } from 'react-router-dom'
 import {
@@ -150,6 +150,12 @@ export default function BookingsPage() {
   const [prefillFromConsultation, setPrefillFromConsultation] = useState<
     { consultationId: string; customerId: string; customerName: string } | null
   >(null)
+  // 타임라인 빈 칸을 클릭해서 열었을 때만 세팅됨 — BookingFormModal/ConsultationFormModal을
+  // 생성 모드로 열면서 그 칸의 시작시간을 미리 채움(2026-11-14)
+  const [prefillStartTime, setPrefillStartTime] = useState<string | undefined>(undefined)
+  // 타임라인 빈 칸 클릭 시 뜨는 "예약하기"/"상담 등록" 작은 메뉴 — 열려있는 동안의 위치+시간
+  const [timelineMenu, setTimelineMenu] = useState<{ x: number; y: number; time: string } | null>(null)
+  const timelineMenuRef = useRef<HTMLDivElement>(null)
   const [calModalOpen, setCalModalOpen] = useState(false)
   const [selectedDate, setSelectedDate] = useState(focusDate ?? saved?.selectedDate ?? todayStr())
   // 달력이 "보여주고 있는" 연/월 — 데이터 조회 범위는 선택된 날짜가 아니라 이걸 기준으로 함.
@@ -268,6 +274,38 @@ export default function BookingsPage() {
       }),
     [startHour, endHour]
   )
+
+  // 타임라인 빈 칸 클릭 → 클릭한 위치를 가장 가까운 30분 단위로 내림해서, 그 시간으로
+  // "예약하기"/"상담 등록" 중 고를 수 있는 작은 메뉴를 띄움(윈도우 탐색기 빈 공간 우클릭
+  // 메뉴와 같은 패턴, 2026-11-14). 예약/상담 블록 자신의 onClick이 stopPropagation하므로,
+  // 여기로 버블링되는 건 항상 빈 칸 클릭만임
+  const handleTimelineClick = (e: React.MouseEvent<HTMLDivElement>) => {
+    const rect = e.currentTarget.getBoundingClientRect()
+    const offsetY = e.clientY - rect.top
+    const minutesFromStart = (offsetY / HOUR_HEIGHT) * 60
+    const absMinutes = startHour * 60 + minutesFromStart
+    const snapped = Math.min(
+      Math.max(Math.floor(absMinutes / 30) * 30, startHour * 60),
+      endHour * 60 - 30
+    )
+    const hh = String(Math.floor(snapped / 60)).padStart(2, '0')
+    const mm = String(snapped % 60).padStart(2, '0')
+    // 화면 오른쪽/아래 끝에서 잘리지 않게 살짝 보정
+    const x = Math.min(e.clientX, window.innerWidth - 170)
+    const y = Math.min(e.clientY, window.innerHeight - 100)
+    setTimelineMenu({ x, y, time: `${hh}:${mm}` })
+  }
+
+  useEffect(() => {
+    if (!timelineMenu) return
+    const handleOutside = (ev: MouseEvent) => {
+      if (timelineMenuRef.current && !timelineMenuRef.current.contains(ev.target as Node)) {
+        setTimelineMenu(null)
+      }
+    }
+    document.addEventListener('mousedown', handleOutside)
+    return () => document.removeEventListener('mousedown', handleOutside)
+  }, [timelineMenu])
 
   const nowTopPx = timeToTopPx(
     `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`,
@@ -555,6 +593,7 @@ export default function BookingsPage() {
       customerName: consultation.customer_name,
     })
     setEditingBookingId(null)
+    setPrefillStartTime(undefined)
     setFormModalOpen(true)
   }
 
@@ -656,6 +695,7 @@ export default function BookingsPage() {
                 className={styles.sidebarAddBtn}
                 onClick={() => {
                   setEditingBookingId(null)
+                  setPrefillStartTime(undefined)
                   setFormModalOpen(true)
                 }}
               >
@@ -666,6 +706,7 @@ export default function BookingsPage() {
                 className={`${styles.sidebarAddBtn} ${styles.sidebarAddBtnSecondary}`}
                 onClick={() => {
                   setEditingConsultationId(null)
+                  setPrefillStartTime(undefined)
                   setConsultationFormModalOpen(true)
                 }}
               >
@@ -737,6 +778,7 @@ export default function BookingsPage() {
                 <div
                   className={styles.timelineTrackInner}
                   style={{ height: `${(endHour - startHour) * HOUR_HEIGHT}px` }}
+                  onClick={handleTimelineClick}
                 >
                   {timeTicks.map(({ minute: m }, i) => (
                     <div
@@ -767,7 +809,8 @@ export default function BookingsPage() {
                           ? consultationStatusColor[item.data.status]
                           : statusColor[item.data.status],
                       }}
-                      onClick={() => {
+                      onClick={(e) => {
+                        e.stopPropagation()
                         if (isConsultation) {
                           setEditingConsultationId(item.id)
                           setConsultationActionModalOpen(true)
@@ -945,6 +988,7 @@ export default function BookingsPage() {
           className={`${styles.fab} ${styles.fabSecondary}`}
           onClick={() => {
             setEditingConsultationId(null)
+            setPrefillStartTime(undefined)
             setConsultationFormModalOpen(true)
           }}
         >
@@ -954,12 +998,48 @@ export default function BookingsPage() {
           className={styles.fab}
           onClick={() => {
             setEditingBookingId(null)
+            setPrefillStartTime(undefined)
             setFormModalOpen(true)
           }}
         >
           <MdCalendarMonth size={22} />
         </button>
       </div>
+
+      {timelineMenu && (
+        <div
+          ref={timelineMenuRef}
+          className={styles.timelineMenu}
+          style={{ left: timelineMenu.x, top: timelineMenu.y }}
+        >
+          <button
+            type="button"
+            className={styles.timelineMenuItem}
+            onClick={() => {
+              setPrefillStartTime(timelineMenu.time)
+              setEditingBookingId(null)
+              setFormModalOpen(true)
+              setTimelineMenu(null)
+            }}
+          >
+            <MdCalendarMonth size={16} />
+            예약하기
+          </button>
+          <button
+            type="button"
+            className={styles.timelineMenuItem}
+            onClick={() => {
+              setPrefillStartTime(timelineMenu.time)
+              setEditingConsultationId(null)
+              setConsultationFormModalOpen(true)
+              setTimelineMenu(null)
+            }}
+          >
+            <MdChatBubbleOutline size={16} />
+            상담 등록
+          </button>
+        </div>
+      )}
 
       <CalendarModal
         isOpen={calModalOpen}
@@ -1074,6 +1154,7 @@ export default function BookingsPage() {
             ? { customer_id: prefillFromConsultation.customerId, customer_name: prefillFromConsultation.customerName }
             : undefined
         }
+        defaultStartTime={prefillStartTime}
       />
 
       <ConsultationActionModal
@@ -1146,6 +1227,7 @@ export default function BookingsPage() {
         onUpdate={handleConsultationUpdate}
         onDelete={handleConsultationDelete}
         onConvertToBooking={handleConvertToBooking}
+        defaultStartTime={prefillStartTime}
       />
 
       {paymentModalOpen && editingBookings.length > 0 && (

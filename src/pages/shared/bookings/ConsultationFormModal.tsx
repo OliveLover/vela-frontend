@@ -15,7 +15,7 @@ import CustomerFormModal from '../customers/CustomerFormModal.tsx'
 import { useBookableStaff } from '../../../features/staff/api/useStaff.ts'
 import type { Consultation, ConsultationFormData } from '../../../features/consultations/types.ts'
 import { OPERATING_END_HOUR, OPERATING_START_HOUR } from '../../../features/bookings/constants.ts'
-import { parseTimeMinutes, toHHMM } from '../../../features/bookings/timeUtils.ts'
+import { addMinutesToTime, parseTimeMinutes, toHHMM } from '../../../features/bookings/timeUtils.ts'
 import { getActiveShop, useAuthStore } from '../../../store/authStore.ts'
 import { formatPhoneNumber } from '../../../utils/format.ts'
 import styles from './BookingFormModal.module.css'
@@ -53,6 +53,8 @@ interface ConsultationFormModalProps {
   // 상담상세에서 "예약 잡기"를 눌렀을 때 — 이 상담을 넘겨주면 부모가 BookingFormModal을
   // 생성 모드로 열면서 고객을 미리 채움
   onConvertToBooking?: (consultation: Consultation) => void
+  // 타임라인 빈 칸을 클릭해서 열었을 때만 전달됨(2026-11-14) — 생성 모드에서 시작시간을 미리 채움
+  defaultStartTime?: string
 }
 
 const defaultForm: ConsultationFormData = {
@@ -76,6 +78,7 @@ export default function ConsultationFormModal({
   onUpdate,
   onDelete,
   onConvertToBooking,
+  defaultStartTime,
 }: ConsultationFormModalProps) {
   const { user } = useAuthStore()
   const userId = user?.userId ?? ''
@@ -179,14 +182,19 @@ export default function ConsultationFormModal({
       })
       setCustomerSearch(consultation.customer_name)
     } else {
-      setForm({ ...defaultForm, date: defaultDate ?? defaultForm.date })
+      setForm({
+        ...defaultForm,
+        date: defaultDate ?? defaultForm.date,
+        start_time: defaultStartTime ?? defaultForm.start_time,
+        end_time: defaultStartTime ? addMinutesToTime(defaultStartTime, 30) : defaultForm.end_time,
+      })
       setCustomerSearch('')
     }
     setConfirmDelete(false)
     setConfirmDeleteText('')
     setErrors({})
     setShowCustomerDropdown(false)
-  }, [consultation, isOpen, defaultDate])
+  }, [consultation, isOpen, defaultDate, defaultStartTime])
   /* eslint-enable react-hooks/set-state-in-effect */
 
   useEffect(() => {

@@ -175,6 +175,7 @@
   position: relative;
   width: 100%;
   flex-shrink: 0;
+  cursor: pointer;
 }
 
 .timelineEmpty {
@@ -695,4 +696,37 @@
   .statsGrid {
     grid-template-columns: repeat(3, 1fr);
   }
+}
+
+/* ─── 타임라인 빈 칸 클릭 메뉴(예약하기/상담 등록) ──────────── */
+.timelineMenu {
+  position: fixed;
+  min-width: 150px;
+  padding: 6px;
+  background: var(--color-bg);
+  border: 0.5px solid var(--color-border);
+  border-radius: 10px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.16);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  z-index: 200;
+}
+
+.timelineMenuItem {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 10px;
+  border: none;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--color-text-primary);
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+.timelineMenuItem:hover {
+  background: var(--color-bg-secondary);
 }

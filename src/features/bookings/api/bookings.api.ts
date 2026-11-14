@@ -130,6 +130,7 @@ export async function createBooking(input: CreateBookingInput): Promise<Booking>
     service_id: input.service_id,
     date: input.date,
     start_time: input.start_time,
+    end_time: input.end_time,
     note: input.note,
     consultation_id: input.consultation_id,
   })
@@ -142,6 +143,7 @@ export async function updateBooking(id: string, req: UpdateBookingInput): Promis
     service_id: req.service_id,
     date: req.date,
     start_time: req.start_time,
+    end_time: req.end_time,
     status: req.status,
     note: req.note,
     total_amount: req.total_amount,
