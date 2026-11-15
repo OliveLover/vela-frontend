@@ -16,9 +16,9 @@ interface SignupResponseData {
 
 function validatePassword(pw: string): string {
   if (pw.length < 8) return '비밀번호는 8자 이상이어야 합니다.'
-  if (!/[A-Z]/.test(pw)) return '대문자를 포함해주세요.'
-  if (!/[a-z]/.test(pw)) return '소문자를 포함해주세요.'
-  if (!/[0-9]/.test(pw)) return '숫자를 포함해주세요.'
+  if (!/[A-Z]/.test(pw)) return '비밀번호에 대문자를 포함해주세요.'
+  if (!/[a-z]/.test(pw)) return '비밀번호에 소문자를 포함해주세요.'
+  if (!/[0-9]/.test(pw)) return '비밀번호에 숫자를 포함해주세요.'
   return ''
 }
 
@@ -63,9 +63,12 @@ export default function SignupPage() {
       setError('이메일 중복확인을 먼저 해주세요.')
       return
     }
-    const pwErr = validatePassword(password)
-    if (pwErr) {
-      setError(pwErr)
+    if (!password) {
+      setError('비밀번호를 입력해주세요.')
+      return
+    }
+    if (validatePassword(password)) {
+      // 비밀번호 칸 바로 아래에 이미 실시간으로 표시되고 있어서 중복 안내 안 함
       return
     }
     if (password !== confirmPassword) {
@@ -183,6 +186,9 @@ export default function SignupPage() {
               onChange={(e) => setPassword(e.target.value)}
             />
           </div>
+          {password.length > 0 && validatePassword(password) && (
+            <p className={styles.matchErr}>✗ {validatePassword(password)}</p>
+          )}
         </div>
 
         <div className={styles.field}>
