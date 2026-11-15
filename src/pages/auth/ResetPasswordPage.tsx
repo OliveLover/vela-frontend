@@ -6,9 +6,9 @@ import waveBg from '../../assets/login_bg_wave_gradation.png'
 
 function validatePassword(pw: string): string {
   if (pw.length < 8) return '비밀번호는 8자 이상이어야 합니다.'
-  if (!/[A-Z]/.test(pw)) return '대문자를 포함해주세요.'
-  if (!/[a-z]/.test(pw)) return '소문자를 포함해주세요.'
-  if (!/[0-9]/.test(pw)) return '숫자를 포함해주세요.'
+  if (!/[A-Z]/.test(pw)) return '비밀번호에 대문자를 포함해주세요.'
+  if (!/[a-z]/.test(pw)) return '비밀번호에 소문자를 포함해주세요.'
+  if (!/[0-9]/.test(pw)) return '비밀번호에 숫자를 포함해주세요.'
   return ''
 }
 
