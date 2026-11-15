@@ -156,3 +156,18 @@
     overflow: visible;
   }
 }
+
+/* 화면 "높이"가 낮을 땐(너비는 넓어도) 위쪽이 안 줄어들어서 bottomGrid가 거의 안
+   보이게 눌리는 문제 — 너비 좁을 때와 동일하게 자연스러운 페이지 스크롤로 전환 */
+@media (max-height: 800px) {
+  .page {
+    height: auto;
+  }
+  .section {
+    height: auto;
+    overflow: visible;
+  }
+  .cardScrollArea {
+    overflow: visible;
+  }
+}
