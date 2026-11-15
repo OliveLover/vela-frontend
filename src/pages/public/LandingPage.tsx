@@ -38,7 +38,7 @@ function LandingPage() {
       </header>
 
       <section className={styles.hero}>
-        <h1 className={styles.heroTitle}>예약부터 결제까지,<br />미용실 운영의 모든 것</h1>
+        <h1 className={styles.heroTitle}>예약부터 결제까지,<br />뷰티샵 운영의 모든 것</h1>
         <p className={styles.heroDesc}>
           캘린더로 예약을 관리하고, 고객 정보와 결제 내역까지 한 곳에서 처리하세요.
         </p>
