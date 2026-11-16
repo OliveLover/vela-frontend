@@ -1,6 +1,7 @@
 import { useNavigate } from 'react-router-dom'
 import { MdCalendarToday, MdCardMembership, MdPayment, MdPeopleAlt } from 'react-icons/md'
 import bookingPreview from '../../assets/landing/booking_preview.png'
+import logo from '../../assets/favicon/favicon.svg'
 import styles from './LandingPage.module.css'
 
 const FEATURES = [
@@ -33,7 +34,10 @@ function LandingPage() {
   return (
     <div className={styles.page}>
       <header className={styles.topbar}>
-        <span className={styles.wordmark}>VELA</span>
+        <div className={styles.brand}>
+          <img src={logo} alt="" className={styles.logoIcon} aria-hidden="true" />
+          <span className={styles.wordmark}>벨라</span>
+        </div>
         <button className={styles.topbarBtn} onClick={goToLogin}>로그인</button>
       </header>
 

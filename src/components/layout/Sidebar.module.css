@@ -32,7 +32,40 @@
   white-space: nowrap;
 }
 
+.logoBrand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.logoIcon,
+.logoIconDark {
+  width: 24px;
+  height: auto;
+  flex-shrink: 0;
+}
+
+/* 라이트 모드는 검은색, 다크 모드는 흰색 — 어두운 사이드바 배경에서 검은 선이 안 보여서 */
+.logoIconDark {
+  display: none;
+}
+
+[data-theme='dark'] .logoIcon {
+  display: none;
+}
+
+[data-theme='dark'] .logoIconDark {
+  display: block;
+}
+
+/* 접힌 상태(64px)에서는 아이콘+토글버튼이 겹쳐서 깨져서, 펼쳤을 때만 보이게 함 */
+.logoIconHidden {
+  display: none !important;
+}
+
 .logoText {
+  font-family: 'Gowun Batang', serif;
   overflow: hidden;
   white-space: nowrap;
   max-width: 160px;
