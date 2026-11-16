@@ -13,11 +13,23 @@
   padding: 20px 32px;
 }
 
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.logoIcon {
+  width: 26px;
+  height: auto;
+}
+
 .wordmark {
+  font-family: 'Gowun Batang', serif;
   font-size: 20px;
   font-weight: 800;
   letter-spacing: 1px;
-  color: var(--color-primary);
+  color: #000000;
 }
 
 .topbarBtn {

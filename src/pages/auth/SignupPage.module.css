@@ -68,6 +68,10 @@
   margin: 0;
 }
 
+.welcomeBrand {
+  font-family: 'Gowun Batang', serif;
+}
+
 .answered {
   font-size: var(--font-base);
   color: #c7d2fe;

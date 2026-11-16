@@ -113,7 +113,7 @@ function LoginPage() {
       </svg>
       <div className={styles.welcome}>
         <p>WELCOME</p>
-        <p>VELA</p>
+        <p className={styles.welcomeBrand}>벨라</p>
       </div>
     </div>
   )

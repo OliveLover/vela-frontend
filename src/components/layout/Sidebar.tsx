@@ -21,6 +21,8 @@ import {
 } from 'react-icons/md'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../../hooks/useAuth.ts'
+import logoDark from '../../assets/favicon/favicon.svg'
+import logoWhite from '../../assets/favicon/favicon-white.svg'
 import { getActiveShop, useAuthStore } from '../../store/authStore.ts'
 import { useThemeStore } from '../../store/themeStore.ts'
 import { useUIStore } from '../../store/uiStore.ts'
@@ -323,11 +325,25 @@ function Sidebar({ drawerOpen, onDrawerChange }: SidebarProps) {
         className={`${styles.sidebar} ${sidebarOpen ? styles.open : styles.closed} ${drawerOpen ? styles.sidebarDrawerOpen : ''}`}
       >
         <div className={styles.logo}>
-          <span
-            className={`${styles.logoText} ${!sidebarOpen ? styles.logoTextHidden : ''}`}
-          >
-            VELA
-          </span>
+          <div className={styles.logoBrand}>
+            <img
+              src={logoDark}
+              alt=""
+              className={`${styles.logoIcon} ${!sidebarOpen ? styles.logoIconHidden : ''}`}
+              aria-hidden="true"
+            />
+            <img
+              src={logoWhite}
+              alt=""
+              className={`${styles.logoIconDark} ${!sidebarOpen ? styles.logoIconHidden : ''}`}
+              aria-hidden="true"
+            />
+            <span
+              className={`${styles.logoText} ${!sidebarOpen ? styles.logoTextHidden : ''}`}
+            >
+              벨라
+            </span>
+          </div>
           <button
             className={`${styles.toggleBtn} ${styles.desktopOnly}`}
             onClick={toggleSidebar}
