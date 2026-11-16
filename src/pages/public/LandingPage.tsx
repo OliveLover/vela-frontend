@@ -36,7 +36,7 @@ function LandingPage() {
       <header className={styles.topbar}>
         <div className={styles.brand}>
           <img src={logo} alt="" className={styles.logoIcon} aria-hidden="true" />
-          <span className={styles.wordmark}>벨라</span>
+          <span className={styles.wordmark}>VELA</span>
         </div>
         <button className={styles.topbarBtn} onClick={goToLogin}>로그인</button>
       </header>

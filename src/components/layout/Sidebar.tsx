@@ -341,7 +341,7 @@ function Sidebar({ drawerOpen, onDrawerChange }: SidebarProps) {
             <span
               className={`${styles.logoText} ${!sidebarOpen ? styles.logoTextHidden : ''}`}
             >
-              벨라
+              VELA
             </span>
           </div>
           <button
