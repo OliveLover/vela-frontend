@@ -6,7 +6,7 @@ import { useAuth } from '../../hooks/useAuth.ts'
 import { useCountdown } from '../../hooks/useCountdown.ts'
 import apiClient, { type ApiError } from '../../api/client.ts'
 import waveBg from '../../assets/login_bg_wave_gradation.png'
-import winterBg from '../../assets/login_bg_winter.jpg'
+import loginBg from '../../assets/login_bg.jpg'
 import { toast } from '../../store/toastStore.ts'
 import styles from './LoginPage.module.css'
 
@@ -104,7 +104,7 @@ function LoginPage() {
           </clipPath>
         </defs>
         <image
-          href={winterBg}
+          href={loginBg}
           x="0" y="0" width="400" height="360"
           preserveAspectRatio="xMidYMid slice"
           clipPath="url(#winterClip)"
