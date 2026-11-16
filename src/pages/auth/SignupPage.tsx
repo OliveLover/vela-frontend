@@ -139,7 +139,7 @@ export default function SignupPage() {
       </div>
 
       <div className={styles.console}>
-        <p className={styles.welcome}>→ welcome to <span className={styles.welcomeBrand}>벨라</span></p>
+        <p className={styles.welcome}>→ welcome to <span className={styles.welcomeBrand}>VELA</span></p>
 
         <div className={styles.field}>
           <span className={styles.label}>이메일</span>
