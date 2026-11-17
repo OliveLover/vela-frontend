@@ -99,6 +99,9 @@
   transition:
     opacity 0.15s,
     transform 0.15s;
+  /* -webkit-user-drag만으론 안 막히는 기기가 있어서, 터치 제스처 자체를 탭/세로스크롤만
+     허용하도록 브라우저 레벨에서 제한(이중 안전장치) */
+  touch-action: manipulation;
 }
 
 .thumbnail:hover {
@@ -117,6 +120,10 @@
   -webkit-user-drag: none;
   user-select: none;
   -webkit-user-select: none;
+  touch-action: manipulation;
+  /* 터치가 이미지 자체가 아니라 부모 button(.thumbnail)에서만 처리되게 해서, 브라우저가
+     "이미지 위에서의 터치"로 인식해 거는 특수 제스처를 아예 안 타게 함 */
+  pointer-events: none;
 }
 
 /* 사진 썸네일 + 삭제(×) 버튼 묶음(2026-10-13) — hover 시에만 삭제 버튼 노출 */
@@ -175,6 +182,7 @@
   -webkit-user-drag: none;
   user-select: none;
   -webkit-user-select: none;
+  touch-action: manipulation;
   animation: zoomIn 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 

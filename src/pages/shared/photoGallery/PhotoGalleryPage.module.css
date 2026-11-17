@@ -45,6 +45,9 @@
   cursor: pointer;
   text-align: left;
   transition: transform 0.15s, box-shadow 0.15s;
+  /* -webkit-user-drag만으론 안 막히는 기기가 있어서, 터치 제스처 자체를 탭/세로스크롤만
+     허용하도록 브라우저 레벨에서 제한(이중 안전장치) */
+  touch-action: manipulation;
 }
 
 .tile:hover {
@@ -61,6 +64,10 @@
   -webkit-user-drag: none;
   user-select: none;
   -webkit-user-select: none;
+  touch-action: manipulation;
+  /* 터치가 이미지 자체가 아니라 부모 button(.tile)에서만 처리되게 해서, 브라우저가
+     "이미지 위에서의 터치"로 인식해 거는 특수 제스처를 아예 안 타게 함 */
+  pointer-events: none;
 }
 
 .tileBadge {

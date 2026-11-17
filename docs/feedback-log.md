@@ -37,3 +37,7 @@
 **요구사항**: (사진 확대 버그 재재발) 모바일에서 사진을 "누른 채로 손가락을 내려서 스크롤"하면 그 사진이 확대됨 — viewport 수정과는 무관한 별개 원인이었음.
 
 **조치사항**: 실제 원인은 iOS 사파리가 `<img>`를 누른 채 드래그할 때 기본 제공하는 "길게 누르기 메뉴/이미지 드래그 미리보기" 제스처였음(확대돼 보이는 건 그 드래그 미리보기 효과). 사진 썸네일/라이트박스 이미지 전부에 `draggable={false}` + `-webkit-touch-callout: none`, `-webkit-user-drag: none`, `user-select: none`을 적용해 그 네이티브 제스처 자체를 비활성화(BookingPhotosModal, TreatmentHistoryModal, 공용 Lightbox, PhotoGalleryPage 전부 적용).
+
+**요구사항**: (재재발) 배포 후에도 모바일에서 사진 누른 채 스크롤하면 여전히 확대됨 — `-webkit-user-drag` 계열 수정만으론 안 잡힘.
+
+**조치사항**: 이중 안전장치 추가 — 썸네일 버튼에 `touch-action: manipulation`(브라우저 제스처 인식 자체를 탭/세로스크롤로 제한)을 걸고, 썸네일 `<img>`엔 `pointer-events: none`을 추가해 터치가 이미지가 아니라 부모 버튼에서만 처리되게 함(브라우저가 "이미지 위 터치"로 인식해서 거는 특수 제스처 자체가 발동할 일이 없어짐). BookingPhotosModal/TreatmentHistoryModal/PhotoGalleryPage 썸네일 전부, 라이트박스 이미지엔 `touch-action`만 추가(탭으로 닫히는 동작 유지를 위해 `pointer-events: none`은 제외).
