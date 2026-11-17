@@ -927,25 +927,47 @@ export default function BookingsPage() {
           </>
         )}
 
-        <button
-          className={styles.mobileSectionTitle}
-          onClick={() => setCalModalOpen(true)}
-        >
-          <span className={styles.mobileSectionLabel}>
-            {mobileSelectedDate
-              ? formatDateFull(mobileSelectedDate)
-              : mobileTab === 'today'
-                ? '오늘'
-                : mobileTab === 'upcoming'
-                  ? '예정'
-                  : '전체'}
-          </span>
-          {!mobileSelectedDate && mobileTab === 'today' && (
-            <span className={styles.mobileSectionDate}>
-              {formatDateShort(today)}
+        {!mobileSelectedDate && mobileTab === 'all' ? (
+          // '전체' 탭은 사실 전체 기간이 아니라 달력에 표시 중인 "그 달"만 보여주는 거라, 어느
+          // 달인지와 달을 바꿀 수 있는 화살표를 붙여서 명확히 함(2026-11-17)
+          <div className={styles.mobileMonthNav}>
+            <button
+              className={styles.mobileMonthNavBtn}
+              onClick={() => setCalendarMonth(adjacentMonth(calendarMonth.year, calendarMonth.month, -1))}
+            >
+              <MdChevronLeft size={20} />
+            </button>
+            <button className={styles.mobileSectionTitle} onClick={() => setCalModalOpen(true)}>
+              <span className={styles.mobileSectionLabel}>
+                {calendarMonth.year}년 {calendarMonth.month + 1}월
+              </span>
+            </button>
+            <button
+              className={styles.mobileMonthNavBtn}
+              onClick={() => setCalendarMonth(adjacentMonth(calendarMonth.year, calendarMonth.month, 1))}
+            >
+              <MdChevronRight size={20} />
+            </button>
+          </div>
+        ) : (
+          <button
+            className={styles.mobileSectionTitle}
+            onClick={() => setCalModalOpen(true)}
+          >
+            <span className={styles.mobileSectionLabel}>
+              {mobileSelectedDate
+                ? formatDateFull(mobileSelectedDate)
+                : mobileTab === 'today'
+                  ? '오늘'
+                  : '예정'}
             </span>
-          )}
-        </button>
+            {!mobileSelectedDate && mobileTab === 'today' && (
+              <span className={styles.mobileSectionDate}>
+                {formatDateShort(today)}
+              </span>
+            )}
+          </button>
+        )}
 
         {mobileFiltered.length === 0 ? (
           <p className={styles.empty}>예약이 없습니다</p>

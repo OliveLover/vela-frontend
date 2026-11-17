@@ -507,6 +507,30 @@
   border-radius: 20px;
 }
 
+.mobileMonthNav {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+}
+
+.mobileMonthNavBtn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border: none;
+  background: transparent;
+  color: var(--color-text-secondary);
+  border-radius: 8px;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+.mobileMonthNavBtn:hover {
+  background: var(--color-bg-secondary);
+}
+
 .dateGroup {
   display: flex;
   flex-direction: column;
