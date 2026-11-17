@@ -120,3 +120,166 @@
     gap: 10px;
   }
 }
+
+/* ─── 모바일 인라인 필터 ──────────────────────────── */
+.mobileFilter {
+  display: none;
+  flex-direction: column;
+  align-items: center;
+}
+
+.mobileFilterPanel {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 16px;
+  height: 50px;
+  background: var(--color-bg);
+  border: 0.5px solid var(--color-border);
+  border-radius: 16px;
+  transition: border-radius 0.18s ease;
+}
+
+.mobileFilterPanelOpen {
+  border-radius: 16px 16px 0 0;
+}
+
+.mobileFilterPanelActive {
+  border-color: var(--color-primary);
+  background: var(--color-primary-light);
+}
+
+.mobileFilterIcon {
+  color: var(--color-text-secondary);
+  flex-shrink: 0;
+}
+
+.mobileFilterInput {
+  flex: 1;
+  border: none;
+  background: transparent;
+  font-size: 14px;
+  color: var(--color-text-primary);
+  outline: none;
+}
+
+.mobileResetBtn {
+  background: none;
+  border: none;
+  padding: 4px;
+  cursor: pointer;
+  color: var(--color-text-secondary);
+  display: flex;
+  align-items: center;
+}
+
+.mobileFilterDivider {
+  width: 1px;
+  height: 18px;
+  background: var(--color-border);
+  flex-shrink: 0;
+}
+
+.mobileExpandToggle {
+  background: none;
+  border: none;
+  padding: 4px;
+  cursor: pointer;
+  color: var(--color-text-secondary);
+  display: flex;
+  align-items: center;
+}
+
+.mobileExpandToggleActive {
+  color: var(--color-primary);
+}
+
+.mobileExpandIcon {
+  transition: transform 0.18s ease;
+}
+
+.mobileExpandIconOpen {
+  transform: rotate(180deg);
+}
+
+.mobileExpandSection {
+  width: 100%;
+  max-height: 0;
+  overflow: hidden;
+  transition: max-height 0.2s ease;
+}
+
+.mobileExpandSectionOpen {
+  max-height: 200px;
+}
+
+.mobileExpandInner {
+  padding: 12px 16px;
+  background: var(--color-bg);
+  border: 0.5px solid var(--color-border);
+  border-top: none;
+  border-radius: 0 0 16px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.mobileExpandRow {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.mobileExpandLabel {
+  font-size: 13px;
+  color: var(--color-text-secondary);
+  min-width: 32px;
+}
+
+.mobileNameInput {
+  flex: 1;
+  padding: 6px 12px;
+  border: 1px solid var(--color-border);
+  border-radius: 20px;
+  background: var(--color-bg);
+  font-size: 13px;
+  color: var(--color-text-primary);
+}
+.mobileNameInput:focus {
+  outline: none;
+  border-color: var(--color-primary);
+}
+
+.mobileDateRangeInputs {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: 1;
+}
+
+.mobileDateInput {
+  flex: 1;
+  min-width: 0;
+  padding: 6px 8px;
+  border: 1px solid var(--color-border);
+  border-radius: 20px;
+  background: var(--color-bg);
+  font-size: 12px;
+  color: var(--color-text-primary);
+}
+.mobileDateInput:focus {
+  outline: none;
+  border-color: var(--color-primary);
+}
+
+@media (max-width: 1279px) {
+  .mobileFilter {
+    display: flex;
+    position: sticky;
+    top: 16px;
+    z-index: 10;
+  }
+}
