@@ -483,8 +483,18 @@
 
 
 /* ─── 사업자등록증 ───────────────────────────── */
+/* display:none을 쓰면 iOS에서 네이티브 사진 선택기를 열고 돌아올 때 포커스 복귀 처리가 꼬여서
+   화면이 확대된 채 고정되는 버그가 있어, 레이아웃엔 남기되 시각적으로만 숨김 */
 .fileInput {
-  display: none;
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
 }
 
 .uploadBtn {

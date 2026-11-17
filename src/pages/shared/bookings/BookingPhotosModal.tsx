@@ -114,7 +114,9 @@ export default function BookingPhotosModal({
           type="file"
           accept="image/*"
           multiple
-          style={{ display: 'none' }}
+          // display:none을 쓰면 iOS에서 네이티브 사진 선택기를 열고 돌아올 때 포커스 복귀 처리가
+          // 꼬여서 화면이 확대된 채 고정되는 버그가 있어, 레이아웃엔 남기되 시각적으로만 숨김
+          style={{ position: 'absolute', width: 1, height: 1, padding: 0, margin: -1, overflow: 'hidden', clip: 'rect(0,0,0,0)', whiteSpace: 'nowrap', border: 0 }}
           onChange={(e) => {
             const files = e.target.files
             if (!files || !uploadType) return
