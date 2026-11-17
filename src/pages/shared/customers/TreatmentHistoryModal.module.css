@@ -111,6 +111,12 @@
   height: 100%;
   object-fit: cover;
   display: block;
+  /* 모바일(iOS 사파리)에서 이미지를 누른 채 드래그하면 기본으로 뜨는 길게 누르기 메뉴/드래그
+     미리보기(확대되는 것처럼 보임)를 막음 — "사진 누르고 스크롤하면 확대된다" 버그의 원인 */
+  -webkit-touch-callout: none;
+  -webkit-user-drag: none;
+  user-select: none;
+  -webkit-user-select: none;
 }
 
 /* 사진 썸네일 + 삭제(×) 버튼 묶음(2026-10-13) — hover 시에만 삭제 버튼 노출 */
@@ -165,6 +171,10 @@
   object-fit: contain;
   border-radius: 8px;
   cursor: default;
+  -webkit-touch-callout: none;
+  -webkit-user-drag: none;
+  user-select: none;
+  -webkit-user-select: none;
   animation: zoomIn 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 

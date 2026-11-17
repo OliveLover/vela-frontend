@@ -57,6 +57,10 @@
   aspect-ratio: 3 / 4;
   object-fit: cover;
   background: var(--color-bg-secondary);
+  -webkit-touch-callout: none;
+  -webkit-user-drag: none;
+  user-select: none;
+  -webkit-user-select: none;
 }
 
 .tileBadge {

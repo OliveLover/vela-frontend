@@ -235,7 +235,7 @@ export default function PhotoGalleryPage() {
                 className={styles.tile}
                 onClick={() => setLightbox({ photos: tile.groupPhotoUrls, index: tile.indexInGroup })}
               >
-                <img src={tile.url} alt="" className={styles.tileImg} loading={i < PAGE_SIZE ? 'eager' : 'lazy'} />
+                <img src={tile.url} alt="" className={styles.tileImg} loading={i < PAGE_SIZE ? 'eager' : 'lazy'} draggable={false} />
                 <span className={`${styles.tileBadge} ${tile.typeLabel === '시술 후' ? styles.tileBadgeAfter : ''}`}>
                   {tile.typeLabel}
                 </span>

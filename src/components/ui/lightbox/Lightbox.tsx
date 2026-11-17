@@ -47,7 +47,13 @@ export default function Lightbox({ photos, initialIndex, onClose }: LightboxProp
         </button>
       )}
 
-      <img src={photos[currentIndex]} alt="" className={styles.photo} onClick={(e) => e.stopPropagation()} />
+      <img
+        src={photos[currentIndex]}
+        alt=""
+        className={styles.photo}
+        draggable={false}
+        onClick={(e) => e.stopPropagation()}
+      />
 
       {currentIndex < photos.length - 1 && (
         <button

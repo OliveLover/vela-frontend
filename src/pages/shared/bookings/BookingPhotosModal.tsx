@@ -37,7 +37,7 @@ function PhotoGrid({ photos, label, onPhotoClick, onUpload, onDeletePhoto }: Pho
         {visiblePhotos.map((photo, i) => (
           <div key={photo.photo_id} className={styles.thumbnailWrap}>
             <button className={styles.thumbnail} onClick={() => onPhotoClick(i)}>
-              <img src={photo.url} alt={`${label} ${i + 1}`} className={styles.thumbnailImg} />
+              <img src={photo.url} alt={`${label} ${i + 1}`} className={styles.thumbnailImg} draggable={false} />
             </button>
             <button
               type="button"

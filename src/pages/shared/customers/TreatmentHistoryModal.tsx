@@ -69,6 +69,7 @@ function Lightbox({ photos, initialIndex, onClose }: LightboxProps) {
         src={photos[currentIndex]}
         alt=""
         className={styles.lightboxPhoto}
+        draggable={false}
         onClick={(e) => e.stopPropagation()}
       />
 
@@ -139,6 +140,7 @@ function PhotoGrid({
                 src={photo.url}
                 alt={`${label} ${i + 1}`}
                 className={styles.thumbnailImg}
+                draggable={false}
               />
             </button>
             <button
