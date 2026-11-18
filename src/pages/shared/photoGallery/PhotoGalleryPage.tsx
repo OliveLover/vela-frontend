@@ -229,13 +229,15 @@ export default function PhotoGalleryPage() {
       ) : (
         <>
           <div className={styles.grid}>
-            {visibleTiles.map((tile, i) => (
+            {visibleTiles.map((tile) => (
               <button
                 key={`${tile.entry.group_id}-${tile.url}`}
                 className={styles.tile}
                 onClick={() => setLightbox({ photos: tile.groupPhotoUrls, index: tile.indexInGroup })}
               >
-                <img src={tile.url} alt="" className={styles.tileImg} loading={i < PAGE_SIZE ? 'eager' : 'lazy'} draggable={false} />
+                {/* <img> 대신 배경이미지 div — iOS 사파리의 <img> 전용 길게 누르기 시스템
+                    미리보기를 원천 차단하기 위함 */}
+                <span className={styles.tileImg} style={{ backgroundImage: `url(${tile.url})` }} role="img" aria-label="" />
                 <span className={`${styles.tileBadge} ${tile.typeLabel === '시술 후' ? styles.tileBadgeAfter : ''}`}>
                   {tile.typeLabel}
                 </span>

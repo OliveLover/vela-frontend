@@ -14,7 +14,6 @@ interface BookingPhotosModalProps {
   customerName: string
 }
 
-const MAX_VISIBLE = 5
 const PHOTO_LIMIT = 5
 
 interface PhotoGridProps {
@@ -25,10 +24,12 @@ interface PhotoGridProps {
   onDeletePhoto: (photoId: string) => void
 }
 
+// 사진이 1장만 있어도 모달 너비가 꽉 차 보이도록, 항상 PHOTO_LIMIT칸 만큼의 자리를
+// 미리 확보해둠(채워진 사진 + 업로드 버튼 1칸 + 나머지는 빈 자리 표시만)
 function PhotoGrid({ photos, label, onPhotoClick, onUpload, onDeletePhoto }: PhotoGridProps) {
-  const visiblePhotos = photos.slice(0, MAX_VISIBLE)
-  const remainingCount = photos.length - MAX_VISIBLE
-  const atLimit = photos.length >= PHOTO_LIMIT
+  const visiblePhotos = photos.slice(0, PHOTO_LIMIT)
+  const atLimit = visiblePhotos.length >= PHOTO_LIMIT
+  const emptySlotCount = Math.max(0, PHOTO_LIMIT - visiblePhotos.length - (atLimit ? 0 : 1))
 
   return (
     <div className={styles.photoGroup}>
@@ -37,7 +38,15 @@ function PhotoGrid({ photos, label, onPhotoClick, onUpload, onDeletePhoto }: Pho
         {visiblePhotos.map((photo, i) => (
           <div key={photo.photo_id} className={styles.thumbnailWrap}>
             <button className={styles.thumbnail} onClick={() => onPhotoClick(i)}>
-              <img src={photo.url} alt={`${label} ${i + 1}`} className={styles.thumbnailImg} draggable={false} />
+              {/* <img> 대신 배경이미지 div로 렌더링 — iOS 사파리가 <img>를 길게 누르면 CSS로는
+                  못 끄는 시스템 레벨 이미지 미리보기(Live Text 등)를 띄워서, 아예 그 요소
+                  타입 자체를 피함 */}
+              <span
+                className={styles.thumbnailImg}
+                style={{ backgroundImage: `url(${photo.url})` }}
+                role="img"
+                aria-label={`${label} ${i + 1}`}
+              />
             </button>
             <button
               type="button"
@@ -52,16 +61,14 @@ function PhotoGrid({ photos, label, onPhotoClick, onUpload, onDeletePhoto }: Pho
             </button>
           </div>
         ))}
-        {remainingCount > 0 && (
-          <button className={`${styles.thumbnail} ${styles.thumbnailMore}`} onClick={() => onPhotoClick(MAX_VISIBLE)}>
-            <span className={styles.thumbnailMoreText}>+{remainingCount}</span>
-          </button>
-        )}
         {!atLimit && (
           <button className={`${styles.thumbnail} ${styles.thumbnailUpload}`} onClick={onUpload}>
             <MdAddPhotoAlternate size={22} />
           </button>
         )}
+        {Array.from({ length: emptySlotCount }).map((_, i) => (
+          <div key={`empty-${i}`} className={styles.thumbnailEmpty} />
+        ))}
       </div>
       <span className={styles.photoLimitHint}>
         {photos.length} / {PHOTO_LIMIT}장

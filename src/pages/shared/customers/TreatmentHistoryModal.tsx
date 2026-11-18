@@ -136,11 +136,13 @@ function PhotoGrid({
               className={styles.thumbnail}
               onClick={() => onPhotoClick(i)}
             >
-              <img
-                src={photo.url}
-                alt={`${label} ${i + 1}`}
+              {/* <img> 대신 배경이미지 div — iOS 사파리의 <img> 전용 길게 누르기 시스템
+                  미리보기를 원천 차단하기 위함 */}
+              <span
                 className={styles.thumbnailImg}
-                draggable={false}
+                style={{ backgroundImage: `url(${photo.url})` }}
+                role="img"
+                aria-label={`${label} ${i + 1}`}
               />
             </button>
             <button

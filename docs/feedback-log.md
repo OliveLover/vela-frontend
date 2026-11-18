@@ -41,3 +41,19 @@
 **요구사항**: (재재발) 배포 후에도 모바일에서 사진 누른 채 스크롤하면 여전히 확대됨 — `-webkit-user-drag` 계열 수정만으론 안 잡힘.
 
 **조치사항**: 이중 안전장치 추가 — 썸네일 버튼에 `touch-action: manipulation`(브라우저 제스처 인식 자체를 탭/세로스크롤로 제한)을 걸고, 썸네일 `<img>`엔 `pointer-events: none`을 추가해 터치가 이미지가 아니라 부모 버튼에서만 처리되게 함(브라우저가 "이미지 위 터치"로 인식해서 거는 특수 제스처 자체가 발동할 일이 없어짐). BookingPhotosModal/TreatmentHistoryModal/PhotoGalleryPage 썸네일 전부, 라이트박스 이미지엔 `touch-action`만 추가(탭으로 닫히는 동작 유지를 위해 `pointer-events: none`은 제외).
+
+**요구사항**: (3번째 재발) CSS 수정을 여러 번 거쳐도 로컬 모바일 테스트에서도 똑같이 재현됨. 확인해보니 사진만 커지고 모달 제목/버튼 등 나머지 UI는 그대로 — 즉 페이지 전체 pinch-zoom이 아니라 사진 요소 자체의 문제.
+
+**조치사항**: `-webkit-touch-callout` 등 CSS로 못 막혔던 건, iOS 사파리가 `<img>` 요소를 길게 누르면 뜨는 시스템 레벨 이미지 미리보기(Live Text 등 — CSS로 끌 수 없는 OS 기능)로 추정됨. 근본적으로 요소 타입 자체를 바꿔 회피 — 썸네일을 `<img>` 대신 `background-image`를 쓴 `<span>`(`role="img"`)으로 교체(BookingPhotosModal, TreatmentHistoryModal, PhotoGalleryPage 그리드 전부). 전체화면 라이트박스는 아직 재현 확인이 안 돼서 이번엔 그대로 둠.
+
+**요구사항**: (4번째 재발) `<img>`를 아예 없애고 배경이미지 div로 바꿔도 여전히 재현됨 — 사진을 누르고 아래로 드래그하면 조금씩 점점 커짐(드래그를 계속할수록 계속 커짐).
+
+**조치사항**: "계속 드래그할수록 계속 커진다"는 설명을 보고 핀치줌(두 손가락 확대)을 의심함 — 그동안 썼던 `touch-action: manipulation`은 더블탭 확대만 막고 **핀치줌은 막지 않는** 값이었던 게 원인으로 보임(핀터레스트 등 이미지 사이트들이 쓰는 방식 확인). `touch-action: pan-y`(세로 스크롤만 허용, 핀치줌 자체 차단)로 교체(BookingPhotosModal/TreatmentHistoryModal/PhotoGalleryPage/라이트박스 전부).
+
+**요구사항**: (5번째 재발, 최종 원인) `touch-action: pan-y`로도 여전히 재현 — 사용자가 직접 "고정크기로 해보자"고 제안.
+
+**조치사항**: 시험 삼아 썸네일을 상대 크기(1fr/aspect-ratio/%)에서 고정 px(90px)로 바꿔보니 더 이상 안 커짐 — 확인됨. 상대 크기 단위가 모바일 핀치줌 중 레이아웃 재계산과 얽혀 사진만 계속 커지던 게 진짜 원인이었음. BookingPhotosModal/TreatmentHistoryModal/PhotoGalleryPage의 썸네일·그리드 전부 고정 px로 교체해 해결.
+
+**요구사항**: BookingPhotosModal(시술 사진 모달)에서 사진이 1~2장만 있으면 레이아웃이 허전해 보임 — 5장 자리를 미리 확보해두자는 제안.
+
+**조치사항**: `PhotoGrid`가 항상 정확히 5칸을 보여주도록 변경 — 채워진 사진 + 업로드 버튼 1칸 + 나머지는 클릭 불가능한 빈 자리(`.thumbnailEmpty`)로 채움. 기존의 "+N장 더보기" 칸(사실상 죽은 코드였음, PHOTO_LIMIT과 MAX_VISIBLE이 같은 값이라 트리거될 일이 없었음)은 제거.
