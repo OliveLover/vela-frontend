@@ -38,6 +38,9 @@
   display: none;
   flex-direction: column;
   gap: 12px;
+  /* 하단에 고정으로 떠있는 FAB(예약하기/상담 등록) 2개가 마지막 목록 카드를 가리지
+     않도록, 스크롤 끝에 미리 여백을 확보해둠 */
+  padding-bottom: 160px;
 }
 
 /* ─── 예약 관리 레이아웃 (달력 사이드바 + 타임라인) ─── */

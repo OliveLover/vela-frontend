@@ -203,6 +203,8 @@
   display: none;
   flex-direction: column;
   gap: 12px;
+  /* 하단 고정 페이지네이션 바에 마지막 카드가 가려지지 않도록 여백 확보 */
+  padding-bottom: 70px;
 }
 
 .card {

@@ -86,7 +86,8 @@
   display: none;
   flex-direction: column;
   gap: 12px;
-  padding-bottom: 80px;
+  /* 하단 고정 FAB(72px~124px 영역)에 마지막 카드가 가려지지 않도록 여백 확보 */
+  padding-bottom: 140px;
 }
 
 .card {
