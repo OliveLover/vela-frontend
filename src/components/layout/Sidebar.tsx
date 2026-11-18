@@ -230,10 +230,16 @@ interface FlyoutPortalProps {
   onClose: () => void
 }
 
+// 플라이아웃 메뉴의 min-width(Sidebar.module.css)와 맞춰서, 화면 오른쪽 밖으로 잘려나가지
+// 않게 clamp하는 데 씀 — 모바일처럼 사이드바(드로어)가 화면 거의 전체를 차지하는 좁은
+// 화면에서, 버튼 바로 오른쪽에 그대로 띄우면 메뉴가 뷰포트 밖으로 넘어가 잘려 보였음
+const FLYOUT_WIDTH = 180
+
 function computeFlyoutPos(anchorEl: HTMLButtonElement | null) {
   if (!anchorEl) return { top: 0, left: 0 }
   const rect = anchorEl.getBoundingClientRect()
-  return { top: rect.top, left: rect.right + 4 }
+  const left = Math.min(rect.right + 4, window.innerWidth - FLYOUT_WIDTH - 8)
+  return { top: rect.top, left: Math.max(8, left) }
 }
 
 function FlyoutPortal({ anchorEl, children, onClose }: FlyoutPortalProps) {

@@ -413,8 +413,8 @@
 
 @media (max-width: 767px) {
   .sidebar {
-    width: 75vw !important;
-    max-width: 320px;
+    width: 68vw !important;
+    max-width: 260px;
     transform: translateX(-100%);
     transition: transform 0.25s ease;
   }
