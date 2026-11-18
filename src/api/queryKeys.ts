@@ -4,7 +4,7 @@ export const qk = {
   staffMe: () => ['staff-me'] as const,
   avatarPresets: () => ['account', 'avatar-presets'] as const,
   staffAvatarPresets: () => ['staff-me', 'avatar-presets'] as const,
-  dashboard: (userId: string) => ['dashboard', userId] as const,
+  dashboard: (userId: string, granularity: string, date: string) => ['dashboard', userId, granularity, date] as const,
   staffDashboard: (userId: string) => ['dashboard', 'staff', userId] as const,
 
   bookings: {

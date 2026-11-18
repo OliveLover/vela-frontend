@@ -44,6 +44,28 @@ export interface StaffDashboard {
   today_consultations: StaffTodayConsultation[]
 }
 
+export type DashboardGranularity = 'day' | 'month' | 'year'
+
+export interface DailyStatusCounts {
+  confirmed_count: number
+  cancelled_count: number
+  in_progress_count: number
+  paid_count: number
+  unpaid_count: number
+}
+
+export interface DayRevenuePoint {
+  day: number
+  this_amount: number | null
+  last_amount: number | null
+}
+
+export interface MonthRevenuePoint {
+  month: number
+  this_amount: number
+  last_amount: number
+}
+
 export interface Dashboard {
   today_booking_count: number
   today_booking_count_yesterday: number
@@ -58,4 +80,13 @@ export interface Dashboard {
   staff_today: StaffTodayStat[]
   consultation_today: StaffTodayStat[]
   unpaid_customers: UnpaidCustomer[]
+  // 일별/월별/연별 탭용(2026-11-18) — granularity에 해당하는 필드만 값이 있고 나머지는 null
+  granularity: DashboardGranularity
+  reference_date: string
+  daily_status_counts: DailyStatusCounts | null
+  daily_progress_percent: number | null
+  day_revenue: number | null
+  daily_revenue_trend: DayRevenuePoint[] | null
+  monthly_revenue_trend: MonthRevenuePoint[] | null
+  year_revenue: number | null
 }

@@ -2,9 +2,66 @@
   display: flex;
   flex-direction: column;
   gap: 20px;
-  /* 헤더(64px) + content 상하 패딩(24px*2)을 뺀 나머지를 화면 높이에 맞춤 — 하단 카드들이
-     이 안에서 flex: 1로 남는 공간을 채우고, 넘치는 목록은 카드 내부 스크롤로 처리 */
-  height: calc(100vh - 112px);
+  /* 2026-11-18 일별/월별/연별 탭 추가로 탭마다 콘텐츠 높이가 크게 달라져서, 뷰포트 높이에
+     맞추는 고정 높이 대신 자연스러운 페이지 스크롤로 변경(하단 카드는 각자 max-height로
+     스스로 길이를 제한) */
+  height: auto;
+}
+
+.headerControls {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+}
+
+.granularitySelector {
+  display: flex;
+  gap: 4px;
+  background: var(--color-bg-secondary);
+  border-radius: 10px;
+  padding: 4px;
+  border: 0.5px solid var(--color-border);
+}
+
+.granularityBtn {
+  padding: 6px 14px;
+  border: none;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--color-text-secondary);
+  font-size: 13px;
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s;
+}
+.granularityBtnActive {
+  background: var(--color-bg);
+  color: var(--color-primary);
+  font-weight: 600;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
+}
+
+.dateNav {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.dateNavBtn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border: none;
+  background: transparent;
+  color: var(--color-text-secondary);
+  border-radius: 8px;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+.dateNavBtn:hover {
+  background: var(--color-bg-secondary);
 }
 
 .pageLoader {
@@ -144,52 +201,116 @@
   gap: 12px;
 }
 
-/* ─── 바 차트 ────────────────────────────────── */
-.barChart {
-  display: flex;
-  align-items: flex-end;
-  gap: 8px;
-  height: 160px;
-}
-
-.barGroup {
-  flex: 1;
+/* ─── 일별 탭: 상태별 카드 + 진행률 (BookingsPage.tsx 모바일 "오늘" 탭과 동일한 패턴) ─── */
+.progressWrap {
+  background: var(--color-bg);
+  border: 0.5px solid var(--color-border);
+  border-radius: 12px;
+  padding: 14px 16px;
   display: flex;
   flex-direction: column;
-  align-items: center;
-  gap: 6px;
-  height: 100%;
+  gap: 8px;
 }
-
-.barValue {
-  font-size: 10px;
-  color: var(--color-text-secondary);
-  white-space: nowrap;
-}
-
-.barWrap {
-  flex: 1;
-  width: 100%;
+.progressHeader {
   display: flex;
-  align-items: flex-end;
+  justify-content: space-between;
+  align-items: center;
+}
+.progressLabel {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--color-text-secondary);
+}
+.progressPercent {
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--color-primary);
+}
+.progressBar {
+  height: 8px;
   background: var(--color-bg-secondary);
-  border-radius: 6px;
+  border-radius: 4px;
   overflow: hidden;
 }
-
-.bar {
-  width: 100%;
+.progressFill {
+  height: 100%;
   background: var(--color-primary);
-  border-radius: 6px;
-  opacity: 0.4;
-  transition: height 0.5s ease;
+  border-radius: 4px;
+  transition: width 0.5s ease;
 }
-.barCurrent {
-  opacity: 1;
+
+.statsGrid {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 12px;
 }
-.barLabel {
-  font-size: 11px;
+.statCard {
+  background: var(--color-bg);
+  border: 0.5px solid var(--color-border);
+  border-radius: 12px;
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.statLabel {
+  font-size: 12px;
   color: var(--color-text-secondary);
+  font-weight: 500;
+}
+.statValue {
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--color-text-primary);
+}
+.statPaid {
+  color: #22c55e;
+}
+.statUnpaidVal {
+  color: #d97706;
+}
+.statCancelled {
+  color: #9ca3af;
+}
+
+.bigNumber {
+  font-size: 26px;
+  font-weight: 700;
+  color: var(--color-text-primary);
+}
+
+/* ─── 월별 탭: 서비스 인기도 도넛 ────────────────── */
+.pieWrap {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.pieLegend {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  flex-shrink: 0;
+}
+.legendItem {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.legendDot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+.legendName {
+  font-size: 12px;
+  color: var(--color-text-secondary);
+  flex: 1;
+}
+.legendValue {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--color-text-primary);
 }
 
 /* ─── 서비스 인기도 ──────────────────────────── */
@@ -251,14 +372,12 @@
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   gap: 12px;
-  flex: 1;
-  min-height: 0;
 }
 
-/* 하단 카드: 헤더는 고정, 목록만 카드 내부에서 스크롤 */
+/* 하단 카드: 헤더는 고정, 목록이 길어지면 카드 자체 높이를 제한하고 내부에서 스크롤
+   (페이지가 이제 height: auto라 뷰포트에 맞출 필요 없이 고정 max-height만 두면 됨) */
 .bottomCard {
-  height: 100%;
-  min-height: 0;
+  max-height: 340px;
   overflow: hidden;
 }
 
@@ -443,19 +562,12 @@
   }
   .bottomGrid {
     grid-template-columns: 1fr;
-    flex: initial;
   }
-  /* 태블릿/모바일에서는 세로로 쌓이는 레이아웃이라 화면높이 고정+내부스크롤 대신
-     자연스러운 페이지 스크롤로 되돌림 */
-  .page {
-    height: auto;
+  .statsGrid {
+    grid-template-columns: repeat(3, 1fr);
   }
-  .bottomCard {
-    height: auto;
-    overflow: visible;
-  }
-  .cardScrollArea {
-    overflow: visible;
+  .headerControls {
+    flex-wrap: wrap;
   }
 }
 
@@ -463,20 +575,12 @@
   .summaryGrid {
     grid-template-columns: repeat(2, 1fr);
   }
-}
-
-/* 화면 "높이"가 낮을 땐(너비는 넓어도) 위쪽 카드+차트가 안 줄어들어서 bottomGrid가
-   거의 안 보이게 눌리는 문제 — 너비 좁을 때와 동일하게 자연스러운 페이지 스크롤로 전환 */
-@media (max-height: 800px) {
-  .page {
-    height: auto;
+  .statsGrid {
+    grid-template-columns: repeat(2, 1fr);
   }
-  .bottomCard {
-    height: auto;
-    overflow: visible;
-  }
-  .cardScrollArea {
-    overflow: visible;
+  .pageHeader {
+    flex-direction: column;
+    align-items: stretch;
   }
 }
 
