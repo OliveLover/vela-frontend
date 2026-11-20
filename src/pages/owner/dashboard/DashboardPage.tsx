@@ -121,6 +121,19 @@ function formatClock(d: Date) {
   return `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`
 }
 
+// 1초마다 갱신되는 시계 — Dashboard 컴포넌트 안에 state로 두면 매초 페이지 전체가 다시
+// 렌더링되면서 연별/기간조회 탭의 원형그래프까지 매초 데이터 배열이 새로 만들어져 애니메이션이
+// 계속 재시작되는(=그리는 게 느려 보이는) 원인이 됐음. 그래서 똑딱거림을 이 작은 컴포넌트
+// 안에만 가두고, 부모(Dashboard)는 전혀 다시 렌더링되지 않게 함
+function LiveClock() {
+  const [now, setNow] = useState(() => new Date())
+  useEffect(() => {
+    const timer = setInterval(() => setNow(new Date()), 1000)
+    return () => clearInterval(timer)
+  }, [])
+  return <span className={styles.progressClock}>{formatClock(now)}</span>
+}
+
 // 기간 조회 달력에 예약 있는 날짜를 점으로 표시하기 위한 "보고 있는 달" 범위 계산
 function getMonthRangeFromYM(year: number, month: number): [string, string] {
   const first = new Date(year, month, 1)
@@ -168,12 +181,6 @@ export default function Dashboard() {
   const userId = user?.userId ?? ''
   const shopId = (user ? getActiveShop(user)?.shop_id : undefined) ?? ''
   const theme = useThemeStore((s) => s.theme)
-  // 하루 진행률 장면 안에 시계처럼 실시간으로 보여주기 위함(1초마다 갱신)
-  const [now, setNow] = useState(() => new Date())
-  useEffect(() => {
-    const timer = setInterval(() => setNow(new Date()), 1000)
-    return () => clearInterval(timer)
-  }, [])
   const [granularity, setGranularity] = useState<DashboardGranularity>('day')
   const [refDate, setRefDate] = useState(() => todayStr())
   const [calendarModalOpen, setCalendarModalOpen] = useState(false)
@@ -689,7 +696,7 @@ export default function Dashboard() {
               <span className={styles.progressPercent}>{data.daily_progress_percent ?? 0}%</span>
             </div>
             <div className={`${styles.progressScene} ${theme === 'dark' ? styles.progressSceneDark : ''}`}>
-              <span className={styles.progressClock}>{formatClock(now)}</span>
+              <LiveClock />
               {theme === 'dark' ? (
                 <>
                   {PROGRESS_STARS.map((s, i) => (
