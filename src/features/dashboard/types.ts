@@ -60,10 +60,25 @@ export interface DayRevenuePoint {
   last_amount: number | null
 }
 
+export interface DayCountPoint {
+  day: number
+  this_count: number | null
+  last_count: number | null
+}
+
 export interface MonthRevenuePoint {
   month: number
-  this_amount: number
-  last_amount: number
+  amount: number
+}
+
+export interface PaymentMethodTotal {
+  method: 'CARD' | 'CASH' | 'TRANSFER'
+  amount: number
+}
+
+export interface MonthCountPoint {
+  month: number
+  count: number
 }
 
 export interface Dashboard {
@@ -87,6 +102,40 @@ export interface Dashboard {
   daily_progress_percent: number | null
   day_revenue: number | null
   daily_revenue_trend: DayRevenuePoint[] | null
+  daily_visited_customer_trend: DayCountPoint[] | null
   monthly_revenue_trend: MonthRevenuePoint[] | null
   year_revenue: number | null
+  year_booking_count: number | null
+  year_new_customer_count: number | null
+  year_payment_method_totals: PaymentMethodTotal[] | null
+  year_consultation_count: number | null
+  year_cancelled_count: number | null
+  year_noshow_count: number | null
+  year_visited_customer_count: number | null
+  monthly_visited_customer_trend: MonthCountPoint[] | null
+  // 월별 탭 요약카드용(2026-11-20) — 연별 탭과 같은 패턴을 그 달 범위로
+  month_stat_booking_count: number | null
+  month_stat_new_customer_count: number | null
+  month_stat_payment_method_totals: PaymentMethodTotal[] | null
+  month_stat_consultation_count: number | null
+  month_stat_cancelled_count: number | null
+  month_stat_noshow_count: number | null
+  month_stat_visited_customer_count: number | null
+  month_stat_revenue: number | null
+}
+
+// 대시보드 "기간 조회"(달력에서 범위 지정, 2026-11-20) — day/month/year 탭과 무관한 별도 애드혹 조회
+export interface RangeStats {
+  from: string
+  to: string
+  booking_count: number
+  new_customer_count: number
+  consultation_count: number
+  cancelled_count: number
+  noshow_count: number
+  visited_customer_count: number
+  revenue: number
+  unpaid_amount: number
+  payment_method_totals: PaymentMethodTotal[]
+  service_popularity: ServicePopularity[]
 }

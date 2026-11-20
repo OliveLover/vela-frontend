@@ -23,6 +23,11 @@ function invalidateCustomers(qc: ReturnType<typeof useQueryClient>) {
   if (userId) qc.invalidateQueries({ queryKey: qk.customers.all(userId) })
 }
 
+// useBookings.ts의 invalidateDashboard와 동일 — 그룹 결제/환불도 대시보드 집계에 영향을 주므로
+function invalidateDashboard(qc: ReturnType<typeof useQueryClient>) {
+  qc.invalidateQueries({ queryKey: ['dashboard'] })
+}
+
 export function useCreateBookingGroup(shopId: string) {
   const qc = useQueryClient()
   return useMutation({
@@ -30,6 +35,7 @@ export function useCreateBookingGroup(shopId: string) {
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: qk.bookings.all(shopId) })
       qc.invalidateQueries({ queryKey: qk.bookings.history(shopId) })
+      invalidateDashboard(qc)
       toast.success('예약이 추가됐어요')
     },
     onError: (err) => {
@@ -53,6 +59,7 @@ export function useProcessGroupPayment(shopId: string) {
         qc.invalidateQueries({ queryKey: qk.customers.bookings(b.customer_id) })
       }
       invalidateCustomers(qc)
+      invalidateDashboard(qc)
       const receiptNumber = group.bookings[0]?.receipt_number
       toast.success(receiptNumber ? `결제가 처리됐어요 (수납번호 ${receiptNumber})` : '결제가 처리됐어요')
     },
@@ -94,6 +101,7 @@ export function useRefundBookingGroup(shopId: string) {
         qc.invalidateQueries({ queryKey: qk.customers.bookings(b.customer_id) })
       }
       invalidateCustomers(qc)
+      invalidateDashboard(qc)
       toast.success('환불 처리됐어요')
     },
     onError: (err) => {

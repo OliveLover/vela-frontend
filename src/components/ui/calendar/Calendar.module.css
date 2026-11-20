@@ -224,6 +224,12 @@
   border: none;
 }
 
+/* 기간 선택 — 시작/끝 사이 */
+.cellInRange {
+  background: color-mix(in srgb, var(--color-primary) 15%, transparent);
+  border-radius: 0;
+}
+
 /* ─── 예약(이벤트) 있는 날짜 표시 점 ───────────── */
 .eventDots {
   display: flex;

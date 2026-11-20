@@ -31,6 +31,13 @@ function invalidateCustomers(qc: QueryClient) {
   if (userId) qc.invalidateQueries({ queryKey: qk.customers.all(userId) })
 }
 
+// 대시보드(일별/월별/연별 탭 + 기간 조회)는 예약 생성/결제/환불/삭제로 바뀌는 매출·미수금·
+// 방문자수 등을 전부 보여주는데, 쿼리키 구조가 종류마다 달라서(qk.dashboard/dashboardRange/
+// dashboardYearlyRevenue/staffDashboard 전부 첫 요소만 'dashboard'로 같음) 그 접두사로 한 번에 무효화함
+function invalidateDashboard(qc: QueryClient) {
+  qc.invalidateQueries({ queryKey: ['dashboard'] })
+}
+
 // 목록 캐시를 바로 갱신해 둬야 invalidateQueries의 refetch가 끝나기 전에 같은 예약을
 // 다시 열어도 방금 바뀐 상태(취소/노쇼/결제 등)가 곧바로 보임. 응답엔 shop_id가 안 담겨오니 기존 값 유지
 function mergeBookingIntoCache(qc: QueryClient, shopId: string, updated: Booking) {
@@ -63,6 +70,7 @@ export function useCreateBooking(shopId: string) {
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: qk.bookings.all(shopId) })
       qc.invalidateQueries({ queryKey: qk.bookings.history(shopId) })
+      invalidateDashboard(qc)
       toast.success('예약이 추가됐어요')
     },
     onError: (err) => {
@@ -83,6 +91,7 @@ export function useUpdateBooking(shopId: string) {
       qc.invalidateQueries({ queryKey: qk.bookings.history(shopId) })
       qc.invalidateQueries({ queryKey: qk.bookings.paymentHistoryAll(shopId) })
       invalidateCustomers(qc)
+      invalidateDashboard(qc)
       toast.success('예약이 수정됐어요')
     },
     onError: (err) => {
@@ -105,6 +114,7 @@ export function useProcessPayment(shopId: string) {
       qc.invalidateQueries({ queryKey: qk.bookings.paymentHistory(id) })
       qc.invalidateQueries({ queryKey: qk.customers.bookings(updated.customer_id) })
       invalidateCustomers(qc)
+      invalidateDashboard(qc)
       toast.success(updated.receipt_number ? `결제가 처리됐어요 (수납번호 ${updated.receipt_number})` : '결제가 처리됐어요')
     },
     onError: (err) => {
@@ -192,6 +202,7 @@ export function useRefundBooking(shopId: string) {
       qc.invalidateQueries({ queryKey: qk.bookings.refunds(id) })
       qc.invalidateQueries({ queryKey: qk.customers.bookings(updated.customer_id) })
       invalidateCustomers(qc)
+      invalidateDashboard(qc)
       toast.success('환불 처리됐어요')
     },
     onError: (err) => {
@@ -210,6 +221,7 @@ export function useDeleteBooking(shopId: string) {
       qc.invalidateQueries({ queryKey: qk.bookings.history(shopId) })
       qc.invalidateQueries({ queryKey: qk.bookings.paymentHistoryAll(shopId) })
       invalidateCustomers(qc)
+      invalidateDashboard(qc)
       toast.success('예약이 삭제됐어요')
     },
     onError: (err) => {

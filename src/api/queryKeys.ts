@@ -5,6 +5,8 @@ export const qk = {
   avatarPresets: () => ['account', 'avatar-presets'] as const,
   staffAvatarPresets: () => ['staff-me', 'avatar-presets'] as const,
   dashboard: (userId: string, granularity: string, date: string) => ['dashboard', userId, granularity, date] as const,
+  dashboardYearlyRevenue: (userId: string, year: number) => ['dashboard', 'yearly-revenue', userId, year] as const,
+  dashboardRange: (userId: string, from: string, to: string) => ['dashboard', 'range', userId, from, to] as const,
   staffDashboard: (userId: string) => ['dashboard', 'staff', userId] as const,
 
   bookings: {

@@ -24,6 +24,10 @@ interface CalendarProps {
   /** 처음 열렸을 때 보여줄 연/월(기본은 오늘) — 이미 선택된 날짜가 있으면 그 달부터 보여주기 위함 */
   initialYear?: number
   initialMonth?: number
+  /** 기간 선택(대시보드 "기간 조회" 등) — 둘 다 있으면 그 사이 날짜를 선으로 이어 보여줌.
+   * selectedDate와는 별개 용도라 함께 안 씀 */
+  rangeStart?: string | null
+  rangeEnd?: string | null
 }
 
 const WEEKDAYS = ['일', '월', '화', '수', '목', '금', '토']
@@ -63,6 +67,8 @@ export default function Calendar({
   maxYear,
   initialYear,
   initialMonth,
+  rangeStart,
+  rangeEnd,
 }: CalendarProps) {
   const today = new Date()
   const [currentYear, setCurrentYear] = useState(initialYear ?? today.getFullYear())
@@ -250,6 +256,8 @@ export default function Calendar({
           const event = eventMap[cell.dateStr]
           const isToday = cell.dateStr === todayStr
           const isSelected = cell.dateStr === selectedDate
+          const isRangeEdge = cell.dateStr === rangeStart || cell.dateStr === rangeEnd
+          const isInRange = !!rangeStart && !!rangeEnd && cell.dateStr > rangeStart && cell.dateStr < rangeEnd
           const hasEvent = !!event && cell.currentMonth
           const isSunday = cell.dayOfWeek === 0
           const isSaturday = cell.dayOfWeek === 6
@@ -261,7 +269,8 @@ export default function Calendar({
                 ${styles.cell}
                 ${!cell.currentMonth ? styles.cellOtherMonth : ''}
                 ${isToday ? styles.cellToday : ''}
-                ${isSelected ? styles.cellSelected : ''}
+                ${isSelected || isRangeEdge ? styles.cellSelected : ''}
+                ${isInRange ? styles.cellInRange : ''}
               `}
               onClick={() => {
                 if (cell.currentMonth && onDateClick) onDateClick(cell.dateStr)
