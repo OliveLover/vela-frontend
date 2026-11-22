@@ -5,8 +5,9 @@ export interface UserMe {
   email: string
   name: string
   phone?: string
-  role: 'OWNER' | 'MANAGER' | 'STAFF'
+  role: 'OWNER' | 'MANAGER' | 'STAFF' | 'SUPER_ADMIN'
   picture_url?: string
+  last_seen_changelog_at?: string
 }
 
 // 기본 제공 프로필 사진(S3 profile-image/default/ 아래 올려둔 것들) — key로 선택을 보냄

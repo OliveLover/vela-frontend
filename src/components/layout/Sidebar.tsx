@@ -10,7 +10,9 @@ import {
   MdClose,
   MdDashboard,
   MdFactCheck,
+  MdHelpOutline,
   MdLoyalty,
+  MdNewReleases,
   MdPeople,
   MdPerson,
   MdPhotoLibrary,
@@ -46,6 +48,9 @@ const menuByRole: Record<MenuRole, MenuItem[]> = {
     { label: '매장 관리', icon: <MdStore />, path: '/admin/shops' },
     { label: '구독 관리', icon: <MdCardMembership />, path: '/admin/subscriptions' },
     { label: '통계', icon: <MdBarChart />, path: '/admin/stats' },
+    { label: '점검모드', icon: <MdSettings />, path: '/admin/settings' },
+    { label: '변경 로그', icon: <MdNewReleases />, path: '/admin/changelog' },
+    { label: '튜토리얼', icon: <MdHelpOutline />, path: '/admin/tutorials' },
   ],
   ADMIN: [
     { label: '대시보드', icon: <MdDashboard />, path: '/admin/dashboard' },
@@ -298,10 +303,13 @@ function Sidebar({ drawerOpen, onDrawerChange }: SidebarProps) {
     ? getActiveShop(user)
     : undefined
   // 마이그레이션 중이라 핵심 로직(예약/고객/서비스/직원)에만 집중하려고 나머지 메뉴는 잠깐 숨김.
-  // 다시 다 보이게 하려면 .filter(...) 줄만 지우면 됨.
+  // 다시 다 보이게 하려면 .filter(...) 줄만 지우면 됨. SUPER_ADMIN/ADMIN은 이 마이그레이션과
+  // 무관한 별개 메뉴 세트라 이 필터 대상에서 제외(2026-11-22 — 안 그러면 관리자 메뉴가
+  // '대시보드' 하나만 남고 전부 숨겨짐)
   const VISIBLE_MENU_LABELS = new Set(['대시보드', '예약', '고객 관리', '서비스 관리', '회원권', '정기구독', '수납', '직원 관리', '관리'])
+  const isAdminRole = effectiveRole === 'SUPER_ADMIN' || effectiveRole === 'ADMIN'
   const menus: MenuItem[] = (menuByRole[effectiveRole] ?? []).filter((m) =>
-    VISIBLE_MENU_LABELS.has(m.label)
+    isAdminRole || VISIBLE_MENU_LABELS.has(m.label)
   )
 
   const closeFlyout = useCallback(() => {

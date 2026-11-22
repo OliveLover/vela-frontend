@@ -62,6 +62,12 @@ export const qk = {
     bookable: (userId: string) => ['staff', 'bookable', userId] as const,
   },
   settings: { all: (userId: string) => ['settings', userId] as const },
+  maintenance: () => ['maintenance'] as const,
+  changelog: { all: () => ['changelog'] as const },
+  tutorials: {
+    byRoute: (routePath: string) => ['tutorials', routePath] as const,
+    all: () => ['tutorials', 'all'] as const,
+  },
 
   plans: {
     all: () => ['plans'] as const,

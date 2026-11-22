@@ -14,7 +14,7 @@ const apiClient = axios.create({
 
 // 인증 없이 호출되는 엔드포인트 — 401이 나도 "로그인 실패" 자체 응답이지
 // "세션 만료"가 아니므로 토큰 첨부/refresh 재시도 대상에서 제외
-const PUBLIC_AUTH_PATHS = ['/auth/login', '/auth/signup', '/auth/reissue']
+const PUBLIC_AUTH_PATHS = ['/auth/login', '/auth/signup', '/auth/reissue', '/admin/auth/login']
 
 function isPublicAuthRequest(url?: string): boolean {
   return !!url && PUBLIC_AUTH_PATHS.some((path) => url.includes(path))

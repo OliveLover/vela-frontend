@@ -6,6 +6,10 @@ import AdminShopsPage from '../pages/admin/shops/ShopsPage.tsx'
 import AdminStatsPage from '../pages/admin/stats/StatsPage.tsx'
 import AdminSubscriptionsPage from '../pages/admin/subscriptions/SubscriptionsPage.tsx'
 import AdminUsersPage from '../pages/admin/users/UsersPage.tsx'
+import AdminLoginPage from '../pages/admin/auth/AdminLoginPage.tsx'
+import AdminSettingsPage from '../pages/admin/settings/SettingsPage.tsx'
+import AdminChangelogPage from '../pages/admin/changelog/ChangelogPage.tsx'
+import AdminTutorialsPage from '../pages/admin/tutorials/TutorialsPage.tsx'
 import ForgotPasswordPage from '../pages/auth/ForgotPasswordPage.tsx'
 import LoginPage from '../pages/auth/LoginPage.tsx'
 import ResetPasswordPage from '../pages/auth/ResetPasswordPage.tsx'
@@ -34,6 +38,8 @@ import PrivateRoute from './PrivateRoute.tsx'
 export const router = createBrowserRouter([
   { path: '/', element: <LandingPage /> },
   { path: '/login', element: <LoginPage /> },
+  // 메인 UI 어디에도 이 경로로 가는 링크를 안 둠 — URL을 직접 알아야만 접근 가능
+  { path: '/admin/login', element: <AdminLoginPage /> },
   { path: '/signup', element: <SignupPage /> },
   { path: '/verify-email', element: <VerifyEmailPage /> },
   { path: '/forgot-password', element: <ForgotPasswordPage /> },
@@ -96,6 +102,36 @@ export const router = createBrowserRouter([
       <PrivateRoute roles={['SUPER_ADMIN']}>
         <AppLayout>
           <AdminStatsPage />
+        </AppLayout>
+      </PrivateRoute>
+    ),
+  },
+  {
+    path: '/admin/settings',
+    element: (
+      <PrivateRoute roles={['SUPER_ADMIN']}>
+        <AppLayout>
+          <AdminSettingsPage />
+        </AppLayout>
+      </PrivateRoute>
+    ),
+  },
+  {
+    path: '/admin/changelog',
+    element: (
+      <PrivateRoute roles={['SUPER_ADMIN']}>
+        <AppLayout>
+          <AdminChangelogPage />
+        </AppLayout>
+      </PrivateRoute>
+    ),
+  },
+  {
+    path: '/admin/tutorials',
+    element: (
+      <PrivateRoute roles={['SUPER_ADMIN']}>
+        <AppLayout>
+          <AdminTutorialsPage />
         </AppLayout>
       </PrivateRoute>
     ),
