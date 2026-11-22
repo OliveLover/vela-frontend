@@ -1,76 +1,27 @@
-.list {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
-.card {
-  padding: 14px 16px;
-  border-radius: 12px;
-  border: 0.5px solid var(--color-border);
-  background: var(--color-bg);
-  cursor: pointer;
-  transition: border-color 0.15s;
-}
-
-.card:hover {
-  border-color: var(--color-primary);
-}
-
-.cardHeader {
+/* 다른 /admin/* 페이지들(플랜/사용자/매장 관리 등)은 아이콘만 있는 버튼이라 pageStyles.addBtn을
+   쓰지만, 이 페이지는 매장 쪽 기능 페이지(서비스/직원 관리)처럼 텍스트가 보이는 걸 선호해서
+   로컬로 따로 둠(2026-11-22) */
+.addBtn {
   display: flex;
   align-items: center;
-  gap: 10px;
-}
-
-.route {
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--color-primary);
-  background: var(--color-primary-light);
-  padding: 2px 8px;
-  border-radius: 6px;
-  flex: 1;
-  font-family: monospace;
-}
-
-.deleteBtn {
-  width: 28px;
-  height: 28px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  gap: 6px;
+  padding: 9px 16px;
+  background: var(--color-primary);
+  color: #fff;
   border: none;
-  border-radius: 6px;
-  background: transparent;
-  color: var(--color-text-secondary);
-  cursor: pointer;
-  transition: background 0.15s, color 0.15s;
-}
-
-.deleteBtn:hover {
-  background: var(--color-danger-bg);
-  color: var(--color-danger);
-}
-
-.title {
-  margin-top: 8px;
-  font-size: 15px;
-  font-weight: 600;
-  color: var(--color-text-primary);
-}
-
-.content {
-  margin-top: 4px;
-  font-size: 13px;
-  color: var(--color-text-secondary);
-  line-height: 1.5;
-  white-space: pre-line;
-}
-
-.empty {
-  padding: 40px 0;
-  text-align: center;
-  color: var(--color-text-secondary);
+  border-radius: 10px;
   font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+
+.addBtn:hover {
+  background: var(--color-primary-hover);
+}
+
+@media (max-width: 1279px) {
+  .addBtn {
+    display: none;
+  }
 }

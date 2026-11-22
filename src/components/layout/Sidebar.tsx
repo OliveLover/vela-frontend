@@ -12,7 +12,7 @@ import {
   MdFactCheck,
   MdHelpOutline,
   MdLoyalty,
-  MdNewReleases,
+  MdOutlineCampaign,
   MdPeople,
   MdPerson,
   MdPhotoLibrary,
@@ -49,7 +49,7 @@ const menuByRole: Record<MenuRole, MenuItem[]> = {
     { label: '구독 관리', icon: <MdCardMembership />, path: '/admin/subscriptions' },
     { label: '통계', icon: <MdBarChart />, path: '/admin/stats' },
     { label: '점검모드', icon: <MdSettings />, path: '/admin/settings' },
-    { label: '변경 로그', icon: <MdNewReleases />, path: '/admin/changelog' },
+    { label: '공지사항', icon: <MdOutlineCampaign />, path: '/admin/changelog' },
     { label: '튜토리얼', icon: <MdHelpOutline />, path: '/admin/tutorials' },
   ],
   ADMIN: [

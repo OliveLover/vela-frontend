@@ -1,6 +1,10 @@
 import { useState } from 'react'
 import Modal from '../../../components/ui/modal/Modal.tsx'
-import type { ChangelogEntry, ChangelogEntryInput } from '../../../features/changelog/types.ts'
+import RichTextEditor from '../../../components/ui/richtext/RichTextEditor.tsx'
+import { uploadChangelogImage } from '../../../features/changelog/api/changelog.api.ts'
+import { changelogTypeLabel, changelogTypeOrder } from '../../../features/changelog/constants.ts'
+import type { ChangelogEntry, ChangelogEntryInput, ChangelogType } from '../../../features/changelog/types.ts'
+import { stripHtml } from '../../../utils/stripHtml.ts'
 import styles from './ChangelogFormModal.module.css'
 
 interface ChangelogFormModalProps {
@@ -11,20 +15,29 @@ interface ChangelogFormModalProps {
 }
 
 interface FormState {
+  type: ChangelogType
   version: string
   title: string
   description: string
   released_at: string
+  is_active: boolean
 }
 
 function todayStr(): string {
   return new Date().toISOString().slice(0, 10)
 }
 
-const defaultForm: FormState = { version: '', title: '', description: '', released_at: todayStr() }
+const defaultForm: FormState = { type: 'NOTICE', version: '', title: '', description: '', released_at: todayStr(), is_active: true }
 
 function toFormState(entry: ChangelogEntry): FormState {
-  return { version: entry.version, title: entry.title, description: entry.description, released_at: entry.released_at }
+  return {
+    type: entry.type,
+    version: entry.version ?? '',
+    title: entry.title,
+    description: entry.description,
+    released_at: entry.released_at,
+    is_active: entry.is_active,
+  }
 }
 
 export default function ChangelogFormModal({ isOpen, onClose, entry, onSave }: ChangelogFormModalProps) {
@@ -38,40 +51,75 @@ export default function ChangelogFormModal({ isOpen, onClose, entry, onSave }: C
     setForm(entry ? toFormState(entry) : defaultForm)
   }
 
-  const set = (key: keyof FormState, value: string) => setForm((prev) => ({ ...prev, [key]: value }))
+  const set = (key: keyof Omit<FormState, 'type' | 'is_active'>, value: string) => setForm((prev) => ({ ...prev, [key]: value }))
+  const setType = (type: ChangelogType) => setForm((prev) => ({ ...prev, type }))
+
+  const isUpdate = form.type === 'UPDATE'
+  const isInvalid =
+    !form.title.trim() ||
+    !stripHtml(form.description).trim() ||
+    !form.released_at ||
+    (isUpdate && !form.version.trim())
 
   const handleSubmit = () => {
-    if (!form.version.trim() || !form.title.trim() || !form.description.trim()) return
-    onSave(form)
+    onSave({ ...form, version: isUpdate ? form.version.trim() : null })
   }
 
   return (
     <Modal
       isOpen={isOpen}
       onClose={onClose}
-      title={entry ? '변경 로그 수정' : '변경 로그 추가'}
-      size="md"
+      title={entry ? '공지사항 수정' : '공지사항 추가'}
+      size="lg"
       footer={
         <>
           <button className={styles.cancelBtn} onClick={onClose}>취소</button>
-          <button className={styles.saveBtn} onClick={handleSubmit}>저장</button>
+          <button className={styles.saveBtn} onClick={handleSubmit} disabled={isInvalid}>저장</button>
         </>
       }
     >
       <div className={styles.form}>
-        <div className={styles.row2}>
-          <div className={styles.field}>
-            <label className={styles.label}>버전</label>
-            <input
-              className={styles.input}
-              type="text"
-              placeholder="예: 1.4.0"
-              value={form.version}
-              onChange={(e) => set('version', e.target.value)}
-            />
+        <div className={styles.field}>
+          <label className={styles.label}>유형</label>
+          <div className={styles.typeRow}>
+            {changelogTypeOrder.map((t) => (
+              <button
+                key={t}
+                type="button"
+                className={`${styles.typeChip} ${styles[`type${t}`]} ${form.type === t ? styles.typeChipActive : ''}`}
+                onClick={() => setType(t)}
+              >
+                {changelogTypeLabel[t]}
+              </button>
+            ))}
           </div>
+        </div>
+
+        {isUpdate ? (
+          <div className={styles.row2}>
+            <div className={styles.field}>
+              <label className={styles.label}>버전 <span className={styles.required}>*</span></label>
+              <input
+                className={styles.input}
+                type="text"
+                placeholder="버전을 입력하세요."
+                value={form.version}
+                onChange={(e) => set('version', e.target.value)}
+              />
+            </div>
+            <div className={styles.field}>
+              <label className={styles.label}>게시일 <span className={styles.required}>*</span></label>
+              <input
+                className={styles.input}
+                type="date"
+                value={form.released_at}
+                onChange={(e) => set('released_at', e.target.value)}
+              />
+            </div>
+          </div>
+        ) : (
           <div className={styles.field}>
-            <label className={styles.label}>릴리즈일</label>
+            <label className={styles.label}>게시일 <span className={styles.required}>*</span></label>
             <input
               className={styles.input}
               type="date"
@@ -79,10 +127,10 @@ export default function ChangelogFormModal({ isOpen, onClose, entry, onSave }: C
               onChange={(e) => set('released_at', e.target.value)}
             />
           </div>
-        </div>
+        )}
 
         <div className={styles.field}>
-          <label className={styles.label}>제목</label>
+          <label className={styles.label}>제목 <span className={styles.required}>*</span></label>
           <input
             className={styles.input}
             type="text"
@@ -93,13 +141,21 @@ export default function ChangelogFormModal({ isOpen, onClose, entry, onSave }: C
         </div>
 
         <div className={styles.field}>
-          <label className={styles.label}>설명</label>
-          <textarea
-            className={styles.textarea}
-            rows={5}
-            placeholder="변경 내용을 입력하세요"
+          <label className={styles.label}>설명 <span className={styles.required}>*</span></label>
+          <RichTextEditor
             value={form.description}
-            onChange={(e) => set('description', e.target.value)}
+            onChange={(html) => setForm((prev) => ({ ...prev, description: html }))}
+            placeholder="변경 내용을 입력하세요"
+            onUploadImage={uploadChangelogImage}
+          />
+        </div>
+
+        <div className={styles.toggleRow}>
+          <span className={styles.label}>활성화</span>
+          <button
+            type="button"
+            className={`${styles.toggle} ${form.is_active ? styles.toggleOn : ''}`}
+            onClick={() => setForm((prev) => ({ ...prev, is_active: !prev.is_active }))}
           />
         </div>
       </div>

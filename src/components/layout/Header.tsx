@@ -1,6 +1,6 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { IoLogOutOutline, IoNotificationsOutline } from 'react-icons/io5'
-import { MdHelpOutline, MdKeyboardArrowDown, MdNewReleases, MdPerson } from 'react-icons/md'
+import { MdHelpOutline, MdKeyboardArrowDown, MdOutlineCampaign, MdPerson } from 'react-icons/md'
 import { RiPushpin2Fill, RiPushpinLine } from 'react-icons/ri'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { useMe } from '../../features/account/api/useAccount.ts'
@@ -9,6 +9,7 @@ import { getActivityTargetRoute, getActivityVisual, splitActorFromMessage } from
 import { useActivityStream } from '../../features/notifications/useActivityStream.ts'
 import { useTutorial } from '../../features/tutorials/api/useTutorials.ts'
 import { useAuth } from '../../hooks/useAuth.ts'
+import ChangelogViewerModal from '../../pages/admin/changelog/ChangelogViewerModal.tsx'
 import { getActiveShop, useAuthStore } from '../../store/authStore.ts'
 import { useNotificationStore } from '../../store/notificationStore.ts'
 import { toast } from '../../store/toastStore.ts'
@@ -19,6 +20,15 @@ import { routeLabels } from '../../utils/routeLabels.ts'
 import Modal from '../ui/modal/Modal.tsx'
 import PulseDot from '../ui/dot/PulseDot.tsx'
 import styles from './Header.module.css'
+
+const CHANGELOG_DISMISSED_KEY = 'vela_changelog_dismissed_date'
+// 페이지 내 이동(라우트 전환)마다 Header가 다시 마운트돼도 팝업이 또 뜨지 않도록, 모듈
+// 스코프에 "이번 로드에서 이미 띄웠는지"를 들고 있음 — 새로고침/새 창에서는 다시 초기화됨
+let autoPopupShownThisLoad = false
+
+function todayDateStr(): string {
+  return new Date().toISOString().slice(0, 10)
+}
 
 function Header() {
   const navigate = useNavigate()
@@ -31,8 +41,7 @@ function Header() {
   const [notifOpen, setNotifOpen] = useState(false)
   const notifRef = useRef<HTMLDivElement>(null)
   const { activities, unseenCount, markAllSeen } = useNotificationStore()
-  const [changelogOpen, setChangelogOpen] = useState(false)
-  const changelogRef = useRef<HTMLDivElement>(null)
+  const [changelogViewerOpen, setChangelogViewerOpen] = useState(false)
   const effectiveRole = !user
     ? 'STAFF'
     : user.role === 'SUPER_ADMIN' || user.role === 'ADMIN'
@@ -48,12 +57,50 @@ function Header() {
   // (MANAGER/STAFF는 ShopUser만 있고 User가 없어서 lastSeenChangelogAt을 추적할 길이 없음,
   // 2026-10-24 User/ShopUser 분리 — 그래서 이 role들은 뱃지 자체를 숨김)
   const canTrackChangelog = effectiveRole === 'OWNER' || effectiveRole === 'SUPER_ADMIN'
-  const { data: changelogEntries = [] } = useChangelog()
+  const { data: allChangelogEntries = [] } = useChangelog()
+  // 관리자가 비활성화한 공지는 관리 화면(그리드)에는 계속 보이지만, 일반 사용자에게 뜨는
+  // 이 알림 목록/뱃지 계산에서는 제외함(2026-11-22)
+  const changelogEntries = useMemo(() => allChangelogEntries.filter((e) => e.is_active), [allChangelogEntries])
   const { data: me } = useMe(canTrackChangelog)
   const markChangelogSeenMut = useMarkChangelogSeen()
   const unseenChangelogCount = canTrackChangelog
     ? changelogEntries.filter((entry) => !me?.last_seen_changelog_at || new Date(entry.released_at) > new Date(me.last_seen_changelog_at)).length
     : 0
+
+  const openChangelogViewer = () => setChangelogViewerOpen(true)
+
+  const handleDismissChangelogToday = () => {
+    localStorage.setItem(CHANGELOG_DISMISSED_KEY, todayDateStr())
+    setChangelogViewerOpen(false)
+  }
+
+  // 뷰어가 열릴 때(수동 클릭이든 아래 자동 팝업이든) 안 읽은 공지가 있으면 읽음 처리하고,
+  // "이번 로드에서 이미 띄웠음" 모듈 플래그도 여기서 세움(렌더링 중엔 외부 변수를 못 바꾸므로
+  // 실제 부수효과는 effect 안에서만 함)
+  useEffect(() => {
+    if (!changelogViewerOpen) return
+    autoPopupShownThisLoad = true
+    if (unseenChangelogCount > 0) markChangelogSeenMut.mutate()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [changelogViewerOpen])
+
+  // 로그인/새로고침 직후 공지사항이 있으면 한 번 자동으로 띄움 — "오늘 하루 보지 않기"를
+  // 누른 날짜와 오늘이 같으면 건너뜀(2026-11-22). 데이터 로딩 전엔 판단 불가하므로, 렌더링
+  // 중 비교 패턴으로 "이번 로드에서 평가해봤는지"를 추적함(useEffect 안에서 setState하는 걸
+  // 피하기 위함)
+  const [autoPopupChecked, setAutoPopupChecked] = useState(false)
+  if (!autoPopupChecked && !autoPopupShownThisLoad && changelogEntries.length > 0) {
+    setAutoPopupChecked(true)
+    let dismissedDate: string | null
+    try {
+      dismissedDate = localStorage.getItem(CHANGELOG_DISMISSED_KEY)
+    } catch {
+      dismissedDate = null
+    }
+    if (dismissedDate !== todayDateStr()) {
+      setChangelogViewerOpen(true)
+    }
+  }
 
   // 화면별 튜토리얼 — 현재 경로에 등록된 내용이 있을 때만 도움말 버튼을 보여줌
   const { data: tutorial } = useTutorial(location.pathname)
@@ -114,17 +161,6 @@ function Header() {
     document.addEventListener('mousedown', handleOutside)
     return () => document.removeEventListener('mousedown', handleOutside)
   }, [notifOpen])
-
-  useEffect(() => {
-    if (!changelogOpen) return
-    const handleOutside = (e: MouseEvent) => {
-      if (changelogRef.current && !changelogRef.current.contains(e.target as Node)) {
-        setChangelogOpen(false)
-      }
-    }
-    document.addEventListener('mousedown', handleOutside)
-    return () => document.removeEventListener('mousedown', handleOutside)
-  }, [changelogOpen])
 
   const handleSignOut = () => {
     setAccountMenuOpen(false)
@@ -255,47 +291,17 @@ function Header() {
         </div>
 
         {/* 버전 변경 로그 — 기존 매장 알림(useNotificationStore/useActivityStream)과는 완전히
-            별개 데이터/아이콘(2026-11-22) */}
+            별개 데이터/아이콘(2026-11-22). 작은 드롭다운 없이 클릭하면 바로 전체 뷰어 모달이 열림 */}
         {canTrackChangelog && (
-          <div className={styles.notifWrap} ref={changelogRef}>
-            <button
-              type="button"
-              className={styles.iconBtn}
-              onClick={() => {
-                setChangelogOpen((v) => !v)
-                if (!changelogOpen && unseenChangelogCount > 0) markChangelogSeenMut.mutate()
-              }}
-              title="업데이트 소식"
-            >
-              <MdNewReleases size={16} />
-              {unseenChangelogCount > 0 && <PulseDot right={2} />}
-            </button>
-
-            {changelogOpen && (
-              <div className={styles.notifDropdown}>
-                <div className={styles.notifHeader}>업데이트 소식</div>
-                {changelogEntries.length === 0 ? (
-                  <div className={styles.notifEmpty}>
-                    <MdNewReleases size={24} className={styles.notifEmptyIcon} />
-                    아직 소식이 없어요
-                  </div>
-                ) : (
-                  <div className={styles.notifList}>
-                    {changelogEntries.map((entry) => (
-                      <div key={entry.id} className={styles.notifItem}>
-                        <div className={styles.notifBody}>
-                          <span className={styles.notifMessage}>
-                            <strong className={styles.notifActor}>v{entry.version}</strong> {entry.title}
-                          </span>
-                          <span className={styles.notifTime}>{entry.description}</span>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </div>
-            )}
-          </div>
+          <button
+            type="button"
+            className={styles.iconBtn}
+            onClick={openChangelogViewer}
+            title="공지사항"
+          >
+            <MdOutlineCampaign size={16} />
+            {unseenChangelogCount > 0 && <PulseDot right={2} />}
+          </button>
         )}
 
         {/* 유저 */}
@@ -364,6 +370,13 @@ function Header() {
           <p className={styles.tutorialContent}>{tutorial.content}</p>
         </Modal>
       )}
+
+      <ChangelogViewerModal
+        isOpen={changelogViewerOpen}
+        onClose={() => setChangelogViewerOpen(false)}
+        onDismissToday={handleDismissChangelogToday}
+        entries={changelogEntries}
+      />
     </header>
   )
 }

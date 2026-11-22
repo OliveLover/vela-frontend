@@ -1,0 +1,101 @@
+.wrap {
+  border: 0.5px solid var(--color-border);
+  border-radius: 8px;
+  background: var(--color-bg);
+  overflow: hidden;
+}
+
+.toolbar {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 6px 8px;
+  border-bottom: 0.5px solid var(--color-border);
+  background: var(--color-bg-secondary);
+  flex-wrap: wrap;
+}
+
+.toolBtn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--color-text-secondary);
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s;
+}
+
+.toolBtn:hover {
+  background: var(--color-bg);
+  color: var(--color-text-primary);
+}
+
+.toolBtnActive {
+  background: var(--color-primary-light);
+  color: var(--color-primary);
+}
+
+.toolbarDivider {
+  width: 1px;
+  height: 18px;
+  background: var(--color-border);
+  margin: 0 4px;
+}
+
+.hiddenFileInput {
+  display: none;
+}
+
+.editorContent {
+  min-height: 180px;
+  max-height: 420px;
+  overflow-y: auto;
+  padding: 10px 12px;
+  font-size: 14px;
+  color: var(--color-text-primary);
+  line-height: 1.6;
+}
+
+.editorContent:focus {
+  outline: none;
+}
+
+.editorContent :global(p) {
+  margin: 0 0 8px;
+}
+
+.editorContent :global(h2) {
+  font-size: 18px;
+  font-weight: 700;
+  margin: 12px 0 8px;
+}
+
+.editorContent :global(h3) {
+  font-size: 15px;
+  font-weight: 700;
+  margin: 10px 0 6px;
+}
+
+.editorContent :global(ul),
+.editorContent :global(ol) {
+  padding-left: 20px;
+  margin: 0 0 8px;
+}
+
+.editorContent :global(.is-editor-empty:first-child::before) {
+  content: attr(data-placeholder);
+  float: left;
+  height: 0;
+  color: var(--color-text-secondary);
+  pointer-events: none;
+}
+
+.image {
+  max-width: 100%;
+  border-radius: 8px;
+  margin: 8px 0;
+}

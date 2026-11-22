@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { MdArrowBack, MdClose } from 'react-icons/md'
+import { useIsMobile } from '../../../hooks/useIsMobile.ts'
 import styles from './Modal.module.css'
 
 // 모달이 겹쳐 열렸을 때 Esc가 가장 위(마지막에 열린) 모달만 닫도록 관리하는 스택
@@ -12,6 +13,9 @@ interface ModalProps {
   title: string
   children: React.ReactNode
   size?: 'sm' | 'md' | 'lg'
+  // size 프리셋(최대 760px)보다 더 넓게 써야 하는 소수의 경우(2단 패널 레이아웃 등)를 위한
+  // 탈출구 — 지정하면 그 값이 size의 max-width를 덮어씀(모바일 바텀시트에서는 무시됨)
+  maxWidth?: number | string
   footer?: React.ReactNode
 }
 
@@ -21,8 +25,12 @@ function Modal({
   title,
   children,
   size = 'md',
+  maxWidth,
   footer,
 }: ModalProps) {
+  // 바텀시트로 바뀌는 구간(1279px 이하)에서는 maxWidth를 무시해야 전체 폭 시트가 유지됨
+  const isSheetBreakpoint = useIsMobile(1279)
+  const effectiveMaxWidth = isSheetBreakpoint ? undefined : maxWidth
   const modalRef = useRef<HTMLDivElement>(null)
   const [pos, setPos] = useState<{ x: number; y: number } | null>(null)
   const [dragY, setDragY] = useState(0)
@@ -178,11 +186,13 @@ function Modal({
                 top: pos.y,
                 margin: 0,
                 outline: 'none',
+                maxWidth: effectiveMaxWidth,
                 transform: dragY ? `translateY(${dragY}px)` : undefined,
                 transition: isDragging ? 'none' : undefined,
               }
             : {
                 outline: 'none',
+                maxWidth: effectiveMaxWidth,
                 transform: dragY ? `translateY(${dragY}px)` : undefined,
                 transition: isDragging ? 'none' : undefined,
               }

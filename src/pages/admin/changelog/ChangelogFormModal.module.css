@@ -22,6 +22,10 @@
   color: var(--color-text-secondary);
 }
 
+.required {
+  color: var(--color-danger);
+}
+
 .input {
   padding: 10px 12px;
   border: 0.5px solid var(--color-border);
@@ -35,6 +39,42 @@
 .input:focus {
   outline: none;
   border-color: var(--color-primary);
+}
+
+.typeRow {
+  display: flex;
+  gap: 8px;
+}
+
+.typeChip {
+  flex: 1;
+  padding: 9px 0;
+  border: 0.5px solid var(--color-border);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--color-text-secondary);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s, color 0.15s;
+}
+
+.typeChipActive.typeNOTICE {
+  background: color-mix(in srgb, var(--color-info) 15%, transparent);
+  border-color: var(--color-info);
+  color: var(--color-info);
+}
+
+.typeChipActive.typeUPDATE {
+  background: color-mix(in srgb, var(--color-success) 15%, transparent);
+  border-color: var(--color-success);
+  color: var(--color-success);
+}
+
+.typeChipActive.typeURGENT {
+  background: color-mix(in srgb, var(--color-danger) 15%, transparent);
+  border-color: var(--color-danger);
+  color: var(--color-danger);
 }
 
 .textarea {
@@ -53,6 +93,44 @@
 .textarea:focus {
   outline: none;
   border-color: var(--color-primary);
+}
+
+.toggleRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.toggle {
+  width: 40px;
+  height: 22px;
+  border-radius: 11px;
+  background: var(--color-border);
+  border: none;
+  cursor: pointer;
+  position: relative;
+  transition: background 0.2s;
+  flex-shrink: 0;
+}
+
+.toggle::after {
+  content: '';
+  position: absolute;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: white;
+  top: 3px;
+  left: 3px;
+  transition: transform 0.2s;
+}
+
+.toggleOn {
+  background: var(--color-primary);
+}
+
+.toggleOn::after {
+  transform: translateX(18px);
 }
 
 .cancelBtn {
@@ -78,6 +156,11 @@
   font-size: 14px;
   font-weight: 500;
   cursor: pointer;
+}
+
+.saveBtn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
 }
 
 .saveBtn:hover {

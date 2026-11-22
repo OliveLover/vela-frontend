@@ -1,0 +1,234 @@
+.empty {
+  padding: 40px 0;
+  text-align: center;
+  color: var(--color-text-secondary);
+  font-size: 14px;
+}
+
+.layout {
+  display: flex;
+  gap: 16px;
+  height: 65vh;
+}
+
+.list {
+  width: 220px;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  overflow-y: auto;
+  padding-right: 6px;
+  border-right: 0.5px solid var(--color-border);
+}
+
+.listItem {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  align-items: flex-start;
+  text-align: left;
+  padding: 10px 12px 10px 10px;
+  border: none;
+  border-left: 3px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+
+.listItem:hover {
+  background: var(--color-bg-secondary);
+}
+
+.listItemActive {
+  background: var(--color-primary-light);
+}
+
+.listItemNOTICE {
+  border-left-color: var(--color-info);
+}
+
+.listItemUPDATE {
+  border-left-color: var(--color-success);
+}
+
+.listItemURGENT {
+  border-left-color: var(--color-danger);
+}
+
+.listItemTitle {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--color-text-primary);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.listItemDate {
+  font-size: 11px;
+  color: var(--color-text-secondary);
+}
+
+.detail {
+  flex: 1;
+  min-width: 0;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+
+.detailHeader {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.version {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--color-primary);
+  background: var(--color-primary-light);
+  padding: 2px 8px;
+  border-radius: 6px;
+}
+
+.date {
+  font-size: 13px;
+  color: var(--color-text-secondary);
+}
+
+.title {
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--color-text-primary);
+  margin: 0 0 16px;
+}
+
+.content {
+  font-size: 14px;
+  color: var(--color-text-primary);
+  line-height: 1.7;
+}
+
+.content :global(p) {
+  margin: 0 0 10px;
+}
+
+.content :global(h2) {
+  font-size: 18px;
+  font-weight: 700;
+  margin: 16px 0 8px;
+}
+
+.content :global(h3) {
+  font-size: 15px;
+  font-weight: 700;
+  margin: 12px 0 6px;
+}
+
+.content :global(ul),
+.content :global(ol) {
+  padding-left: 20px;
+  margin: 0 0 10px;
+}
+
+.content :global(img) {
+  max-width: 100%;
+  border-radius: 8px;
+  margin: 10px 0;
+}
+
+.dismissCheckboxLabel {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-right: auto;
+  font-size: 13px;
+  color: var(--color-text-secondary);
+  cursor: pointer;
+  user-select: none;
+}
+
+.dismissCheckbox {
+  width: 16px;
+  height: 16px;
+  cursor: pointer;
+  accent-color: var(--color-primary);
+}
+
+.closeBtn {
+  padding: 9px 20px;
+  border: none;
+  border-radius: 8px;
+  background: var(--color-primary);
+  color: #fff;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+
+.closeBtn:hover {
+  background: var(--color-primary-hover);
+}
+
+/* 모바일(767px 이하): 카드 목록 → 탭하면 상세, 뒤로가기로 목록 복귀 */
+.mobileCardList {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 70vh;
+  overflow-y: auto;
+}
+
+.mobileCard {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  align-items: flex-start;
+  text-align: left;
+  padding: 12px 12px 12px 10px;
+  /* border 축약 대신 좌측만 따로 뺌 — border-left-color는 여기서 전혀 안 정하고
+     .listItemNOTICE 등(타입별 색) 쪽에만 맡겨둬야, 소스 순서와 무관하게 항상 그 색이
+     적용됨(축약 속성을 쓰면 다른 세 변 색 지정하려다 좌측 color까지 같이 덮어써버림) */
+  border-top: 0.5px solid var(--color-border);
+  border-right: 0.5px solid var(--color-border);
+  border-bottom: 0.5px solid var(--color-border);
+  border-left-width: 3px;
+  border-left-style: solid;
+  border-radius: 8px;
+  background: transparent;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+
+.mobileCard:hover {
+  background: var(--color-bg-secondary);
+}
+
+.mobileCardTitle {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--color-text-primary);
+}
+
+.mobileDetail {
+  max-height: 70vh;
+  overflow-y: auto;
+}
+
+.mobileBackBtn {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0;
+  margin-bottom: 14px;
+  border: none;
+  background: transparent;
+  color: var(--color-text-secondary);
+  font-size: 13px;
+  cursor: pointer;
+}

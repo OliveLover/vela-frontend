@@ -29,8 +29,9 @@ export default function TutorialFormModal({ isOpen, onClose, tutorial, onSave }:
 
   const set = (key: keyof TutorialInput, value: string) => setForm((prev) => ({ ...prev, [key]: value }))
 
+  const isInvalid = !form.route_path.trim() || !form.title.trim() || !form.content.trim()
+
   const handleSubmit = () => {
-    if (!form.route_path.trim() || !form.title.trim() || !form.content.trim()) return
     onSave(form)
   }
 
@@ -43,13 +44,13 @@ export default function TutorialFormModal({ isOpen, onClose, tutorial, onSave }:
       footer={
         <>
           <button className={styles.cancelBtn} onClick={onClose}>취소</button>
-          <button className={styles.saveBtn} onClick={handleSubmit}>저장</button>
+          <button className={styles.saveBtn} onClick={handleSubmit} disabled={isInvalid}>저장</button>
         </>
       }
     >
       <div className={styles.form}>
         <div className={styles.field}>
-          <label className={styles.label}>경로</label>
+          <label className={styles.label}>경로 <span className={styles.required}>*</span></label>
           <input
             className={styles.input}
             type="text"
@@ -62,7 +63,7 @@ export default function TutorialFormModal({ isOpen, onClose, tutorial, onSave }:
         </div>
 
         <div className={styles.field}>
-          <label className={styles.label}>제목</label>
+          <label className={styles.label}>제목 <span className={styles.required}>*</span></label>
           <input
             className={styles.input}
             type="text"
@@ -73,7 +74,7 @@ export default function TutorialFormModal({ isOpen, onClose, tutorial, onSave }:
         </div>
 
         <div className={styles.field}>
-          <label className={styles.label}>내용</label>
+          <label className={styles.label}>내용 <span className={styles.required}>*</span></label>
           <textarea
             className={styles.textarea}
             rows={6}
