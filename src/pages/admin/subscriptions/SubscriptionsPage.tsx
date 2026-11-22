@@ -19,7 +19,7 @@ import { useUIStore } from '../../../store/uiStore.ts'
 import SubscriptionDetailModal from './SubscriptionDetailModal.tsx'
 import styles from '../../../styles/adminPage.module.css'
 
-const PAGE_SIZE = 16
+const PAGE_SIZE = 15
 
 const statusLabel: Record<SubscriptionStatus, string> = {
   trialing: '체험중',

@@ -442,6 +442,7 @@ export default function CustomersPage() {
         selectable={canManage}
         fixedRows={PAGE_SIZE}
         isFetching={isFetching}
+        getRowId={(r) => r.customer_id}
         onRowSelected={(rows) => setSelectedIds(rows.map((r) => r.customer_id))}
       />
 

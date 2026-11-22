@@ -20,7 +20,7 @@ export default function TutorialDeleteModal({
     <Modal
       isOpen={isOpen}
       onClose={onClose}
-      title="튜토리얼 삭제"
+      title="가이드 투어 삭제"
       size="sm"
       footer={
         <>
@@ -36,10 +36,10 @@ export default function TutorialDeleteModal({
       <div className={styles.content}>
         <p className={styles.message}>
           {routePath
-            ? `'${routePath}' 튜토리얼을 삭제하시겠습니까?`
-            : `선택한 ${count}개의 튜토리얼을 삭제하시겠습니까?`}
+            ? `'${routePath}' 가이드 투어를 삭제하시겠습니까?`
+            : `선택한 ${count}개의 가이드 투어를 삭제하시겠습니까?`}
         </p>
-        <p className={styles.warning}>삭제된 튜토리얼은 복구할 수 없습니다.</p>
+        <p className={styles.warning}>삭제된 가이드 투어는 복구할 수 없습니다.</p>
       </div>
     </Modal>
   )

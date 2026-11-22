@@ -35,6 +35,11 @@ interface DataGridProps<T> {
   pageSize?: number
   fixedRows?: number
   isFetching?: boolean
+  // 행의 고유 id를 꺼내는 함수 — 안 주면 AG Grid가 배열 내 객체 참조로 행을 구분하는데,
+  // 쿼리가 백그라운드에서 다시 조회되면 매번 새 객체가 와서 체크 중이던 행 선택이
+  // 바로 풀려버림(체크박스가 누르자마자 사라지는 것처럼 보임). 전부 안전하게 고치려면
+  // selectable을 쓰는 곳은 이 prop도 같이 넘겨야 함.
+  getRowId?: (row: T) => string
 }
 
 export default function DataGrid<T>({
@@ -46,6 +51,7 @@ export default function DataGrid<T>({
   pageSize = 20,
   fixedRows,
   isFetching = false,
+  getRowId,
 }: DataGridProps<T>) {
   const agTheme = useAgTheme()
   const isDesktop = useIsDesktop()
@@ -79,6 +85,7 @@ export default function DataGrid<T>({
             : undefined
         }
         selectionColumnDef={selectable ? { pinned: 'left', width: 44 } : undefined}
+        getRowId={getRowId ? (params) => getRowId(params.data) : undefined}
         onRowSelected={
           onRowSelected
             ? (e) => onRowSelected(e.api.getSelectedRows())

@@ -23,7 +23,7 @@ import { useUIStore } from '../../../store/uiStore.ts'
 import ShopDetailModal from './ShopDetailModal.tsx'
 import styles from '../../../styles/adminPage.module.css'
 
-const PAGE_SIZE = 16
+const PAGE_SIZE = 15
 
 function formatDate(date: string) {
   return new Date(date).toLocaleDateString('ko-KR')

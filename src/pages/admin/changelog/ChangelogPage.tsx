@@ -39,7 +39,7 @@ const TYPE_OPTIONS: { label: string; value: ChangelogType | undefined }[] = [
 
 // 서버 페이징/필터 API가 없는 작은 리스트(전체를 한 번에 받아옴)라, 다른 관리자 페이지와
 // 같은 모양을 맞추기 위해 Pagination/FilterPanel을 클라이언트 쪽에서 직접 처리함
-const PAGE_SIZE = 16
+const PAGE_SIZE = 15
 
 export default function ChangelogPage() {
   const isMobile = useIsMobile(1279)
@@ -211,6 +211,14 @@ export default function ChangelogPage() {
 
   const colDefs: ColDef<ChangelogEntry>[] = [
     {
+      headerName: '#',
+      width: 56,
+      pinned: 'left',
+      resizable: false,
+      sortable: false,
+      valueGetter: (p) => (p.node?.rowIndex ?? 0) + 1 + safePage * PAGE_SIZE,
+    },
+    {
       field: 'type',
       headerName: '유형',
       width: 110,
@@ -363,6 +371,7 @@ export default function ChangelogPage() {
         columnDefs={colDefs}
         selectable
         fixedRows={PAGE_SIZE}
+        getRowId={(r) => r.id}
         onRowSelected={(rows) => setSelectedIds(rows.map((r) => r.id))}
       />
 

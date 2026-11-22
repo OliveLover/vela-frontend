@@ -336,6 +336,7 @@ export default function ServicesPage() {
         selectable
         fixedRows={PAGE_SIZE}
         isFetching={isFetching}
+        getRowId={(r) => r.service_id}
         onRowSelected={(rows) => setSelectedIds(rows.map((r) => r.service_id))}
       />
 

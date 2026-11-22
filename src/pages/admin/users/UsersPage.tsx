@@ -20,7 +20,7 @@ import { roleLabel } from '../../../utils/roleLabel.ts'
 import UserFormModal from './UserFormModal.tsx'
 import styles from '../../../styles/adminPage.module.css'
 
-const PAGE_SIZE = 16
+const PAGE_SIZE = 15
 
 const providerLabel: Record<string, string> = {
   EMAIL: '이메일',
@@ -28,12 +28,12 @@ const providerLabel: Record<string, string> = {
   KAKAO: 'Kakao',
 }
 
+// User/ShopUser 분리 이후 플랫폼 User.role은 OWNER 또는 SUPER_ADMIN만 가능함(MANAGER/STAFF는
+// ShopUser 전용 역할이라 이 화면엔 아예 나타나지 않음)
 const ROLE_OPTIONS = [
   { label: '전체', value: undefined },
-  { label: roleLabel.SUPER_ADMIN, value: 'SUPER_ADMIN' },
   { label: roleLabel.OWNER, value: 'OWNER' },
-  { label: roleLabel.MANAGER, value: 'MANAGER' },
-  { label: roleLabel.STAFF, value: 'STAFF' },
+  { label: roleLabel.SUPER_ADMIN, value: 'SUPER_ADMIN' },
 ] as const
 
 function formatDate(date: string) {
@@ -415,13 +415,7 @@ export default function UsersPage() {
             {
               label: '역할',
               value: role,
-              options: [
-                { label: '전체', value: undefined },
-                { label: roleLabel.SUPER_ADMIN, value: 'SUPER_ADMIN' },
-                { label: roleLabel.OWNER, value: 'OWNER' },
-                { label: roleLabel.MANAGER, value: 'MANAGER' },
-                { label: roleLabel.STAFF, value: 'STAFF' },
-              ],
+              options: ROLE_OPTIONS,
               onChange: (v) => { setRole(v as string | undefined); setPage(0) },
             },
             {

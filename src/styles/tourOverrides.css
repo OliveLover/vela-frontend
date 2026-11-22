@@ -1,0 +1,71 @@
+/* 화면별 가이드 투어(driver.js)를 앱 테마(라이트/다크, --color-* 변수)에 맞추는 오버라이드.
+   driver.js의 기본 팝오버는 항상 흰 배경 고정이라 다크모드에서 그대로 두면 테마가 깨짐. */
+.driver-popover {
+  background-color: var(--color-bg);
+  color: var(--color-text-primary);
+  border: 0.5px solid var(--color-border);
+  border-radius: 12px;
+  box-shadow: 0 4px 24px rgba(0, 0, 0, 0.18);
+  max-width: 320px;
+}
+
+.driver-popover-title {
+  color: var(--color-text-primary);
+  font-size: 15px;
+}
+
+.driver-popover-description {
+  color: var(--color-text-secondary);
+  font-size: 13px;
+}
+
+.driver-popover-progress-text {
+  color: var(--color-text-secondary);
+}
+
+.driver-popover-footer-btn {
+  background-color: var(--color-bg);
+  color: var(--color-text-primary);
+  border: 0.5px solid var(--color-border);
+  border-radius: 6px;
+}
+
+.driver-popover-footer-btn:hover {
+  background-color: var(--color-bg-secondary);
+}
+
+.driver-popover-footer .driver-popover-next-btn,
+.driver-popover-footer .driver-popover-done-btn {
+  background-color: var(--color-primary);
+  color: #fff;
+  border-color: var(--color-primary);
+}
+
+.driver-popover-close-btn {
+  color: var(--color-text-secondary);
+}
+
+.driver-popover-close-btn:hover {
+  color: var(--color-text-primary);
+}
+
+.driver-popover-arrow-side-left { border-right-color: var(--color-bg); }
+.driver-popover-arrow-side-right { border-left-color: var(--color-bg); }
+.driver-popover-arrow-side-top { border-bottom-color: var(--color-bg); }
+.driver-popover-arrow-side-bottom { border-top-color: var(--color-bg); }
+
+/* 투어 설명(steps[].content)에 단축키 표기용 <kbd> 태그를 넣으면 키캡처럼 보이게 함 */
+.driver-popover-description kbd {
+  display: inline-block;
+  padding: 1px 6px;
+  margin: 0 1px;
+  font-family: ui-monospace, Menlo, monospace;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.6;
+  color: var(--color-text-primary);
+  background: var(--color-bg-secondary);
+  border: 0.5px solid var(--color-border);
+  border-bottom-width: 2px;
+  border-radius: 5px;
+}

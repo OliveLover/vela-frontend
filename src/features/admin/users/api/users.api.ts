@@ -1,6 +1,5 @@
 import apiClient from '../../../../api/client.ts'
-import type { PaginatedUsers } from '../types.ts'
-import type { Role } from '../../../../types/auth.ts'
+import type { AdminUserRole, PaginatedUsers } from '../types.ts'
 
 interface ApiResponse<T> {
   success: boolean
@@ -27,7 +26,7 @@ export async function getUsers(
   return data.data
 }
 
-export async function updateUserRole(id: string, role: Role): Promise<void> {
+export async function updateUserRole(id: string, role: AdminUserRole): Promise<void> {
   await apiClient.patch(`/admin/users/${id}/role`, { role })
 }
 

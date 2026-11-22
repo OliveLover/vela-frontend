@@ -1,9 +1,8 @@
 import { useState } from 'react'
 import Modal from '../../../components/ui/modal/Modal.tsx'
-import type { User } from '../../../features/admin/users/types.ts'
+import type { AdminUserRole, User } from '../../../features/admin/users/types.ts'
 import { useUpdateUserRole, useUpdateUserStatus } from '../../../features/admin/users/api/useUsers.ts'
 import { toast } from '../../../store/toastStore.ts'
-import type { Role } from '../../../types/auth.ts'
 import { roleLabel } from '../../../utils/roleLabel.ts'
 import styles from './UserFormModal.module.css'
 
@@ -20,7 +19,7 @@ const providerLabel: Record<string, string> = {
 }
 
 export default function UserFormModal({ isOpen, onClose, user }: UserFormModalProps) {
-  const [role, setRole] = useState<Role>('USER')
+  const [role, setRole] = useState<AdminUserRole>('OWNER')
   const [isActive, setIsActive] = useState(true)
   const updateRole = useUpdateUserRole()
   const updateStatus = useUpdateUserStatus()
@@ -96,11 +95,10 @@ export default function UserFormModal({ isOpen, onClose, user }: UserFormModalPr
             <select
               className={styles.input}
               value={role}
-              onChange={(e) => setRole(e.target.value as Role)}
+              onChange={(e) => setRole(e.target.value as AdminUserRole)}
             >
+              <option value="OWNER">{roleLabel.OWNER}</option>
               <option value="SUPER_ADMIN">{roleLabel.SUPER_ADMIN}</option>
-              <option value="ADMIN">{roleLabel.ADMIN}</option>
-              <option value="USER">{roleLabel.USER}</option>
             </select>
           </div>
 

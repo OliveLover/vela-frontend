@@ -326,7 +326,7 @@ export default function SubscriptionPlansPage() {
   return (
     <div className={styles.page}>
       <AdminPageHeader
-        title="구독 관리"
+        title="정기구독 관리"
         subtitle={`총 ${filtered.length}개의 구독 상품이 등록되어 있습니다`}
         hasFilter={hasFilter}
         onFilterOpen={() => setFilterModalOpen(true)}
@@ -402,6 +402,7 @@ export default function SubscriptionPlansPage() {
         selectable
         fixedRows={PAGE_SIZE}
         isFetching={isFetching}
+        getRowId={(r) => r.plan_id}
         onRowSelected={(rows) => setSelectedIds(rows.map((r) => r.plan_id))}
       />
 

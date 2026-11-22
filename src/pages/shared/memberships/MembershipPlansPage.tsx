@@ -399,6 +399,7 @@ export default function MembershipPlansPage() {
         selectable
         fixedRows={PAGE_SIZE}
         isFetching={isFetching}
+        getRowId={(r) => r.plan_id}
         onRowSelected={(rows) => setSelectedIds(rows.map((r) => r.plan_id))}
       />
 

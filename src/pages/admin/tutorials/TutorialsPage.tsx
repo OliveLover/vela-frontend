@@ -17,7 +17,7 @@ import TutorialFormModal from './TutorialFormModal.tsx'
 
 // 서버 페이징이 없는 작은 리스트(전체를 한 번에 받아옴)라, 다른 관리자 페이지와 같은
 // 모양을 맞추기 위해 Pagination 컴포넌트를 클라이언트 쪽에서 직접 슬라이싱해 사용함
-const PAGE_SIZE = 16
+const PAGE_SIZE = 15
 
 export default function TutorialsPage() {
   const isMobile = useIsMobile(1279)
@@ -90,9 +90,17 @@ export default function TutorialsPage() {
   const pagedTutorials = tutorials.slice(safePage * PAGE_SIZE, (safePage + 1) * PAGE_SIZE)
 
   const colDefs: ColDef<Tutorial>[] = [
+    {
+      headerName: '#',
+      width: 56,
+      pinned: 'left',
+      resizable: false,
+      sortable: false,
+      valueGetter: (p) => (p.node?.rowIndex ?? 0) + 1 + safePage * PAGE_SIZE,
+    },
     { field: 'route_path', headerName: '경로', width: 220 },
-    { field: 'title', headerName: '제목', flex: 1 },
-    { field: 'content', headerName: '내용', flex: 2 },
+    { field: 'title', headerName: '투어 이름', flex: 1 },
+    { headerName: '스텝 수', width: 100, valueGetter: (p) => `${p.data?.steps.length ?? 0}개` },
     {
       headerName: '',
       width: 80,
@@ -113,7 +121,7 @@ export default function TutorialsPage() {
 
   return (
     <div className={pageStyles.page}>
-      <AdminPageHeader title="화면별 튜토리얼" subtitle={`총 ${tutorials.length}개 경로에 튜토리얼이 등록되어 있습니다`}>
+      <AdminPageHeader title="가이드 투어 설정" subtitle={`총 ${tutorials.length}개 경로에 가이드 투어가 등록되어 있습니다`}>
         {selectedIds.length > 0 && (
           <button className={pageStyles.deleteBtn} onClick={handleBatchDelete}>
             <MdDelete size={16} />
@@ -122,7 +130,7 @@ export default function TutorialsPage() {
         )}
         <button className={styles.addBtn} onClick={handleAdd}>
           <MdAdd size={18} />
-          튜토리얼 추가
+          가이드 투어 추가
         </button>
       </AdminPageHeader>
 
@@ -132,6 +140,7 @@ export default function TutorialsPage() {
         columnDefs={colDefs}
         selectable
         fixedRows={PAGE_SIZE}
+        getRowId={(r) => r.id}
         onRowSelected={(rows) => setSelectedIds(rows.map((r) => r.id))}
       />
 
@@ -173,8 +182,8 @@ export default function TutorialsPage() {
                 <span className={pageStyles.cardValue}>{tutorial.title}</span>
               </div>
               <div className={pageStyles.cardRow}>
-                <span className={pageStyles.cardLabel}>내용</span>
-                <span className={pageStyles.cardValue}>{tutorial.content}</span>
+                <span className={pageStyles.cardLabel}>스텝 수</span>
+                <span className={pageStyles.cardValue}>{tutorial.steps.length}개</span>
               </div>
             </div>
           </div>

@@ -1,6 +1,7 @@
+import { driver } from 'driver.js'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { IoLogOutOutline, IoNotificationsOutline } from 'react-icons/io5'
-import { MdHelpOutline, MdKeyboardArrowDown, MdOutlineCampaign, MdPerson } from 'react-icons/md'
+import { MdKeyboardArrowDown, MdOutlineCampaign, MdOutlineExplore, MdPerson } from 'react-icons/md'
 import { RiPushpin2Fill, RiPushpinLine } from 'react-icons/ri'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { useMe } from '../../features/account/api/useAccount.ts'
@@ -17,7 +18,6 @@ import { useUIStore } from '../../store/uiStore.ts'
 import { formatRelativeTime } from '../../utils/format.ts'
 import { roleLabel } from '../../utils/roleLabel.ts'
 import { routeLabels } from '../../utils/routeLabels.ts'
-import Modal from '../ui/modal/Modal.tsx'
 import PulseDot from '../ui/dot/PulseDot.tsx'
 import styles from './Header.module.css'
 
@@ -102,9 +102,27 @@ function Header() {
     }
   }
 
-  // 화면별 튜토리얼 — 현재 경로에 등록된 내용이 있을 때만 도움말 버튼을 보여줌
+  // 화면별 가이드 투어 — 현재 경로에 등록된 스텝이 있을 때만 도움말 버튼을 보여줌
   const { data: tutorial } = useTutorial(location.pathname)
-  const [tutorialOpen, setTutorialOpen] = useState(false)
+
+  const handleStartTour = () => {
+    if (!tutorial || tutorial.steps.length === 0) return
+    driver({
+      showProgress: true,
+      overlayOpacity: 0.6,
+      nextBtnText: '다음',
+      prevBtnText: '이전',
+      doneBtnText: '완료',
+      progressText: '{{current}} / {{total}}',
+      steps: tutorial.steps.map((step) => ({
+        element: step.selector,
+        popover: { title: step.title, description: step.content },
+        // 모바일/데스크톱마다 다른 레이아웃이 렌더되므로, 지금 화면에 없는 셀렉터는
+        // 투어를 멈추지 않고 그냥 건너뜀
+        skipMissingElement: true,
+      })),
+    }).drive()
+  }
 
   const currentPath = location.pathname
   const isPinned = pinnedTabs.some((t) => t.path === currentPath)
@@ -206,13 +224,13 @@ function Header() {
 
       <div className={styles.right}>
         {/* 화면별 튜토리얼 — 등록된 내용이 있는 경로에서만 노출 */}
-        {tutorial && (
+        {tutorial && tutorial.steps.length > 0 && (
           <button
             className={styles.iconBtn}
-            onClick={() => setTutorialOpen(true)}
-            title="이 화면 도움말"
+            onClick={handleStartTour}
+            title="이 화면 가이드 투어"
           >
-            <MdHelpOutline size={16} />
+            <MdOutlineExplore size={16} />
           </button>
         )}
 
@@ -364,12 +382,6 @@ function Header() {
           )}
         </div>
       </div>
-
-      {tutorial && (
-        <Modal isOpen={tutorialOpen} onClose={() => setTutorialOpen(false)} title={tutorial.title} size="sm">
-          <p className={styles.tutorialContent}>{tutorial.content}</p>
-        </Modal>
-      )}
 
       <ChangelogViewerModal
         isOpen={changelogViewerOpen}

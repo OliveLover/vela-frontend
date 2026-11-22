@@ -27,7 +27,7 @@ import PlanDeleteModal from './PlanDeleteModal.tsx'
 import PlanFormModal from './PlanFormModal.tsx'
 import styles from '../../../styles/adminPage.module.css'
 
-const PAGE_SIZE = 16
+const PAGE_SIZE = 15
 
 function formatPrice(price: number) {
   if (price === 0) return '무료'
@@ -362,6 +362,7 @@ export default function PlansPage() {
         columnDefs={colDefs}
         selectable
         fixedRows={PAGE_SIZE}
+        getRowId={(r) => r.id}
         onRowSelected={(rows) => setSelectedIds(rows.map((r) => r.id))}
       />
 
