@@ -1,5 +1,5 @@
 import apiClient from '../../../../api/client.ts'
-import type { Shop } from '../types.ts'
+import type { Shop, ShopStaff } from '../types.ts'
 
 interface ShopsResponse {
   items: Shop[]
@@ -25,4 +25,9 @@ export async function updateShop(id: string, patch: Partial<Shop>): Promise<Shop
 
 export async function deleteShop(id: string): Promise<void> {
   await apiClient.delete(`/admin/shops/${id}`)
+}
+
+export async function getShopStaff(shopId: string): Promise<ShopStaff[]> {
+  const { data } = await apiClient.get<{ data: ShopStaff[] }>(`/admin/shops/${shopId}/staff`)
+  return data.data
 }

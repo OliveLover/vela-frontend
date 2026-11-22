@@ -126,6 +126,49 @@
   transform: translateX(18px);
 }
 
+/* ─── 직원 계정 탭 ───────────────────────────── */
+.staffLoader {
+  display: flex;
+  justify-content: center;
+  padding: 24px 0;
+}
+
+.staffList {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 360px;
+  overflow-y: auto;
+}
+
+.staffRow {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px 12px;
+  border: 0.5px solid var(--color-border);
+  border-radius: 8px;
+}
+
+.staffRowTop {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.staffName {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--color-text-primary);
+}
+
+.staffRowMeta {
+  display: flex;
+  gap: 12px;
+  font-size: 12px;
+  color: var(--color-text-secondary);
+}
+
 /* ─── 푸터 버튼 ──────────────────────────────── */
 .cancelBtn {
   padding: 9px 20px;

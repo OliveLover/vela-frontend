@@ -299,7 +299,7 @@ export default function CheckoutPage() {
               </div>
               <div className={styles.summaryRow}>
                 <span className={styles.summaryLabel}>연락처</span>
-                <span className={styles.summaryMeta}>{selectedCustomer.phone}</span>
+                <span className={styles.summaryMeta}>{formatPhoneNumber(selectedCustomer.phone)}</span>
               </div>
               {(selectedCustomer.birth_date || selectedCustomer.gender) && (
                 <div className={styles.summaryRow}>
@@ -712,7 +712,7 @@ function CustomerSearchField({ customerList, onSelect }: { customerList: Custome
                 onMouseDown={(e) => { e.preventDefault(); handlePick(c) }}
               >
                 <span className={styles.customerOptionName}>{c.name}</span>
-                <span className={styles.customerOptionPhone}>{c.phone}</span>
+                <span className={styles.customerOptionPhone}>{formatPhoneNumber(c.phone)}</span>
               </button>
             ))}
           </div>

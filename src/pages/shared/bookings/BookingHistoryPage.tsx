@@ -14,7 +14,7 @@ import type { Booking, BookingStatus } from '../../../features/bookings/types.ts
 import { useIsMobile } from '../../../hooks/useIsMobile.ts'
 import { getActiveShop, useAuthStore } from '../../../store/authStore.ts'
 import { getDefaultDateRange } from '../../../utils/dateRange.ts'
-import { formatDateLong } from '../../../utils/format.ts'
+import { formatDateLong, formatPhoneNumber } from '../../../utils/format.ts'
 import { roleLabel } from '../../../utils/roleLabel.ts'
 import { useUIStore } from '../../../store/uiStore.ts'
 import styles from './BookingHistoryPage.module.css'
@@ -223,7 +223,7 @@ export default function BookingHistoryPage() {
         return <StatusBadge label={genderLabel[g] ?? g} variant={g === 'MALE' ? 'info' : 'danger'} />
       },
     },
-    { field: 'customer_phone', headerName: '연락처', width: 130 },
+    { field: 'customer_phone', headerName: '연락처', width: 130, valueFormatter: (p) => formatPhoneNumber(p.value) },
     { field: 'service_name', headerName: '서비스명', flex: 1 },
     {
       headerName: '직급',
@@ -457,7 +457,7 @@ export default function BookingHistoryPage() {
               </div>
               <div className={styles.cardRow}>
                 <span className={styles.cardLabel}>연락처</span>
-                <span className={styles.cardValue}>{b.customer_phone}</span>
+                <span className={styles.cardValue}>{formatPhoneNumber(b.customer_phone)}</span>
               </div>
               <div className={styles.cardRow}>
                 <span className={styles.cardLabel}>서비스명</span>

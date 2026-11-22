@@ -709,7 +709,7 @@ export default function BookingFormModal({
                   <span className={styles.customerOptionBirth}>
                     {c.birth_date ? toShortDate(c.birth_date) : ''}
                   </span>
-                  <span className={styles.customerOptionPhone}>{c.phone}</span>
+                  <span className={styles.customerOptionPhone}>{formatPhoneNumber(c.phone)}</span>
                 </button>
               )
             })}

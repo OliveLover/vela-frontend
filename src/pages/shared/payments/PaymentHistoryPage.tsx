@@ -14,7 +14,7 @@ import { useAllCustomerSubscriptions } from '../../../features/subscriptions/api
 import { useIsMobile } from '../../../hooks/useIsMobile.ts'
 import { getActiveShop, useAuthStore } from '../../../store/authStore.ts'
 import { getDefaultDateRange } from '../../../utils/dateRange.ts'
-import { formatDateLong } from '../../../utils/format.ts'
+import { formatDateLong, formatPhoneNumber } from '../../../utils/format.ts'
 import { useUIStore } from '../../../store/uiStore.ts'
 import {
   bookingToRow,
@@ -207,7 +207,7 @@ export default function PaymentHistoryPage() {
       valueFormatter: (p) => p.value || '-',
     },
     { field: 'customerName', headerName: '고객명', width: 110 },
-    { field: 'customerPhone', headerName: '연락처', width: 130 },
+    { field: 'customerPhone', headerName: '연락처', width: 130, valueFormatter: (p) => formatPhoneNumber(p.value) },
     { field: 'timeLabel', headerName: '일시', width: 190, flex: 1 },
     {
       headerName: '카드',
@@ -418,7 +418,7 @@ export default function PaymentHistoryPage() {
             <div className={styles.cardBody}>
               <div className={styles.cardRow}>
                 <span className={styles.cardLabel}>연락처</span>
-                <span className={styles.cardValue}>{r.customerPhone}</span>
+                <span className={styles.cardValue}>{formatPhoneNumber(r.customerPhone)}</span>
               </div>
               <div className={styles.cardRow}>
                 <span className={styles.cardLabel}>수납번호</span>

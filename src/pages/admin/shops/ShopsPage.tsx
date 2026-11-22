@@ -150,6 +150,14 @@ export default function ShopsPage() {
   const [selectedShop, setSelectedShop] = useState<Shop | null>(null)
 
   const colDefs = useMemo<ColDef<Shop>[]>(() => [
+    {
+      headerName: '#',
+      width: 56,
+      pinned: 'left',
+      resizable: false,
+      sortable: false,
+      valueGetter: (p) => (p.node?.rowIndex ?? 0) + 1 + page * PAGE_SIZE,
+    },
     { field: 'name', headerName: '매장명', flex: 2 },
     { field: 'slug', headerName: 'Slug', flex: 1 },
     {
@@ -208,7 +216,7 @@ export default function ShopsPage() {
         </button>
       ),
     },
-  ], [])
+  ], [page])
 
   const handleSave = (data: Partial<Shop>) => {
     if (!selectedShop) return

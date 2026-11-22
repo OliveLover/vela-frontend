@@ -1,6 +1,11 @@
 import { useState } from 'react'
 import Modal from '../../../components/ui/modal/Modal.tsx'
+import StatusBadge from '../../../components/ui/badge/StatusBadge.tsx'
+import Spinner from '../../../components/ui/loader/Spinner.tsx'
+import { useShopStaff } from '../../../features/admin/shops/api/useShops.ts'
 import type { Shop } from '../../../features/admin/shops/types.ts'
+import { formatPhoneNumber } from '../../../utils/format.ts'
+import { roleLabel } from '../../../utils/roleLabel.ts'
 import styles from './ShopDetailModal.module.css'
 
 interface ShopDetailModalProps {
@@ -10,7 +15,17 @@ interface ShopDetailModalProps {
   onSave: (data: Partial<Shop>) => void
 }
 
-type Tab = 'basic' | 'business'
+type Tab = 'basic' | 'business' | 'staff'
+
+const roleVariant: Record<string, 'info' | 'teal' | 'neutral'> = {
+  OWNER: 'info',
+  MANAGER: 'teal',
+  STAFF: 'neutral',
+}
+
+function formatDate(date: string) {
+  return new Date(date).toLocaleDateString('ko-KR')
+}
 
 export default function ShopDetailModal({
   isOpen,
@@ -20,6 +35,7 @@ export default function ShopDetailModal({
 }: ShopDetailModalProps) {
   const [activeTab, setActiveTab] = useState<Tab>('basic')
   const [form, setForm] = useState<Partial<Shop>>({})
+  const { data: staff = [], isLoading: staffLoading } = useShopStaff(isOpen ? shop?.shop_id : undefined)
 
   const [prevShop, setPrevShop] = useState(shop)
   const [prevIsOpen, setPrevIsOpen] = useState(isOpen)
@@ -65,7 +81,41 @@ export default function ShopDetailModal({
         >
           사업자 정보
         </button>
+        <button
+          className={`${styles.tab} ${activeTab === 'staff' ? styles.tabActive : ''}`}
+          onClick={() => setActiveTab('staff')}
+        >
+          직원 계정
+        </button>
       </div>
+
+      {/* 직원 계정 탭 */}
+      {activeTab === 'staff' && (
+        staffLoading ? (
+          <div className={styles.staffLoader}>
+            <Spinner />
+          </div>
+        ) : staff.length === 0 ? (
+          <p className={styles.hint}>등록된 직원 계정이 없습니다</p>
+        ) : (
+          <div className={styles.staffList}>
+            {staff.map((s) => (
+              <div key={s.shop_user_id} className={styles.staffRow}>
+                <div className={styles.staffRowTop}>
+                  <span className={styles.staffName}>{s.name}</span>
+                  <StatusBadge label={roleLabel[s.role] ?? s.role} variant={roleVariant[s.role] ?? 'neutral'} />
+                  <StatusBadge label={s.is_active ? '활성' : '비활성'} variant={s.is_active ? 'success' : 'neutral'} />
+                </div>
+                <div className={styles.staffRowMeta}>
+                  <span>{s.email ?? '-'}</span>
+                  <span>{s.phone ? formatPhoneNumber(s.phone) : '-'}</span>
+                  <span>가입일 {formatDate(s.joined_at)}</span>
+                </div>
+              </div>
+            ))}
+          </div>
+        )
+      )}
 
       {/* 기본 정보 탭 */}
       {activeTab === 'basic' && (

@@ -2,6 +2,7 @@ import { useState } from 'react'
 import Modal from '../../../components/ui/modal/Modal.tsx'
 import StatusBadge from '../../../components/ui/badge/StatusBadge.tsx'
 import type { CustomerSubscription, SubscriptionItemType } from '../../../features/subscriptions/types.ts'
+import { formatPhoneNumber } from '../../../utils/format.ts'
 import styles from './SubscriptionAdjustModal.module.css'
 
 // 고객 상세 모달에서 열 때 고객 정보를 같이 표시하려고 붙임 — 정기구독 현황(매장 전체) 등
@@ -148,7 +149,7 @@ export default function SubscriptionAdjustModal({
           {subscription.customer_phone && (
             <div className={styles.infoRow}>
               <span className={styles.infoLabel}>연락처</span>
-              <span className={styles.infoValue}>{subscription.customer_phone}</span>
+              <span className={styles.infoValue}>{formatPhoneNumber(subscription.customer_phone)}</span>
             </div>
           )}
           <div className={styles.infoRow}>

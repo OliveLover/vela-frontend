@@ -14,3 +14,13 @@ export interface Shop {
   business_cert_url?: string
   created_at: string
 }
+
+export interface ShopStaff {
+  shop_user_id: string
+  name: string
+  email: string | null
+  phone: string | null
+  role: 'OWNER' | 'MANAGER' | 'STAFF'
+  is_active: boolean
+  joined_at: string
+}

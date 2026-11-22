@@ -16,6 +16,7 @@ import type { User } from '../../../features/admin/users/types.ts'
 import { useIsMobile } from '../../../hooks/useIsMobile.ts'
 import { getPageState, savePageState } from '../../../store/pageStateStore.ts'
 import { useUIStore } from '../../../store/uiStore.ts'
+import { formatPhoneNumber } from '../../../utils/format.ts'
 import { roleLabel } from '../../../utils/roleLabel.ts'
 import UserFormModal from './UserFormModal.tsx'
 import styles from '../../../styles/adminPage.module.css'
@@ -26,6 +27,11 @@ const providerLabel: Record<string, string> = {
   EMAIL: '이메일',
   GOOGLE: 'Google',
   KAKAO: 'Kakao',
+}
+
+const roleVariant: Record<string, 'info' | 'warning'> = {
+  OWNER: 'info',
+  SUPER_ADMIN: 'warning',
 }
 
 // User/ShopUser 분리 이후 플랫폼 User.role은 OWNER 또는 SUPER_ADMIN만 가능함(MANAGER/STAFF는
@@ -150,19 +156,29 @@ export default function UsersPage() {
   }
 
   const colDefs = useMemo<ColDef<User>[]>(() => [
+    {
+      headerName: '#',
+      width: 56,
+      pinned: 'left',
+      resizable: false,
+      sortable: false,
+      valueGetter: (p) => (p.node?.rowIndex ?? 0) + 1 + page * PAGE_SIZE,
+    },
     { field: 'name', headerName: '이름', width: 120 },
     { field: 'email', headerName: '이메일', flex: 2 },
     {
       field: 'phone',
       headerName: '연락처',
       flex: 1,
-      valueFormatter: (p) => p.value || '-',
+      valueFormatter: (p) => (p.value ? formatPhoneNumber(p.value) : '-'),
     },
     {
       field: 'role',
       headerName: '역할',
       flex: 1,
-      valueFormatter: (p) => roleLabel[p.value as User['role']] ?? p.value,
+      cellRenderer: (p: { value: User['role'] }) => (
+        <StatusBadge label={roleLabel[p.value] ?? p.value} variant={roleVariant[p.value] ?? 'neutral'} />
+      ),
     },
     {
       field: 'provider',
@@ -225,7 +241,7 @@ export default function UsersPage() {
         </button>
       ),
     },
-  ], [setDetailUser, setModalOpen])
+  ], [page, setDetailUser, setModalOpen])
 
   const hasFilter = search !== undefined || role !== undefined || isActive !== undefined
 
@@ -381,11 +397,11 @@ export default function UsersPage() {
               </div>
               <div className={styles.cardRow}>
                 <span className={styles.cardLabel}>연락처</span>
-                <span className={styles.cardValue}>{user.phone || '-'}</span>
+                <span className={styles.cardValue}>{user.phone ? formatPhoneNumber(user.phone) : '-'}</span>
               </div>
               <div className={styles.cardRow}>
                 <span className={styles.cardLabel}>역할</span>
-                <span className={styles.cardValue}>{roleLabel[user.role] ?? user.role}</span>
+                <StatusBadge label={roleLabel[user.role] ?? user.role} variant={roleVariant[user.role] ?? 'neutral'} />
               </div>
               <div className={styles.cardRow}>
                 <span className={styles.cardLabel}>로그인</span>

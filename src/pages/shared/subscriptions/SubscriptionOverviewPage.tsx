@@ -12,7 +12,7 @@ import type { CustomerSubscriptionOverview, CycleUnit, SubscriptionItemType } fr
 import { useIsMobile } from '../../../hooks/useIsMobile.ts'
 import { getActiveShop, useAuthStore } from '../../../store/authStore.ts'
 import { getDefaultDateRange } from '../../../utils/dateRange.ts'
-import { formatDateLong } from '../../../utils/format.ts'
+import { formatDateLong, formatPhoneNumber } from '../../../utils/format.ts'
 import { useUIStore } from '../../../store/uiStore.ts'
 import { subscriptionToRow, type PaymentHistoryRow } from '../payments/paymentHistory.ts'
 import PaymentReceiptModal from '../payments/PaymentReceiptModal.tsx'
@@ -259,7 +259,7 @@ export default function SubscriptionOverviewPage() {
       valueGetter: (p) => (p.node?.rowIndex ?? 0) + 1 + page * PAGE_SIZE,
     },
     { field: 'customer_name', headerName: '고객명', width: 110 },
-    { field: 'customer_phone', headerName: '연락처', width: 130 },
+    { field: 'customer_phone', headerName: '연락처', width: 130, valueFormatter: (p) => formatPhoneNumber(p.value) },
     { field: 'name', headerName: '구독명', flex: 2 },
     { field: 'service_name', headerName: '서비스', flex: 2 },
     {
@@ -500,7 +500,7 @@ export default function SubscriptionOverviewPage() {
               <div className={styles.cardBody}>
                 <div className={styles.cardRow}>
                   <span className={styles.cardLabel}>연락처</span>
-                  <span className={styles.cardValue}>{s.customer_phone}</span>
+                  <span className={styles.cardValue}>{formatPhoneNumber(s.customer_phone)}</span>
                 </div>
                 <div className={styles.cardRow}>
                   <span className={styles.cardLabel}>구독명</span>

@@ -30,6 +30,14 @@ function todayDateStr(): string {
   return new Date().toISOString().slice(0, 10)
 }
 
+// 본인 계정 뱃지 옆에 역할별로 다르게 붙이는 이모지(2026-11-22)
+const ROLE_EMOJI: Record<string, string> = {
+  OWNER: '☀️',
+  MANAGER: '🌙',
+  STAFF: '⭐',
+  SUPER_ADMIN: '🌌',
+}
+
 function Header() {
   const navigate = useNavigate()
   const location = useLocation()
@@ -339,14 +347,8 @@ function Header() {
             <div className={styles.userInfo}>
               <span className={styles.userName}>{user?.name ?? user?.email}</span>
               <span className={styles.userRole}>
-                {activeShop ? (
-                  <>
-                    {effectiveRole === 'OWNER' && <span className={styles.ownerStar}>★</span>}
-                    {roleLabel[effectiveRole]}
-                  </>
-                ) : (
-                  roleLabel[effectiveRole]
-                )}
+                {ROLE_EMOJI[effectiveRole] && <span className={styles.ownerStar}>{ROLE_EMOJI[effectiveRole]}</span>}
+                {roleLabel[effectiveRole]}
               </span>
             </div>
             <MdKeyboardArrowDown

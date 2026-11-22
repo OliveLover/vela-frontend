@@ -2,6 +2,7 @@ import { useState } from 'react'
 import Modal from '../../../components/ui/modal/Modal.tsx'
 import StatusBadge from '../../../components/ui/badge/StatusBadge.tsx'
 import type { CustomerMembershipOverview, MembershipType } from '../../../features/memberships/types.ts'
+import { formatPhoneNumber } from '../../../utils/format.ts'
 import styles from './MembershipDetailModal.module.css'
 
 interface MembershipDetailModalProps {
@@ -94,7 +95,7 @@ export default function MembershipDetailModal({
           </div>
           <div className={styles.infoRow}>
             <span className={styles.infoLabel}>연락처</span>
-            <span className={styles.infoValue}>{membership.customer_phone}</span>
+            <span className={styles.infoValue}>{formatPhoneNumber(membership.customer_phone)}</span>
           </div>
           <div className={styles.infoRow}>
             <span className={styles.infoLabel}>회원권</span>

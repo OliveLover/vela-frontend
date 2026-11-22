@@ -23,6 +23,7 @@ import { useFocusTarget } from '../../../hooks/useFocusTarget.ts'
 import { useIsMobile } from '../../../hooks/useIsMobile.ts'
 import { toast } from '../../../store/toastStore.ts'
 import { useUIStore } from '../../../store/uiStore.ts'
+import { formatPhoneNumber } from '../../../utils/format.ts'
 import CustomerDeleteModal from './CustomerDeleteModal.tsx'
 import CustomerFormModal from './CustomerFormModal.tsx'
 import styles from './CustomersPage.module.css'
@@ -206,7 +207,7 @@ export default function CustomersPage() {
           <span>-</span>
         ),
     },
-    { field: 'phone', headerName: '연락처', width: 130 },
+    { field: 'phone', headerName: '연락처', width: 130, valueFormatter: (p) => formatPhoneNumber(p.value) },
     {
       field: 'visit_count',
       headerName: '방문',
@@ -532,7 +533,7 @@ export default function CustomersPage() {
               )}
               <div className={styles.cardRow}>
                 <span className={styles.cardLabel}>연락처</span>
-                <span className={styles.cardValue}>{customer.phone}</span>
+                <span className={styles.cardValue}>{formatPhoneNumber(customer.phone)}</span>
               </div>
               <div className={styles.cardRow}>
                 <span className={styles.cardLabel}>방문 / 노쇼 / 취소 / 환불</span>

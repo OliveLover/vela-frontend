@@ -346,7 +346,7 @@ export default function ConsultationFormModal({
                     setShowCustomerDropdown(false)
                   }}
                 >
-                  {c.name} · {c.phone}
+                  {c.name} · {formatPhoneNumber(c.phone)}
                 </button>
               )
             })}

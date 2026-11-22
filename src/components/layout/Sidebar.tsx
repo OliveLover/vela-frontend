@@ -4,9 +4,7 @@ import { BsLayoutSidebar, BsMoonStars, BsSun } from 'react-icons/bs'
 import { IoLogOutOutline } from 'react-icons/io5'
 import {
   MdAutorenew,
-  MdBarChart,
   MdCalendarMonth,
-  MdCardMembership,
   MdClose,
   MdDashboard,
   MdFactCheck,
@@ -40,25 +38,28 @@ interface MenuItem {
 
 type MenuRole = 'SUPER_ADMIN' | 'ADMIN' | 'OWNER' | 'MANAGER' | 'STAFF'
 
+// 본인 계정 뱃지 옆에 역할별로 다르게 붙이는 이모지(2026-11-22) — Header.tsx와 동일
+const ROLE_EMOJI: Record<string, string> = {
+  OWNER: '☀️',
+  MANAGER: '🌙',
+  STAFF: '⭐',
+  SUPER_ADMIN: '🌌',
+}
+
 const menuByRole: Record<MenuRole, MenuItem[]> = {
+  // 플랜/구독/통계 관리는 당분간 안 써서 메뉴에서 숨김(2026-11-22) — 화면/API 자체는 그대로 남겨둠
   SUPER_ADMIN: [
     { label: '대시보드', icon: <MdDashboard />, path: '/admin/dashboard' },
-    { label: '플랜 관리', icon: <MdCardMembership />, path: '/admin/plans' },
     { label: '사용자 관리', icon: <MdPeople />, path: '/admin/users' },
     { label: '매장 관리', icon: <MdStore />, path: '/admin/shops' },
-    { label: '구독 관리', icon: <MdCardMembership />, path: '/admin/subscriptions' },
-    { label: '통계', icon: <MdBarChart />, path: '/admin/stats' },
     { label: '점검모드', icon: <MdSettings />, path: '/admin/settings' },
     { label: '공지사항', icon: <MdOutlineCampaign />, path: '/admin/changelog' },
     { label: '가이드 투어', icon: <MdOutlineExplore />, path: '/admin/tutorials' },
   ],
   ADMIN: [
     { label: '대시보드', icon: <MdDashboard />, path: '/admin/dashboard' },
-    { label: '플랜 관리', icon: <MdCardMembership />, path: '/admin/plans' },
     { label: '사용자 관리', icon: <MdPeople />, path: '/admin/users' },
     { label: '매장 관리', icon: <MdStore />, path: '/admin/shops' },
-    { label: '구독 관리', icon: <MdCardMembership />, path: '/admin/subscriptions' },
-    { label: '통계', icon: <MdBarChart />, path: '/admin/stats' },
   ],
   OWNER: [
     { label: '대시보드', icon: <MdDashboard />, path: '/owner/dashboard' },
@@ -299,9 +300,6 @@ function Sidebar({ drawerOpen, onDrawerChange }: SidebarProps) {
     if (user.role === 'SUPER_ADMIN' || user.role === 'ADMIN') return user.role
     return (getActiveShop(user)?.role ?? 'STAFF') as MenuRole
   })()
-  const activeShop = user && user.role !== 'SUPER_ADMIN' && user.role !== 'ADMIN'
-    ? getActiveShop(user)
-    : undefined
   // 마이그레이션 중이라 핵심 로직(예약/고객/서비스/직원)에만 집중하려고 나머지 메뉴는 잠깐 숨김.
   // 다시 다 보이게 하려면 .filter(...) 줄만 지우면 됨. SUPER_ADMIN/ADMIN은 이 마이그레이션과
   // 무관한 별개 메뉴 세트라 이 필터 대상에서 제외(2026-11-22 — 안 그러면 관리자 메뉴가
@@ -473,14 +471,8 @@ function Sidebar({ drawerOpen, onDrawerChange }: SidebarProps) {
                   {user?.name ?? user?.email}
                 </span>
                 <span className={styles.userRole}>
-                  {activeShop ? (
-                    <>
-                      {effectiveRole === 'OWNER' && <span className={styles.ownerStar}>★</span>}
-                      {roleLabel[effectiveRole]}
-                    </>
-                  ) : (
-                    roleLabel[effectiveRole]
-                  )}
+                  {ROLE_EMOJI[effectiveRole] && <span className={styles.ownerStar}>{ROLE_EMOJI[effectiveRole]}</span>}
+                  {roleLabel[effectiveRole]}
                 </span>
               </div>
             )}

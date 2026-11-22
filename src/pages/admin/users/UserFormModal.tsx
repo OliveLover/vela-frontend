@@ -1,8 +1,11 @@
 import { useState } from 'react'
 import Modal from '../../../components/ui/modal/Modal.tsx'
+import StatusBadge from '../../../components/ui/badge/StatusBadge.tsx'
+import SearchSelectField from '../../../components/ui/searchSelect/SearchSelectField.tsx'
 import type { AdminUserRole, User } from '../../../features/admin/users/types.ts'
 import { useUpdateUserRole, useUpdateUserStatus } from '../../../features/admin/users/api/useUsers.ts'
 import { toast } from '../../../store/toastStore.ts'
+import { formatPhoneNumber } from '../../../utils/format.ts'
 import { roleLabel } from '../../../utils/roleLabel.ts'
 import styles from './UserFormModal.module.css'
 
@@ -16,6 +19,16 @@ const providerLabel: Record<string, string> = {
   EMAIL: '이메일',
   GOOGLE: 'Google',
   KAKAO: 'Kakao',
+}
+
+const ROLE_SELECT_OPTIONS = [
+  { id: 'OWNER', name: roleLabel.OWNER },
+  { id: 'SUPER_ADMIN', name: roleLabel.SUPER_ADMIN },
+]
+
+const roleVariant: Record<string, 'info' | 'warning'> = {
+  OWNER: 'info',
+  SUPER_ADMIN: 'warning',
 }
 
 export default function UserFormModal({ isOpen, onClose, user }: UserFormModalProps) {
@@ -80,7 +93,7 @@ export default function UserFormModal({ isOpen, onClose, user }: UserFormModalPr
           </div>
           <div className={styles.field}>
             <label className={styles.label}>연락처</label>
-            <input className={styles.input} type="text" value={user?.phone ?? '-'} disabled />
+            <input className={styles.input} type="text" value={user?.phone ? formatPhoneNumber(user.phone) : '-'} disabled />
           </div>
         </div>
 
@@ -90,17 +103,16 @@ export default function UserFormModal({ isOpen, onClose, user }: UserFormModalPr
         </div>
 
         <div className={styles.row2}>
-          <div className={styles.field}>
-            <label className={styles.label}>역할</label>
-            <select
-              className={styles.input}
-              value={role}
-              onChange={(e) => setRole(e.target.value as AdminUserRole)}
-            >
-              <option value="OWNER">{roleLabel.OWNER}</option>
-              <option value="SUPER_ADMIN">{roleLabel.SUPER_ADMIN}</option>
-            </select>
-          </div>
+          <SearchSelectField
+            label="역할"
+            value={role}
+            searchable={false}
+            options={ROLE_SELECT_OPTIONS}
+            onSelect={(id) => setRole(id as AdminUserRole)}
+            renderOption={(o) => (
+              <StatusBadge label={o.name} variant={roleVariant[o.id] ?? 'neutral'} />
+            )}
+          />
 
           <div className={styles.field}>
             <label className={styles.label}>로그인 유형</label>

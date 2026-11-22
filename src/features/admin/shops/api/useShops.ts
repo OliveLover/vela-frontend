@@ -1,7 +1,7 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { qk } from '../../../../api/queryKeys.ts'
 import type { Shop } from '../types.ts'
-import { deleteShop, getShops, updateShop } from './shops.api.ts'
+import { deleteShop, getShopStaff, getShops, updateShop } from './shops.api.ts'
 
 export function useShops(page = 0, size = 16, name?: string, isActive?: boolean) {
   return useQuery({
@@ -31,5 +31,13 @@ export function useDeleteShop() {
   return useMutation({
     mutationFn: (id: string) => deleteShop(id),
     onSuccess: () => qc.invalidateQueries({ queryKey: qk.shops.all() }),
+  })
+}
+
+export function useShopStaff(shopId: string | undefined) {
+  return useQuery({
+    queryKey: qk.shops.staff(shopId ?? ''),
+    queryFn: () => getShopStaff(shopId!),
+    enabled: !!shopId,
   })
 }
