@@ -22,6 +22,9 @@ export interface Booking {
   staff_name: string
   // 담당자 이름 앞에 직급 표시용으로 내려옴(2026-10-06) — 담당자 미지정이면 없음
   staff_role?: 'OWNER' | 'MANAGER' | 'STAFF'
+  // 담당자 프로필 사진(2026-11-24) — 대시보드/캘린더 카드에서 이니셜 대신 보여줄 때 씀. 담당자가
+  // 사진을 안 정했거나 미지정이면 없음
+  staff_picture_url?: string | null
   status: BookingStatus
   note: string
   total_amount: number

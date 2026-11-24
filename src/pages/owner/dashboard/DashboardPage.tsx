@@ -169,6 +169,14 @@ function formatRefDateLabel(date: string, granularity: DashboardGranularity): st
   return `${d.getFullYear()}년`
 }
 
+// 예약/상담 카드의 담당자 아바타 — 사진이 있으면 이미지로, 없으면 이름 이니셜로 보여줌(2026-11-24)
+function StaffAvatar({ name, pictureUrl }: { name: string | null | undefined; pictureUrl?: string | null }) {
+  if (pictureUrl) {
+    return <img src={pictureUrl} alt="" className={styles.statCardAvatarImg} />
+  }
+  return <div className={styles.statCardAvatar}>{name ? name[0] : '?'}</div>
+}
+
 const chartTooltipStyle = {
   background: 'var(--color-bg)',
   border: '0.5px solid var(--color-border)',
@@ -749,7 +757,7 @@ export default function Dashboard() {
                             setActionModalOpen(true)
                           }}
                         >
-                          <div className={styles.statCardAvatar}>{b.staff_name ? b.staff_name[0] : '?'}</div>
+                          <StaffAvatar name={b.staff_name} pictureUrl={b.staff_picture_url} />
                           <div className={styles.statCardItemInfo}>
                             <span className={styles.statCardName}>{b.staff_name || '미배정'}</span>
                             <span className={styles.statCardMeta}>{b.start_time} · {b.customer_name} · {b.service_name}</span>
@@ -790,7 +798,7 @@ export default function Dashboard() {
                             setConsultationActionModalOpen(true)
                           }}
                         >
-                          <div className={styles.statCardAvatar}>{c.staff_name ? c.staff_name[0] : '?'}</div>
+                          <StaffAvatar name={c.staff_name} pictureUrl={c.staff_picture_url} />
                           <div className={styles.statCardItemInfo}>
                             <span className={styles.statCardName}>{c.staff_name || '미배정'}</span>
                             <span className={styles.statCardMeta}>{c.start_time} · {c.customer_name}</span>
@@ -828,7 +836,7 @@ export default function Dashboard() {
                             setActionModalOpen(true)
                           }}
                         >
-                          <div className={styles.statCardAvatar}>{b.staff_name ? b.staff_name[0] : '?'}</div>
+                          <StaffAvatar name={b.staff_name} pictureUrl={b.staff_picture_url} />
                           <div className={styles.statCardItemInfo}>
                             <span className={styles.statCardName}>{b.staff_name || '미배정'}</span>
                             <span className={styles.statCardMeta}>{b.start_time} · {b.customer_name} · {b.service_name}</span>

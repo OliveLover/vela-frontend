@@ -30,6 +30,7 @@ export interface BookingResponseDto {
   shop_user_id?: string | null
   staff_name?: string | null
   staff_role?: 'OWNER' | 'MANAGER' | 'STAFF' | null
+  staff_picture_url?: string | null
   service_id?: string | null
   service_name: string
   date: string
@@ -87,6 +88,7 @@ export function toBooking(dto: BookingResponseDto, shopId: string): Booking {
     staff_id: dto.shop_user_id ?? undefined,
     staff_name: dto.staff_name ?? '',
     staff_role: dto.staff_role ?? undefined,
+    staff_picture_url: dto.staff_picture_url ?? null,
     status: dto.status,
     note: dto.note ?? '',
     total_amount: dto.total_amount,

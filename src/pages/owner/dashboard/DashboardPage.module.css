@@ -539,6 +539,14 @@
   font-weight: 600;
   flex-shrink: 0;
 }
+
+.statCardAvatarImg {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  object-fit: cover;
+  flex-shrink: 0;
+}
 .statCardItemInfo {
   display: flex;
   flex-direction: column;

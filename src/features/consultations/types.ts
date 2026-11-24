@@ -14,6 +14,7 @@ export interface Consultation {
   staff_id?: string
   staff_name: string
   staff_role?: 'OWNER' | 'MANAGER' | 'STAFF'
+  staff_picture_url?: string | null
   status: ConsultationStatus
   note: string
   created_by_name?: string
