@@ -431,7 +431,7 @@ export default function UsersPage() {
             {
               label: '역할',
               value: role,
-              options: ROLE_OPTIONS,
+              options: [...ROLE_OPTIONS],
               onChange: (v) => { setRole(v as string | undefined); setPage(0) },
             },
             {
