@@ -14,6 +14,7 @@ import {
   useUpdateStaff,
 } from '../../../features/staff/api/useStaff.ts'
 import type { ShopRole, StaffMember } from '../../../features/staff/types.ts'
+import { useSettings } from '../../../features/settings/api/useSettings.ts'
 import { useFocusTarget } from '../../../hooks/useFocusTarget.ts'
 import { useIsMobile } from '../../../hooks/useIsMobile.ts'
 import { useAuthStore } from '../../../store/authStore.ts'
@@ -47,6 +48,16 @@ export default function StaffPage() {
   const { sidebarOpen } = useUIStore()
 
   const { data: allStaff = [], isLoading, isFetching } = useStaff(userId)
+  const { data: settings } = useSettings(userId)
+  // plan_name이 없으면 플랜 자체가 없어서 무제한, 있는데 max_staff가 null이면 그 항목은
+  // 0(직원 추가 불가)을 의미함 — ShopSettingsResponse와 동일한 구분(2026-11-24)
+  const staffLimit = !settings
+    ? Infinity
+    : !settings.plan_name
+      ? Infinity
+      : (settings.max_staff ?? 0)
+  const activeStaffCount = allStaff.filter((s) => s.is_active).length
+  const staffLimitReached = staffLimit !== Infinity && activeStaffCount >= staffLimit
 
   const updateMut = useUpdateStaff(userId)
   const deleteMut = useDeleteStaff(userId)
@@ -264,12 +275,21 @@ export default function StaffPage() {
     <div className={styles.page}>
       <AdminPageHeader
         title="직원 관리"
-        subtitle={`총 ${filtered.length}명의 직원가 등록되어 있습니다`}
+        subtitle={
+          staffLimit === Infinity
+            ? `총 ${filtered.length}명의 직원가 등록되어 있습니다`
+            : `총 ${filtered.length}명의 직원가 등록되어 있습니다 (현재 ${activeStaffCount} / 최대 ${staffLimit}명)`
+        }
         hasFilter={hasFilter}
         onFilterOpen={() => setFilterModalOpen(true)}
         onFilterReset={resetFilter}
       >
-        <button className={styles.addBtn} onClick={() => setAddStaffModalOpen(true)}>
+        <button
+          className={styles.addBtn}
+          onClick={() => setAddStaffModalOpen(true)}
+          disabled={staffLimitReached}
+          title={staffLimitReached ? `플랜 최대 직원 수(${staffLimit}명)를 초과했어요` : undefined}
+        >
           <MdAdd size={18} />
           직원 추가
         </button>

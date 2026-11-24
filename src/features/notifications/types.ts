@@ -5,6 +5,7 @@ export type ShopActivityTargetType =
   | 'MEMBERSHIP_PLAN'
   | 'SUBSCRIPTION_PLAN'
   | 'CUSTOMER'
+  | 'PLAN'
 
 export interface ShopActivity {
   activity_id: string

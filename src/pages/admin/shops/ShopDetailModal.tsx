@@ -2,7 +2,9 @@ import { useState } from 'react'
 import Modal from '../../../components/ui/modal/Modal.tsx'
 import StatusBadge from '../../../components/ui/badge/StatusBadge.tsx'
 import Spinner from '../../../components/ui/loader/Spinner.tsx'
+import SearchSelectField from '../../../components/ui/searchSelect/SearchSelectField.tsx'
 import { useShopStaff } from '../../../features/admin/shops/api/useShops.ts'
+import { usePlans } from '../../../features/admin/plans/api/usePlans.ts'
 import type { Shop } from '../../../features/admin/shops/types.ts'
 import { formatPhoneNumber } from '../../../utils/format.ts'
 import { roleLabel } from '../../../utils/roleLabel.ts'
@@ -36,6 +38,8 @@ export default function ShopDetailModal({
   const [activeTab, setActiveTab] = useState<Tab>('basic')
   const [form, setForm] = useState<Partial<Shop>>({})
   const { data: staff = [], isLoading: staffLoading } = useShopStaff(isOpen ? shop?.shop_id : undefined)
+  const { data: plansData } = usePlans(0, 100, undefined, true)
+  const plans = plansData?.items ?? []
 
   const [prevShop, setPrevShop] = useState(shop)
   const [prevIsOpen, setPrevIsOpen] = useState(isOpen)
@@ -130,15 +134,13 @@ export default function ShopDetailModal({
             />
           </div>
 
-          <div className={styles.field}>
-            <label className={styles.label}>플랜</label>
-            <input
-              className={styles.input}
-              type="text"
-              value={form.plan_name ?? '-'}
-              disabled
-            />
-          </div>
+          <SearchSelectField
+            label="플랜"
+            value={form.plan_id ?? ''}
+            searchable={false}
+            options={[{ id: '', name: '플랜 없음' }, ...plans.map((plan) => ({ id: plan.id, name: plan.name }))]}
+            onSelect={(id) => setForm({ ...form, plan_id: id === '' ? null : id })}
+          />
 
           <div className={styles.toggleRow}>
             <span className={styles.label}>활성화</span>

@@ -44,8 +44,12 @@
   transition: background 0.15s;
   flex-shrink: 0;
 }
-.addBtn:hover {
+.addBtn:hover:not(:disabled) {
   background: var(--color-primary-hover);
+}
+.addBtn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
 }
 
 /* 탭 */

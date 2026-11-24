@@ -8,6 +8,7 @@ export interface Plan {
   max_staff: number | null
   max_photo_per_session: number | null
   is_active: boolean
+  is_default: boolean
   created_at: string
   updated_at: string
 }

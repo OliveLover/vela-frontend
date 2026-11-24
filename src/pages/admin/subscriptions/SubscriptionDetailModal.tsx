@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import Modal from '../../../components/ui/modal/Modal.tsx'
 import Spinner from '../../../components/ui/loader/Spinner.tsx'
+import StatusBadge from '../../../components/ui/badge/StatusBadge.tsx'
+import SearchSelectField from '../../../components/ui/searchSelect/SearchSelectField.tsx'
 import { usePlans } from '../../../features/admin/plans/api/usePlans.ts'
 import {
   useSubscriptionHistories,
@@ -19,12 +21,19 @@ interface Props {
 
 type Tab = 'info' | 'history' | 'credits'
 
-const STATUS_OPTIONS: { label: string; value: SubscriptionStatus }[] = [
-  { label: '체험중', value: 'trialing' },
-  { label: '활성', value: 'active' },
-  { label: '일시정지', value: 'paused' },
-  { label: '해지', value: 'cancelled' },
+const STATUS_SELECT_OPTIONS = [
+  { id: 'trialing', name: '체험중' },
+  { id: 'active', name: '활성' },
+  { id: 'paused', name: '일시정지' },
+  { id: 'cancelled', name: '해지' },
 ]
+
+const statusVariant: Record<SubscriptionStatus, 'success' | 'neutral' | 'info' | 'danger'> = {
+  trialing: 'info',
+  active: 'success',
+  paused: 'neutral',
+  cancelled: 'danger',
+}
 
 function formatDate(date?: string) {
   if (!date) return '-'
@@ -142,31 +151,24 @@ export default function SubscriptionDetailModal({ isOpen, onClose, subscription,
       {/* 구독 정보 */}
       {activeTab === 'info' && (
         <div className={styles.form}>
-          <div className={styles.field}>
-            <label className={styles.label}>플랜</label>
-            <select
-              className={styles.input}
-              value={form.plan_id}
-              onChange={(e) => setForm({ ...form, plan_id: e.target.value })}
-            >
-              {plans.map((p) => (
-                <option key={p.id} value={p.id}>{p.name}</option>
-              ))}
-            </select>
-          </div>
+          <SearchSelectField
+            label="플랜"
+            value={form.plan_id}
+            searchable={false}
+            options={plans.map((p) => ({ id: p.id, name: p.name }))}
+            onSelect={(id) => setForm({ ...form, plan_id: id })}
+          />
 
-          <div className={styles.field}>
-            <label className={styles.label}>구독 상태</label>
-            <select
-              className={styles.input}
-              value={form.status}
-              onChange={(e) => setForm({ ...form, status: e.target.value as SubscriptionStatus })}
-            >
-              {STATUS_OPTIONS.map((o) => (
-                <option key={o.value} value={o.value}>{o.label}</option>
-              ))}
-            </select>
-          </div>
+          <SearchSelectField
+            label="구독 상태"
+            value={form.status}
+            searchable={false}
+            options={STATUS_SELECT_OPTIONS}
+            onSelect={(id) => setForm({ ...form, status: id as SubscriptionStatus })}
+            renderOption={(o) => (
+              <StatusBadge label={o.name} variant={statusVariant[o.id as SubscriptionStatus]} />
+            )}
+          />
 
           <div className={styles.row2}>
             <div className={styles.field}>

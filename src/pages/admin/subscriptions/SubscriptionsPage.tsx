@@ -152,6 +152,14 @@ export default function SubscriptionsPage() {
   const [selectedSub, setSelectedSub] = useState<Subscription | null>(null)
 
   const colDefs = useMemo<ColDef<Subscription>[]>(() => [
+    {
+      headerName: '#',
+      width: 56,
+      pinned: 'left',
+      resizable: false,
+      sortable: false,
+      valueGetter: (p) => (p.node?.rowIndex ?? 0) + 1 + page * PAGE_SIZE,
+    },
     { field: 'shop_name', headerName: '매장', flex: 2 },
     { field: 'plan_name', headerName: '플랜', flex: 1, valueFormatter: (p) => p.value ?? '-' },
     {
@@ -196,7 +204,7 @@ export default function SubscriptionsPage() {
         </button>
       ),
     },
-  ], [])
+  ], [page])
 
   const hasFilter = shopName !== undefined || status !== undefined
 

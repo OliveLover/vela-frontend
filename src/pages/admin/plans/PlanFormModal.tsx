@@ -19,6 +19,7 @@ interface FormState {
   max_staff: string
   max_photo_per_session: string
   is_active: boolean
+  is_default: boolean
 }
 
 const defaultForm: FormState = {
@@ -30,6 +31,7 @@ const defaultForm: FormState = {
   max_staff: '2',
   max_photo_per_session: '',
   is_active: true,
+  is_default: false,
 }
 
 function toFormState(plan: Plan): FormState {
@@ -45,6 +47,7 @@ function toFormState(plan: Plan): FormState {
         ? ''
         : String(plan.max_photo_per_session),
     is_active: plan.is_active,
+    is_default: plan.is_default,
   }
 }
 
@@ -61,6 +64,7 @@ function toInput(form: FormState): PlanInput {
         ? null
         : parseInt(form.max_photo_per_session, 10),
     is_active: form.is_active,
+    is_default: form.is_default,
   }
 }
 
@@ -154,7 +158,7 @@ export default function PlanFormModal({
 
         <div className={styles.row2}>
           <div className={styles.field}>
-            <label className={styles.label}>최대 스태프 수</label>
+            <label className={styles.label}>최대 직원 수</label>
             <input
               className={styles.input}
               type="number"
@@ -195,6 +199,15 @@ export default function PlanFormModal({
             onClick={() => set('is_active', !form.is_active)}
           />
         </div>
+
+        <div className={styles.toggleRow}>
+          <span className={styles.label}>기본 구독</span>
+          <button
+            className={`${styles.toggle} ${form.is_default ? styles.toggleOn : ''}`}
+            onClick={() => set('is_default', !form.is_default)}
+          />
+        </div>
+        <span className={styles.hint}>신규 가입 매장에 자동으로 배정돼요. 하나만 켤 수 있어요(다른 플랜의 기본 설정은 자동 해제됩니다)</span>
       </div>
     </Modal>
   )

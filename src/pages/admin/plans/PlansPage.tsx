@@ -155,8 +155,26 @@ export default function PlansPage() {
   const [deletingPlan, setDeletingPlan] = useState<Plan | null>(null)
 
   const colDefs = useMemo<ColDef<Plan>[]>(() => [
+    {
+      headerName: '#',
+      width: 56,
+      pinned: 'left',
+      resizable: false,
+      sortable: false,
+      valueGetter: (p) => (p.node?.rowIndex ?? 0) + 1 + page * PAGE_SIZE,
+    },
     { field: 'sort_order', headerName: '순서', width: 80 },
-    { field: 'name', headerName: '플랜명', width: 120 },
+    {
+      field: 'name',
+      headerName: '플랜명',
+      width: 150,
+      cellRenderer: (p: { value: string; data: Plan }) => (
+        <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+          {p.value}
+          {p.data.is_default && <StatusBadge label="기본" variant="info" />}
+        </span>
+      ),
+    },
     {
       field: 'description',
       headerName: '설명',
@@ -214,7 +232,7 @@ export default function PlansPage() {
         </button>
       ),
     },
-  ], [setEditingPlan, setFormModalOpen])
+  ], [page, setEditingPlan, setFormModalOpen])
 
   const handleAdd = () => {
     setEditingPlan(null)
@@ -402,6 +420,7 @@ export default function PlansPage() {
                   label={plan.is_active ? '활성' : '비활성'}
                   variant={plan.is_active ? 'success' : 'neutral'}
                 />
+                {plan.is_default && <StatusBadge label="기본" variant="info" />}
               </div>
               <div className={styles.cardBtns}>
                 <button

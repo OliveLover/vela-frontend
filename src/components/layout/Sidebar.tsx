@@ -5,6 +5,7 @@ import { IoLogOutOutline } from 'react-icons/io5'
 import {
   MdAutorenew,
   MdCalendarMonth,
+  MdCardMembership,
   MdClose,
   MdDashboard,
   MdFactCheck,
@@ -47,11 +48,14 @@ const ROLE_EMOJI: Record<string, string> = {
 }
 
 const menuByRole: Record<MenuRole, MenuItem[]> = {
-  // 플랜/구독/통계 관리는 당분간 안 써서 메뉴에서 숨김(2026-11-22) — 화면/API 자체는 그대로 남겨둠
+  // 통계 관리는 당분간 안 써서 메뉴에서 숨김(2026-11-22) — 화면/API 자체는 그대로 남겨둠.
+  // 플랜/구독 관리는 2026-11-23에 실제 백엔드가 붙어서 다시 노출함
   SUPER_ADMIN: [
     { label: '대시보드', icon: <MdDashboard />, path: '/admin/dashboard' },
     { label: '사용자 관리', icon: <MdPeople />, path: '/admin/users' },
     { label: '매장 관리', icon: <MdStore />, path: '/admin/shops' },
+    { label: '플랜 관리', icon: <MdCardMembership />, path: '/admin/plans' },
+    { label: '구독 관리', icon: <MdReceiptLong />, path: '/admin/subscriptions' },
     { label: '점검모드', icon: <MdSettings />, path: '/admin/settings' },
     { label: '공지사항', icon: <MdOutlineCampaign />, path: '/admin/changelog' },
     { label: '가이드 투어', icon: <MdOutlineExplore />, path: '/admin/tutorials' },

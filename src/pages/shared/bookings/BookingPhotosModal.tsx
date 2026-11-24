@@ -3,6 +3,8 @@ import { MdAddPhotoAlternate, MdClose } from 'react-icons/md'
 import Modal from '../../../components/ui/modal/Modal.tsx'
 import Lightbox from '../../../components/ui/lightbox/Lightbox.tsx'
 import { useBookingGroupPhotos, useDeleteBookingPhoto, useUploadBookingPhoto } from '../../../features/bookings/api/useBookingPhotos.ts'
+import { useSettings } from '../../../features/settings/api/useSettings.ts'
+import { useAuthStore } from '../../../store/authStore.ts'
 import type { BookingPhoto } from '../../../features/bookings/types.ts'
 import styles from './BookingPhotosModal.module.css'
 
@@ -14,7 +16,8 @@ interface BookingPhotosModalProps {
   customerName: string
 }
 
-const PHOTO_LIMIT = 5
+// 모달 너비를 채우기 위한 "몇 칸 보여줄지"일 뿐, 실제 업로드 제한과는 무관(그건 photoLimit prop)
+const VISUAL_SLOT_COUNT = 5
 
 interface PhotoGridProps {
   photos: BookingPhoto[]
@@ -22,14 +25,16 @@ interface PhotoGridProps {
   onPhotoClick: (index: number) => void
   onUpload: () => void
   onDeletePhoto: (photoId: string) => void
+  photoLimit: number
 }
 
-// 사진이 1장만 있어도 모달 너비가 꽉 차 보이도록, 항상 PHOTO_LIMIT칸 만큼의 자리를
-// 미리 확보해둠(채워진 사진 + 업로드 버튼 1칸 + 나머지는 빈 자리 표시만)
-function PhotoGrid({ photos, label, onPhotoClick, onUpload, onDeletePhoto }: PhotoGridProps) {
-  const visiblePhotos = photos.slice(0, PHOTO_LIMIT)
-  const atLimit = visiblePhotos.length >= PHOTO_LIMIT
-  const emptySlotCount = Math.max(0, PHOTO_LIMIT - visiblePhotos.length - (atLimit ? 0 : 1))
+// 사진이 1장만 있어도 모달 너비가 꽉 차 보이도록, 항상 VISUAL_SLOT_COUNT칸 만큼의 자리를
+// 미리 확보해둠(채워진 사진 + 업로드 버튼 1칸 + 나머지는 빈 자리 표시만) — 실제 업로드를
+// 막는 기준은 플랜의 photoLimit이고 이 상수와는 별개(2026-11-24)
+function PhotoGrid({ photos, label, onPhotoClick, onUpload, onDeletePhoto, photoLimit }: PhotoGridProps) {
+  const visiblePhotos = photos.slice(0, VISUAL_SLOT_COUNT)
+  const atLimit = photos.length >= photoLimit
+  const emptySlotCount = Math.max(0, VISUAL_SLOT_COUNT - visiblePhotos.length - (atLimit ? 0 : 1))
 
   return (
     <div className={styles.photoGroup}>
@@ -71,7 +76,7 @@ function PhotoGrid({ photos, label, onPhotoClick, onUpload, onDeletePhoto }: Pho
         ))}
       </div>
       <span className={styles.photoLimitHint}>
-        {photos.length} / {PHOTO_LIMIT}장
+        {photoLimit === Infinity ? `${photos.length}장 (무제한)` : `${photos.length} / ${photoLimit}장`}
       </span>
     </div>
   )
@@ -94,6 +99,16 @@ export default function BookingPhotosModal({
 
   const uploadMut = useUploadBookingPhoto()
   const deleteMut = useDeleteBookingPhoto()
+
+  const { user } = useAuthStore()
+  const { data: settings } = useSettings(user?.userId ?? '')
+  // plan_name이 없으면 플랜 자체가 없어서 무제한, 있는데 max_photo_per_session이 null이면
+  // 그 항목은 0(업로드 불가)을 의미함 — TreatmentHistoryModal.tsx와 동일한 구분(2026-11-24)
+  const photoLimit = !settings
+    ? 5
+    : !settings.plan_name
+      ? Infinity
+      : (settings.max_photo_per_session ?? 0)
 
   if (!isOpen || !groupId) return null
 
@@ -142,6 +157,7 @@ export default function BookingPhotosModal({
             onPhotoClick={(i) => setLightbox({ photos: beforePhotos.map((p) => p.url), index: i })}
             onUpload={() => openUpload('before')}
             onDeletePhoto={(photoId) => deleteMut.mutate({ groupId, photoId, customerId })}
+            photoLimit={photoLimit}
           />
           <div className={styles.photosDivider} />
           <PhotoGrid
@@ -150,6 +166,7 @@ export default function BookingPhotosModal({
             onPhotoClick={(i) => setLightbox({ photos: afterPhotos.map((p) => p.url), index: i })}
             onUpload={() => openUpload('after')}
             onDeletePhoto={(photoId) => deleteMut.mutate({ groupId, photoId, customerId })}
+            photoLimit={photoLimit}
           />
         </div>
       </Modal>

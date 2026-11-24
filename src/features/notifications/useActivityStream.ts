@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
 import { getIdToken, isTokenExpired, refreshTokens } from '../../lib/auth.ts'
 import { useNotificationStore } from '../../store/notificationStore.ts'
+import { toast } from '../../store/toastStore.ts'
 import { getRecentActivities } from './api/notifications.api.ts'
 import type { ShopActivity } from './types.ts'
 
@@ -40,6 +41,11 @@ export function useActivityStream(shopId: string | undefined) {
       eventSource.addEventListener('activity', (e) => {
         const activity = JSON.parse((e as MessageEvent).data) as ShopActivity
         addActivity(activity)
+        // 플랜 변경(SUPER_ADMIN이 매장 관리에서 다운그레이드 등)은 종모양 뱃지만으로는
+        // 놓치기 쉬운 중요한 변경이라 토스트로도 바로 알림(2026-11-23)
+        if (activity.target_type === 'PLAN') {
+          toast.info(activity.message)
+        }
       })
     })()
 

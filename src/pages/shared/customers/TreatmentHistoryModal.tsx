@@ -9,6 +9,8 @@ import {
 import Modal from '../../../components/ui/modal/Modal.tsx'
 import { useDeleteBookingPhoto, useUploadBookingPhoto } from '../../../features/bookings/api/useBookingPhotos.ts'
 import type { Booking, BookingPhoto } from '../../../features/bookings/types.ts'
+import { useSettings } from '../../../features/settings/api/useSettings.ts'
+import { useAuthStore } from '../../../store/authStore.ts'
 import styles from './TreatmentHistoryModal.module.css'
 
 interface TreatmentHistoryModalProps {
@@ -177,7 +179,7 @@ function PhotoGrid({
         )}
       </div>
       <span className={styles.photoLimitHint}>
-        {photos.length} / {photoLimit}장
+        {photoLimit === Infinity ? `${photos.length}장 (무제한)` : `${photos.length} / ${photoLimit}장`}
       </span>
     </div>
   )
@@ -241,6 +243,17 @@ export default function TreatmentHistoryModal({
 
   const uploadMut = useUploadBookingPhoto()
   const deleteMut = useDeleteBookingPhoto()
+
+  const { user } = useAuthStore()
+  const { data: settings } = useSettings(user?.userId ?? '')
+  // plan_name이 없으면 플랜 자체가 없어서 무제한, 있는데 max_photo_per_session이 null이면
+  // 그 항목은 0(업로드 불가)을 의미함 — ShopSettingsResponse와 동일한 구분(2026-11-24).
+  // settings 로딩 전에는 과거처럼 5장으로 보여주다가, 응답이 오면 실제 한도로 바뀜
+  const photoLimit = !settings
+    ? 5
+    : !settings.plan_name
+      ? Infinity
+      : (settings.max_photo_per_session ?? 0)
 
   if (!isOpen || bookings.length === 0) return null
 
@@ -308,7 +321,7 @@ export default function TreatmentHistoryModal({
                 }
                 onUpload={() => openUpload(visit.groupId, 'before')}
                 onDeletePhoto={(photoId) => deleteMut.mutate({ groupId: visit.groupId, photoId, customerId })}
-                photoLimit={5}
+                photoLimit={photoLimit}
               />
               <div className={styles.photosDivider} />
               <PhotoGrid
@@ -319,7 +332,7 @@ export default function TreatmentHistoryModal({
                 }
                 onUpload={() => openUpload(visit.groupId, 'after')}
                 onDeletePhoto={(photoId) => deleteMut.mutate({ groupId: visit.groupId, photoId, customerId })}
-                photoLimit={5}
+                photoLimit={photoLimit}
               />
             </div>
             {idx < visits.length - 1 && <div className={styles.cardDivider} />}
