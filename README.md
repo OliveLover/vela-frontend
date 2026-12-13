@@ -3,6 +3,16 @@
 [Vela 백엔드](https://github.com/OliveLover/vela-spring)와 함께 운영 중인 예약·결제·고객관리
 SaaS의 프론트엔드입니다. 운영 중인 서비스: [velabook.co.kr](https://www.velabook.co.kr)
 
+## 스크린샷
+
+| 대시보드 | 예약 캘린더 |
+|---|---|
+| ![대시보드](docs/screenshots/dashboard.png) | ![예약 캘린더](docs/screenshots/bookings.png) |
+
+| 관리자 패널 |
+|---|
+| ![관리자 패널](docs/screenshots/admin.png) |
+
 ## Tech Stack
 
 - **React 19 + TypeScript**, Vite
