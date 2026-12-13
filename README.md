@@ -24,6 +24,7 @@ SaaS의 프론트엔드입니다. 운영 중인 서비스: [velabook.co.kr](http
 - **AG Grid** — 관리자/매장 데이터 그리드, **FullCalendar** — 예약 캘린더
 - **recharts** — 대시보드 통계 차트, **TipTap** — 공지사항 리치 텍스트 에디터
 - **driver.js** — 화면별 가이드 투어
+- **AWS**: S3(정적 파일 호스팅), CloudFront(CDN + 커스텀 도메인)
 
 ## 화면 구성
 
