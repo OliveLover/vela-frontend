@@ -1,73 +1,32 @@
-# React + TypeScript + Vite
+# Vela — 미용실/뷰티샵 예약·결제 SaaS 프론트엔드
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+[Vela 백엔드](https://github.com/OliveLover/vela-spring)와 함께 운영 중인 예약·결제·고객관리
+SaaS의 프론트엔드입니다. 운영 중인 서비스: [velabook.co.kr](https://www.velabook.co.kr)
 
-Currently, two official plugins are available:
+## Tech Stack
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+- **React 19 + TypeScript**, Vite
+- **TanStack Query** — 서버 상태 관리/캐싱, **Zustand** — 클라이언트 상태
+- **AG Grid** — 관리자/매장 데이터 그리드, **FullCalendar** — 예약 캘린더
+- **recharts** — 대시보드 통계 차트, **TipTap** — 공지사항 리치 텍스트 에디터
+- **driver.js** — 화면별 가이드 투어
 
-## React Compiler
+## 화면 구성
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+역할(OWNER/MANAGER/STAFF)에 따라 보이는 메뉴가 다르고, SUPER_ADMIN은 매장 가입자와 완전히
+분리된 전용 관리자 로그인(`/admin/login`)과 전용 화면들을 씁니다.
 
-## Expanding the ESLint configuration
+- 예약 캘린더(단건/그룹 예약, 겹침 방지) · 수납/환불 · 고객 관리 · 시술 전후 사진
+- 회원권 · 정기구독 관리
+- 상담 일정 관리
+- 대시보드 (일/월/연 단위 매출·예약 현황)
+- 관리자 패널: 플랜/구독 관리, 매장/사용자 관리, 점검모드, 공지사항, 가이드 투어 편집
 
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
+## 로컬 실행
 
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
-
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-```
-
-You can also install [eslint-plugin-react-x](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-dom) for React-specific lint rules:
-
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
-
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+```bash
+npm install
+npm run dev       # http://localhost:5173, 백엔드가 http://localhost:8080 에 떠있어야 함
+npm run build     # tsc -b && vite build
+npm run lint
 ```
