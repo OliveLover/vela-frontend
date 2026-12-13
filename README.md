@@ -1,5 +1,9 @@
 # Vela — 미용실/뷰티샵 예약·결제 SaaS 프론트엔드
 
+![기간](https://img.shields.io/badge/개발기간-2026.05~진행중-blue)
+![인원](https://img.shields.io/badge/개발인원-1인-green)
+![상태](https://img.shields.io/badge/상태-테스트%20운영중-orange)
+
 [Vela 백엔드](https://github.com/OliveLover/vela-spring)와 함께 운영 중인 예약·결제·고객관리
 SaaS의 프론트엔드입니다. 운영 중인 서비스: [velabook.co.kr](https://www.velabook.co.kr)
 
